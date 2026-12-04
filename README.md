@@ -1,4 +1,4 @@
-# Rin Bot Tracker
+# bot-avatar
 
 仿 3D 的 Bot 头像跟随鼠标效果（复刻自对话列表里 Grok / X Bot 头像的转头动画），用 Rin 的头像。
 
