@@ -44,6 +44,14 @@
  *                                [data-bot-zone] ancestor (e.g. a chat row), else idle;
  *            "page"            – follow the pointer anywhere in the window.
  *   pose     "yaw pitch" gaze in degrees – freeze the look direction (static/debug).
+ *   expression  held expression: "neutral" (default), "happy" (^ ^ eyes), "angry" (slanted
+ *            lids). Switching goes through a blink. More in BotAvatar.expressions.
+ *   blink    "off" – no idle blinking (it also doesn't blink with `pose` or reduced motion).
+ *
+ *   el.play('blink' | 'nod' | 'shake' | 'happy' | 'angry') plays an action on top of the
+ *   pointer following and returns a promise for its end. Actions are keyframed curves
+ *   (BotAvatar.clips; add your own). The eye shapes (closed line, ^ arcs, angry slant) are
+ *   drawn by the shader from the eye layer, so every pack gets them without new images.
  *
  *   Every attribute is also a property (el.pack = 'x.json', el.pose = [10, -5]).
  *   BotAvatar.undefine(id) frees a pack registered with define(). Vue / React wrappers:
@@ -328,7 +336,8 @@
   }
 
   // Rotation that takes the drawing's own pose to the requested head direction:
-  // R = Ry(yaw) · Rx(pitch − rest.pitch) · Ry(−rest.yaw). Row-major.
+  // R = Ry(yaw) · Rx(pitch − rest.pitch) · Ry(−rest.yaw). Row-major. (Head tilt — roll — is
+  // applied in the vertex shader after this, in the picture plane.)
   function headMatrix(rig, yawDeg, pitchDeg) {
     const ry = (a) => [Math.cos(a), 0, Math.sin(a), 0, 1, 0, -Math.sin(a), 0, Math.cos(a)];
     const rx = (a) => [1, 0, 0, 0, Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a)];
@@ -378,6 +387,58 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Eye layer measurements (for the expressions)
+  // ---------------------------------------------------------------------------
+  // Each eye's center and half size (uv) — the bounding box of the coverage (mask: R) or
+  // alpha (sprite), split into left / right at the middle — and the eyes' own color (sprite:
+  // the average of their inner parts, unpremultiplied).
+  function measureEyes(img, mode) {
+    const N = 256;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = N;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(img, 0, 0, N, N);
+    const d = cx.getImageData(0, 0, N, N).data;
+    const ch = mode === 2 ? 3 : 0;
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i < N * N; i++)
+      if (d[i * 4 + ch] > 127) {
+        sum += i % N;
+        n++;
+      }
+    if (n < 8) return null;
+    const mid = sum / n;
+    const B = [0, 1].map(() => ({ x0: N, x1: -1, y0: N, y1: -1 }));
+    for (let i = 0; i < N * N; i++) {
+      if (d[i * 4 + ch] <= 127) continue;
+      const x = i % N;
+      const y = (i / N) | 0;
+      const b = B[x < mid ? 0 : 1];
+      b.x0 = Math.min(b.x0, x);
+      b.x1 = Math.max(b.x1, x);
+      b.y0 = Math.min(b.y0, y);
+      b.y1 = Math.max(b.y1, y);
+    }
+    if (B.some((b) => b.x1 < 0)) return null;
+    const box = (b) => [(b.x0 + b.x1 + 1) / 2 / N, (b.y0 + b.y1 + 1) / 2 / N, (b.x1 - b.x0 + 1) / 2 / N, (b.y1 - b.y0 + 1) / 2 / N];
+    const [L, R] = B.map(box);
+    const color = [0, 0, 0];
+    let m = 0;
+    if (mode === 2)
+      for (const [u, v, hu, hv] of [L, R])
+        for (let y = Math.floor((v - hv) * N); y <= (v + hv) * N; y++)
+          for (let x = Math.floor((u - hu) * N); x <= (u + hu) * N; x++) {
+            const k = (y * N + x) * 4;
+            const r2 = ((x + 0.5) / N - u) ** 2 / hu ** 2 + ((y + 0.5) / N - v) ** 2 / hv ** 2;
+            if (x < 0 || y < 0 || x >= N || y >= N || r2 > 0.36 || d[k + 3] < 230) continue;
+            for (let c = 0; c < 3; c++) color[c] += d[k + c] / 255;
+            m++;
+          }
+    return { L, R, color: m ? color.map((c) => c / m) : [0.3, 0.3, 0.35] };
+  }
+
+  // ---------------------------------------------------------------------------
   // Shared WebGL renderer
   // ---------------------------------------------------------------------------
   const VS = `
@@ -404,6 +465,10 @@
     uniform vec3 uLockW;    // lock width: scale, from (v), to (v)
     uniform float uLockC;   // lock center line (|x| from the middle)
     uniform float uLockLen; // lock length scale below the root
+    uniform float uMove;    // 1 while an action moves the head (tilt / hop / squash), else 0
+    uniform vec3 uRoll;     // head tilt in the picture plane: cos, sin, angle (radians, + = counter-clockwise)
+    uniform vec4 uBody;     // offset x, y (model units) and scale x, y about uAnchor
+    uniform vec2 uAnchor;   // bottom of the head: squashing keeps it in place
     varying vec2 vUV;
     varying float vShade;
 
@@ -444,15 +509,23 @@
       vec3 p = uRot * (a - uPivot);
       if (wh > 0.0) {
         // The root turns with the head; below it the lock keeps hanging straight down
-        // (gravity doesn't turn with the head), swung about the root by uSwing.
+        // (gravity doesn't turn with the head), swung about the root by uSwing. The tilt
+        // applied below turns everything, so the hanging part is turned back by as much.
         vec2 d = a.xy - r.xy;
-        float c = cos(uSwing), s = sin(uSwing);
+        float c = cos(uSwing - uRoll.z), s = sin(uSwing - uRoll.z);
         vec3 hung = uRot * (r - uPivot) + vec3(c * d.x - s * d.y, s * d.x + c * d.y, a.z - r.z);
         p = mix(p, hung, wh);
       }
       p.x = stretch(p.x, uSX);
       p.y = stretch(p.y, uSY);
-      p += uPivot;
+      if (uMove > 0.5) {
+        // Actions: tilt about the head's center, then hop / squash about the bottom of the head.
+        p.xy = mat2(uRoll.x, uRoll.y, -uRoll.y, uRoll.x) * p.xy + uPivot.xy;
+        p.xy = uAnchor + (p.xy - uAnchor) * uBody.zw + uBody.xy;
+        p.z += uPivot.z;
+      } else {
+        p += uPivot;
+      }
       float w = 1.0 - p.z / uCam;
       gl_Position = vec4(p.xy * uScale, -p.z * w, w);
       vUV = uBackPass > 0.5 ? uBackUV.xy + (aUV - uBackUV.xy) * uBackUV.z : aUV;
@@ -479,23 +552,92 @@
     uniform float uCutoff;
     uniform float uBackPass;
     uniform float uBackFade;   // the back shell fades in as the head leaves the drawn pose
+    // Expressions. uForm = 0: the eyes exactly as drawn. 1: reshape them —
+    uniform float uForm;
+    uniform vec3 uFormK;       // lid (1 open → 0 closed), bend (closed line → ^ arc), cut (angry slant)
+    uniform vec4 uEyeL;        // left / right eye in the eye texture: center (uv), half size (uv)
+    uniform vec4 uEyeR;
+    uniform vec3 uEyeCol;      // the eye color (for the closed / ^ strokes)
+    uniform float uPx;         // eye-texture uv per screen pixel (antialiasing)
     varying vec2 vUV;
     varying float vShade;
+
+    // The drawn eye at t (premultiplied); a negative bias keeps a squashed lookup sharp.
+    vec4 eyeTex(vec2 t, float bias) {
+      vec4 e = texture2D(uEyes, t, bias);
+      return uEyeMode > 1.5 ? vec4(min(e.rgb * uEyeLight, vec3(e.a)), e.a) : vec4(uIris, 1.0) * e.r;
+    }
+
+    // Signed distance to an arc (iq): p from the circle's center, y up, symmetric about +y;
+    // sc = sin / cos of half the aperture, ra = radius, rb = half thickness.
+    float sdArc(vec2 p, vec2 sc, float ra, float rb) {
+      p.x = abs(p.x);
+      return (sc.y * p.x > sc.x * p.y ? length(p - sc * ra) : abs(length(p) - ra)) - rb;
+    }
+
+    // The eye at t (eye-texture uv) with the expression applied, premultiplied.
+    vec4 formedEye(vec2 t) {
+      bool right = t.x > 0.5 * (uEyeL.x + uEyeR.x);
+      vec4 g = right ? uEyeR : uEyeL;
+      float lid = uFormK.x, bend = uFormK.y, cut = uFormK.z;
+      vec4 e = vec4(0.0);
+      if (lid > 0.04) {
+        // Lids: the drawn eye squashed toward its center.
+        vec2 ts = vec2(t.x, g.y + (t.y - g.y) / lid);
+        e = eyeTex(ts, log2(lid));
+        if (cut > 0.0) {
+          // Angry: the upper lid comes down at a slant, lowest at the inner corner.
+          vec2 n = (ts - g.xy) / g.zw;
+          n.x *= right ? -1.0 : 1.0; // −1 outer side … +1 inner side
+          float k = 0.75 * cut;
+          float d = (n.y - mix(-1.25, -0.5, cut) - k * n.x) * g.w * lid;
+          d /= sqrt(1.0 + k * k * (g.w * lid / g.z) * (g.w * lid / g.z));
+          e *= smoothstep(-0.6 * uPx, 0.6 * uPx, d);
+        }
+      }
+      // Closed: a thin rounded line that grows as the lids meet; happy bends it into a ^.
+      float th = (1.0 - smoothstep(0.1, 0.5, lid)) * max(mix(0.2, 0.26, bend) * g.z, 0.9 * uPx);
+      if (th > 0.0) {
+        vec2 a = vec2(t.x - g.x, g.y - t.y); // y up
+        float hw = 0.92 * g.z;
+        float d;
+        if (bend < 0.01) {
+          d = length(vec2(max(abs(a.x) - hw, 0.0), a.y)) - th;
+        } else {
+          float S = bend * 0.62 * hw;  // height of the arc
+          float R = (hw * hw + S * S) / (2.0 * S);
+          d = sdArc(a - vec2(0.0, 0.5 * S - R), vec2(hw / R, (R - S) / R), R, th);
+        }
+        float cov = 1.0 - smoothstep(-0.6 * uPx, 0.6 * uPx, d);
+        e += vec4(uEyeCol, 1.0) * max(cov - e.a, 0.0);
+      }
+      return e;
+    }
+
     void main() {
       vec4 c = texture2D(uTex, vUV);
       if (uEyeMode > 1.5) {
         // Shifted (and resized) eyes over the face, only where there is face (premultiplied "over").
         vec2 p = vUV - uEyeShift;
         vec2 o = vec2(p.x < 0.5 * (uEyeAt.x + uEyeAt.y) ? uEyeAt.x : uEyeAt.y, uEyeAt.z);
-        vec4 e = texture2D(uEyes, o + (p - o) / uEyeAt.w) * c.a;
-        e.rgb = min(e.rgb * uEyeLight, vec3(e.a));
+        vec4 e;
+        if (uForm > 0.5) {
+          e = formedEye(o + (p - o) / uEyeAt.w) * c.a;
+        } else {
+          e = texture2D(uEyes, o + (p - o) / uEyeAt.w) * c.a;
+          e.rgb = min(e.rgb * uEyeLight, vec3(e.a));
+        }
         c.rgb = e.rgb + c.rgb * (1.0 - e.a);
       } else if (uEyeMode > 0.5) {
         vec4 m = texture2D(uEyes, vUV);
-        float moved = texture2D(uEyes, vUV - uEyeShift).r * m.g;
+        float moved = (uForm > 0.5 ? formedEye(vUV - uEyeShift).a : texture2D(uEyes, vUV - uEyeShift).r) * m.g;
         // Paint the drawn eyes out with skin (they sit on plain skin), then redraw them shifted.
         // The erase area (b) is a little larger than the eyes so no faint rim stays behind.
-        c.rgb = mix(c.rgb, uSkin * c.a, max(clamp(m.r * 3.0, 0.0, 1.0), m.b));
+        float erase = max(clamp(m.r * 3.0, 0.0, 1.0), m.b);
+        // Reshaped (closed, ^) eyes leave the whole erased area in view; at small sizes the
+        // blurred (mipmapped) drawing smears the old eye past the soft edge of b → erase harder.
+        if (uForm > 0.5) erase = clamp(max(m.r * 3.0, m.b * 2.5), 0.0, 1.0);
+        c.rgb = mix(c.rgb, uSkin * c.a, erase);
         c.rgb = mix(c.rgb, uIris * c.a, moved);
       }
       if (uBackPass > 0.5) c *= uBackFade;
@@ -517,6 +659,7 @@
       this.gl = gl;
       this.meshes = new Map();
       this.textures = new Map();
+      this.eyeGeos = new Map();
       this.active = new Set();
       this.frame = 0;
       this.last = 0;
@@ -567,6 +710,16 @@
         uEyeLight: U('uEyeLight'),
         uIris: U('uIris'),
         uSkin: U('uSkin'),
+        uMove: U('uMove'),
+        uRoll: U('uRoll'),
+        uBody: U('uBody'),
+        uAnchor: U('uAnchor'),
+        uForm: U('uForm'),
+        uFormK: U('uFormK'),
+        uEyeL: U('uEyeL'),
+        uEyeR: U('uEyeR'),
+        uEyeCol: U('uEyeCol'),
+        uPx: U('uPx'),
       };
       gl.enableVertexAttribArray(this.loc.aPos);
       gl.enableVertexAttribArray(this.loc.aUV);
@@ -653,7 +806,34 @@
       const t = this.textures.get(src);
       if (!t) return;
       this.textures.delete(src);
+      this.eyeGeos.delete(`1|${src}`);
+      this.eyeGeos.delete(`2|${src}`);
       t.then((tex) => this.gl.deleteTexture(tex)).catch(() => {});
+    }
+
+    // Where the eyes are in an eye layer, for the expressions: per eye the center and half
+    // size (uv), plus their color (sprite). Mask mode reads the coverage (R), sprite the
+    // alpha. Measured once per layer on a small copy; null if there's nothing to find (or the
+    // image can't be read back).
+    eyeGeometry(src, mode) {
+      const key = `${mode}|${src}`;
+      let g = this.eyeGeos.get(key);
+      if (g) return g;
+      g = new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            resolve(measureEyes(img, mode));
+          } catch {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+      this.eyeGeos.set(key, g);
+      return g;
     }
 
     draw(av) {
@@ -692,9 +872,11 @@
       bind(m);
       gl.uniform1f(loc.uBackPass, 0);
       gl.uniform1f(loc.uHang, 0);
+      const fx = av.fx;
+      const [yaw, pitch] = av.headPose();
       const lk = rig.locks;
       // swing angle from how far the locks trail the head, softly capped at maxSwing
-      const swing = lk ? lk.maxSwing * Math.tanh(((av.lockYaw - av.yaw) * DEG * lk.swing) / lk.maxSwing) : 0;
+      const swing = lk ? lk.maxSwing * Math.tanh(((av.lockYaw - yaw) * DEG * lk.swing) / lk.maxSwing) : 0;
       gl.uniform1f(loc.uSwing, swing);
       gl.uniform3fv(loc.uStraight, lk?.straighten ?? [0.5, 1, 0]);
       gl.uniform3fv(loc.uLockW, lk?.width ?? [1, 0, 1]);
@@ -703,7 +885,7 @@
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, av.eyesTex);
 
-      const rot = headMatrix(rig, av.yaw, av.pitch);
+      const rot = headMatrix(rig, yaw, pitch);
       const [sx, sy] = outlineStretch(rig, rot);
       const fill = rig.outlineFill ?? 1;
       sx[2] *= fill;
@@ -721,8 +903,30 @@
       const ll = Math.hypot(...L);
       gl.uniform3f(loc.uLight, L[0] / ll, L[1] / ll, L[2] / ll);
       gl.uniform1f(loc.uShade, rig.shade ?? 0);
+      // Actions: head tilt, hop, squash (volume-keeping: wider when squashed).
+      const moving = fx.roll !== 0 || fx.x !== 0 || fx.y !== 0 || fx.sy !== 0;
+      const ra = moving ? fx.roll * DEG : 0;
+      const squash = 1 + fx.sy;
+      gl.uniform1f(loc.uMove, moving ? 1 : 0);
+      gl.uniform3f(loc.uRoll, Math.cos(ra), Math.sin(ra), ra);
+      gl.uniform4f(loc.uBody, fx.x, fx.y, 1 / Math.sqrt(squash), squash);
+      gl.uniform2f(loc.uAnchor, rig.head.x - 0.5, 0.5 - (rig.head.y + rig.head.ry));
       const eyes = av.eyesTex && rig.eyes;
       const eyeMode = !eyes ? 0 : rig.eyes.mode === 'sprite' ? 2 : 1;
+      // Expressions reshape the eyes (needs their measured size, see eyeGeometry()).
+      const geo = eyes && av.eyeGeo;
+      const form = !!geo && (fx.lid < 0.999 || fx.bend > 0.001 || fx.cut > 0.001);
+      gl.uniform1f(loc.uForm, form ? 1 : 0);
+      if (form) {
+        const light = eyeMode === 2 ? rig.eyes.light || 1 : 1;
+        const col = eyeMode === 2 ? geo.color : rig.eyes.iris.map((c) => c / 255);
+        const size = eyeMode === 2 && rig.eyes.at ? rig.eyes.scale || 1 : 1;
+        gl.uniform3f(loc.uFormK, Math.max(0, fx.lid), clamp(fx.bend, [0, 1.3]), clamp(fx.cut, [0, 1.2]));
+        gl.uniform4fv(loc.uEyeL, geo.L);
+        gl.uniform4fv(loc.uEyeR, geo.R);
+        gl.uniform3fv(loc.uEyeCol, col.map((c) => Math.min(1, c * light)));
+        gl.uniform1f(loc.uPx, (1 + 2 * rig.overflow) / w / size);
+      }
       if (eyes) {
         gl.uniform2f(loc.uEyeShift, av.ex, av.ey);
         if (eyeMode === 2) {
@@ -865,11 +1069,147 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Expressions and actions
+  // ---------------------------------------------------------------------------
+  // The pointer is unpredictable, so following it is done with springs; actions are known
+  // ahead, so they are keyframed (eased curves) and added on top.
+  //
+  // Channels. Eyes (absolute): lid 1 open → 0 closed, bend 0 → 1 (the closed line bends
+  // into a ^, happy), cut 0 → 1 (upper lids slanting down to the inner corners, angry).
+  // Head (added to the pointer-following pose): yaw / pitch / roll in degrees (+roll = tilt
+  // counter-clockwise), x / y offset in model units (1 = the avatar's width, +y = up), sy
+  // squash (−0.05 = 5% lower; it gets a little wider to keep its volume).
+  const EYE_CHANNELS = new Set(['lid', 'bend', 'cut']);
+  const BODY_CHANNELS = ['yaw', 'pitch', 'roll', 'x', 'y', 'sy'];
+  const LAYERS = ['expr', 'action', 'blink']; // later ones win on the eyes
+  const ACTION_MARGIN = 6; // degrees an action may take the head past headYaw / headPitch
+  const HANDOFF = 0.2; // s: a replaced action's head motion fades out over this
+
+  // Held expressions (the `expression` attribute): where the eyes rest.
+  const EXPRESSIONS = {
+    neutral: { lid: 1, bend: 0, cut: 0 },
+    happy: { lid: 0, bend: 1, cut: 0 },
+    angry: { lid: 0.9, bend: 0, cut: 1 },
+  };
+
+  // Curves for the segment that ends at a key: names or cubic-bezier [x1, y1, x2, y2]
+  // (y outside 0..1 overshoots).
+  const EASE = {
+    linear: [0, 0, 1, 1],
+    in: [0.42, 0, 1, 1],
+    out: [0, 0, 0.58, 1],
+    inOut: [0.42, 0, 0.58, 1],
+    outBack: [0.34, 1.56, 0.64, 1],
+  };
+  function bezier([x1, y1, x2, y2], x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const B = (t, a, b) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
+    let lo = 0;
+    let hi = 1;
+    let t = x;
+    for (let i = 0; i < 24; i++) {
+      const v = B(t, x1, x2);
+      if (Math.abs(v - x) < 1e-5) break;
+      if (v < x) lo = t;
+      else hi = t;
+      t = (lo + hi) / 2;
+    }
+    return B(t, y1, y2);
+  }
+
+  // A track is a list of keys [time (s), value, ease = 'inOut']. Eye values may also be
+  // 'base' (what the eyes hold under this clip, live) or 'from' (their value when it started).
+  function sampleTrack(keys, t, base, from) {
+    const val = (v) => (v === 'base' ? base : v === 'from' ? from : v);
+    if (t <= keys[0][0]) return val(keys[0][1]);
+    for (let i = 1; i < keys.length; i++) {
+      const [t1, v1, ease] = keys[i];
+      if (t < t1) {
+        const [t0, v0] = keys[i - 1];
+        const e = bezier(EASE[ease] || (Array.isArray(ease) ? ease : EASE.inOut), (t - t0) / (t1 - t0));
+        const a = val(v0);
+        return a + (val(v1) - a) * e;
+      }
+    }
+    return val(keys[keys.length - 1][1]);
+  }
+
+  const durations = new WeakMap();
+  const clipDuration = (clip) => {
+    let d = durations.get(clip);
+    if (d == null) {
+      d = Math.max(0, ...Object.values(clip.tracks).map((k) => k[k.length - 1][0]));
+      durations.set(clip, d);
+    }
+    return d;
+  };
+
+  // Built-in actions: el.play(name). layer 'blink' plays over whatever else is going on;
+  // other clips replace each other. Every track ends where it started (0 / 'base').
+  const CLIPS = {
+    blink: { layer: 'blink', tracks: { lid: [[0, 'base'], [0.09, 0, 'in'], [0.26, 'base', 'out']] } },
+    blink2: {
+      layer: 'blink',
+      tracks: { lid: [[0, 'base'], [0.08, 0, 'in'], [0.2, 'base', 'out'], [0.27, 'base'], [0.35, 0, 'in'], [0.5, 'base', 'out']] },
+    },
+    nod: { tracks: { pitch: [[0, 0], [0.17, 9], [0.36, -2], [0.54, 6], [0.78, 0]] } },
+    shake: { tracks: { yaw: [[0, 0], [0.14, -11, 'out'], [0.33, 10], [0.51, -7], [0.67, 4], [0.84, 0]] } },
+    // Eyes close into ^ ^ (through a blink), two little hops, a happy sway, then back.
+    happy: {
+      tracks: {
+        lid: [[0, 'from'], [0.09, 0, 'in'], [1.45, 0], [1.62, 'base', 'out']],
+        bend: [[0.06, 'from'], [0.22, 1, 'outBack'], [1.3, 1], [1.45, 'base', 'in']],
+        y: [[0.08, 0], [0.24, 0.045, 'out'], [0.4, 0, 'in'], [0.55, 0.035, 'out'], [0.7, 0, 'in']],
+        sy: [
+          [0, 0], [0.08, -0.06, 'out'], [0.16, 0.04, 'out'], [0.26, 0], [0.4, 0, 'in'], [0.43, -0.05, 'out'],
+          [0.5, 0.03, 'out'], [0.58, 0], [0.7, 0, 'in'], [0.73, -0.04, 'out'], [0.9, 0, 'outBack'],
+        ],
+        roll: [[0.05, 0], [0.32, 8], [0.72, -6], [1.1, 4], [1.55, 0]],
+        pitch: [[0, 0], [0.25, -5], [1.3, -5], [1.62, 0]],
+      },
+    },
+    // Lids slant down, head lowers, a short angry shiver and a huff, then back.
+    angry: {
+      tracks: {
+        cut: [[0, 'from'], [0.2, 1, 'out'], [1.55, 1], [1.8, 'base']],
+        lid: [[0, 'from'], [0.2, 0.9, 'out'], [1.55, 0.9], [1.8, 'base']],
+        bend: [[0, 'from'], [0.12, 0, 'out'], [1.62, 0], [1.8, 'base']],
+        pitch: [[0, 0], [0.22, 7, 'out'], [1.5, 7], [1.8, 0]],
+        yaw: [[0.22, 0], [0.27, 2.5], [0.32, -2.5], [0.37, 2.2], [0.42, -2.2], [0.47, 1.8], [0.52, -1.4], [0.57, 1], [0.62, 0]],
+        sy: [[0.75, 0], [0.88, 0.05, 'out'], [1.02, -0.03], [1.18, 0]],
+      },
+    },
+  };
+
+  // Switching the held expression: through a blink when the eye shape changes (close,
+  // swap while closed, open into the new one — hides the switch), else a direct morph.
+  function expressionClip(from, to) {
+    if (from.bend < 0.01 && to.bend === 0)
+      return {
+        tracks: {
+          lid: [[0, from.lid], [0.25, to.lid, 'out']],
+          cut: [[0, from.cut], [0.25, to.cut, 'out']],
+          bend: [[0, from.bend], [0.25, to.bend]],
+        },
+      };
+    return {
+      tracks: {
+        lid: [[0, from.lid], [0.1, 0, 'in'], [0.28, to.lid, 'out']],
+        bend: [[0, from.bend], [0.1, 0, 'in'], [0.28, to.bend, to.bend > 0 ? 'outBack' : 'out']],
+        cut: [[0, from.cut], [0.1, from.cut], [0.11, to.cut, 'linear']],
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------------------
   // The element
   // ---------------------------------------------------------------------------
   class BotAvatar extends HTMLElement {
     static rigs = rigs;
     static packs = packs;
+    static clips = CLIPS; // el.play(name); add your own: BotAvatar.clips.wave = { tracks: { … } }
+    static expressions = EXPRESSIONS; // el.expression = name; e.g. BotAvatar.expressions.sleepy = { lid: 0.35, bend: 0, cut: 0 }
 
     // Register an avatar pack (see avatar-maker.js) under `id`; <bot-avatar rig="id"> then
     // uses its rig and layers. Re-defining an id updates the avatars already showing it
@@ -906,7 +1246,7 @@
     }
 
     static get observedAttributes() {
-      return ['pose', 'src', 'eyes', 'hair', 'back', 'rig', 'pack', 'track'];
+      return ['pose', 'src', 'eyes', 'hair', 'back', 'rig', 'pack', 'track', 'expression', 'blink'];
     }
 
     constructor() {
@@ -919,8 +1259,16 @@
       this.yaw = this.pitch = this.vy = this.vp = 0;
       this.ex = this.ey = this.vex = this.vey = 0;
       this.lockYaw = this.vLock = 0; // the side locks trail the head yaw
+      // expression + playing actions (one clip per layer, see LAYERS) → this.fx, the current
+      // value of every channel
+      this.expr = EXPRESSIONS.neutral;
+      this.layers = { expr: null, action: null, blink: null };
+      this.fading = [];
+      this.fx = this.computeFx();
+      this.blinkTimer = 0;
       this.tex = null;
       this.eyesTex = null;
+      this.eyeGeo = null;
       this.hairTex = null;
       this.backTex = null;
       this.onEnter = (e) => this.lookAt(e.clientX, e.clientY);
@@ -951,7 +1299,10 @@
       this.ro.observe(this);
       addEventListener('resize', this.onWindowResize); // zoom / DPR changes
       this.bindTracking();
+      this.expr = EXPRESSIONS[this.getAttribute('expression')] || EXPRESSIONS.neutral;
+      this.fx = this.computeFx();
       this.reset();
+      this.scheduleBlink();
     }
 
     // (Re)start from the rig's idle pose and load the layers. keepPose: only pick up a
@@ -980,6 +1331,13 @@
       removeEventListener('resize', this.onWindowResize);
       this.unbindTracking();
       renderer?.active.delete(this);
+      clearTimeout(this.blinkTimer);
+      this.blinkTimer = 0;
+      // Actions don't survive being taken off the page (their promises resolve).
+      for (const name of LAYERS) this.layers[name]?.done();
+      this.layers = { expr: null, action: null, blink: null };
+      this.fading = [];
+      this.fx = this.computeFx();
     }
 
     attributeChangedCallback(name) {
@@ -991,6 +1349,8 @@
         this.bindTracking();
       }
       if (name === 'pose') this.applyPose();
+      if (name === 'expression') this.setExpression(this.getAttribute('expression'));
+      if (name === 'blink' || name === 'pose') this.scheduleBlink();
     }
 
     bindTracking() {
@@ -1041,10 +1401,14 @@
           optional(hair), // no front-hair layer → no bangs parallax
           optional(back), // no back layer → src is the whole head
         ]);
+        // where the eyes are, for the expressions (nothing to wait for the second time)
+        const eyeGeo = tex[1] && this.config.eyes ? await r.eyeGeometry(eyes, this.config.eyes.mode === 'sprite' ? 2 : 1) : null;
         if (token !== this.loading) return; // superseded by a newer load
         [this.tex, this.eyesTex, this.hairTex, this.backTex] = tex;
+        this.eyeGeo = eyeGeo;
         [this.ex, this.ey] = this.eyeTarget();
         r.draw(this);
+        if (this.busy()) r.wake(this); // actions asked for before the layers were there
         this.dispatchEvent(new Event('load'));
       } catch (err) {
         console.error(err);
@@ -1086,7 +1450,7 @@
       [this.yaw, this.pitch] = this.headTarget();
       [this.ex, this.ey] = this.eyeTarget();
       this.vy = this.vp = this.vex = this.vey = 0;
-      this.lockYaw = this.yaw;
+      this.lockYaw = this.headPose()[0];
       this.vLock = 0;
       renderer?.draw(this);
     }
@@ -1119,8 +1483,9 @@
       if (this.tex) getRenderer().wake(this);
     }
 
-    // Advance the springs; returns true once everything has settled.
+    // Advance the actions and the springs; returns true once everything has settled.
     step(dt) {
+      this.advance(dt);
       const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
       const h = dt / steps;
       const [hy, hp] = this.headTarget();
@@ -1130,10 +1495,11 @@
         const [ex, ey] = this.eyeTarget();
         [this.ex, this.vex] = spring(this.ex, this.vex, ex, EYE_SPRING, h);
         [this.ey, this.vey] = spring(this.ey, this.vey, ey, EYE_SPRING, h);
-        [this.lockYaw, this.vLock] = spring(this.lockYaw, this.vLock, this.yaw, LOCK_SPRING, h);
+        [this.lockYaw, this.vLock] = spring(this.lockYaw, this.vLock, this.headPose()[0], LOCK_SPRING, h);
       }
       const [ex, ey] = this.eyeTarget();
       const done =
+        !this.busy() &&
         Math.abs(hy - this.yaw) < 0.02 &&
         Math.abs(hp - this.pitch) < 0.02 &&
         Math.abs(this.vy) < 0.05 &&
@@ -1154,11 +1520,140 @@
       }
       return done;
     }
+
+    // ---- expressions and actions ----
+
+    // Play an action: a name from BotAvatar.clips ('blink', 'nod', 'shake', 'happy',
+    // 'angry') or a clip { tracks: { channel: [[time, value, ease], …] }, layer? }.
+    // Resolves when it's over (or replaced by another action, or the element is removed).
+    play(what) {
+      const clip = typeof what === 'string' ? CLIPS[what] : what;
+      if (!clip?.tracks) return Promise.reject(new Error(`bot-avatar: unknown action "${what}"`));
+      const layer = clip.layer === 'blink' ? 'blink' : 'action';
+      if (layer === 'blink' && this.fx.lid < 0.5) return Promise.resolve(); // eyes are shut already (^ ^)
+      return new Promise((done) => {
+        const old = this.layers[layer];
+        if (old) {
+          old.done();
+          // its head motion fades out instead of snapping back
+          if (layer === 'action') this.fading.push(Object.assign(old, { fade: 0 }));
+        }
+        this.layers[layer] = { clip, t: 0, end: clipDuration(clip), from: { ...this.fx }, done };
+        if (this.tex) getRenderer().wake(this);
+      });
+    }
+
+    // Hold an expression (the `expression` attribute): 'neutral' | 'happy' | 'angry'.
+    setExpression(name) {
+      const to = EXPRESSIONS[name] || EXPRESSIONS.neutral;
+      if (to === this.expr) return;
+      const from = this.computeFx(['expr']);
+      this.expr = to;
+      this.layers.expr?.done();
+      this.layers.expr = null;
+      if (this.tex && this.isConnected) {
+        const clip = expressionClip(from, to);
+        this.layers.expr = { clip, t: 0, end: clipDuration(clip), from, done() {} };
+        getRenderer().wake(this);
+      } else {
+        this.fx = this.computeFx();
+      }
+    }
+
+    busy() {
+      return !!(this.layers.expr || this.layers.action || this.layers.blink || this.fading.length);
+    }
+
+    advance(dt) {
+      for (const name of LAYERS) {
+        const c = this.layers[name];
+        if (!c) continue;
+        c.t += dt;
+        if (c.t >= c.end) {
+          this.layers[name] = null;
+          c.done();
+        }
+      }
+      for (const c of this.fading) {
+        c.t += dt;
+        c.fade += dt;
+      }
+      this.fading = this.fading.filter((c) => c.fade < HANDOFF);
+      this.fx = this.computeFx();
+    }
+
+    // Every channel's value right now: the expression, then the clips layered on top.
+    computeFx(layers = LAYERS) {
+      const fx = { ...this.expr, yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, sy: 0 };
+      const apply = (c) => {
+        for (const ch in c.clip.tracks) {
+          const keys = c.clip.tracks[ch];
+          if (EYE_CHANNELS.has(ch)) fx[ch] = sampleTrack(keys, c.t, fx[ch], c.from[ch]);
+          else if (ch in fx) fx[ch] += sampleTrack(keys, c.t, 0, 0);
+        }
+      };
+      for (const name of layers) {
+        const c = this.layers[name];
+        if (name === 'action' && layers === LAYERS) {
+          // A replaced action eases out: its head motion fades, its eyes go back to what's
+          // under them (unless the new action sets them itself; it starts from where they were).
+          for (const old of this.fading) {
+            const w = 1 - smoothstep(0, HANDOFF, old.fade);
+            for (const ch in old.clip.tracks) {
+              const v = sampleTrack(old.clip.tracks[ch], old.t, EYE_CHANNELS.has(ch) ? fx[ch] : 0, old.from[ch]);
+              if (!EYE_CHANNELS.has(ch)) fx[ch] += w * v;
+              else if (!c?.clip.tracks[ch]) fx[ch] += w * (v - fx[ch]);
+            }
+          }
+        }
+        if (c) apply(c);
+      }
+      if (reduceMotion?.matches) for (const ch of BODY_CHANNELS) fx[ch] = 0; // expressions only, no motion
+      return fx;
+    }
+
+    // Head direction with the action's motion added (allowed a little past the follow limits).
+    headPose() {
+      const { yaw, pitch } = this.fx;
+      if (!yaw && !pitch) return [this.yaw, this.pitch];
+      const r = this.config;
+      const m = ACTION_MARGIN;
+      return [
+        clamp(this.yaw + yaw, [r.headYaw[0] - m, r.headYaw[1] + m]),
+        clamp(this.pitch + pitch, [r.headPitch[0] - m, r.headPitch[1] + m]),
+      ];
+    }
+
+    // Blink now and then (not with `pose` — static —, blink="off", or reduced motion), only
+    // while on screen.
+    scheduleBlink() {
+      clearTimeout(this.blinkTimer);
+      this.blinkTimer = 0;
+      const off = ['off', 'false', 'none'].includes(this.getAttribute('blink'));
+      if (!this.isConnected || off || this.hasAttribute('pose')) return;
+      this.blinkTimer = setTimeout(() => {
+        const b = this.getBoundingClientRect();
+        const onScreen = b.width > 0 && b.bottom > 0 && b.right > 0 && b.top < innerHeight && b.left < innerWidth;
+        if (this.tex && onScreen && !document.hidden && !reduceMotion?.matches)
+          this.play(Math.random() < 0.2 ? 'blink2' : 'blink');
+        this.scheduleBlink();
+      }, 2000 + Math.random() * 4000);
+    }
+
+    // For tools: show an action frozen at time t (s), e.g. tools/poses.html?act=happy&t=0.3.
+    _seek(what, t) {
+      const clip = typeof what === 'string' ? CLIPS[what] : what;
+      const layer = clip.layer === 'blink' ? 'blink' : 'action';
+      this.layers[layer] = { clip, t, end: clipDuration(clip), from: this.computeFx(['expr']), done() {} };
+      this.fx = this.computeFx();
+      this.lockYaw = this.headPose()[0];
+      renderer?.draw(this);
+    }
   }
 
   // Every attribute is also a string property (el.rig = 'mine', el.pose = [10, -5]), so
   // frameworks that prefer setting properties (React 19, Vue) just work. null removes it.
-  const REFLECTED = ['rig', 'pack', 'track', 'pose', 'src', 'eyes', 'hair', 'back', 'fallback'];
+  const REFLECTED = ['rig', 'pack', 'track', 'pose', 'src', 'eyes', 'hair', 'back', 'fallback', 'expression', 'blink'];
   for (const name of REFLECTED)
     Object.defineProperty(BotAvatar.prototype, name, {
       configurable: true,

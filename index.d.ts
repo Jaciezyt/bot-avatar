@@ -26,6 +26,35 @@ export interface AvatarPack {
 
 export type AvatarTrack = 'hover' | 'page';
 
+/** Held expressions (the built-in ones; more can be added to BotAvatar.expressions). */
+export type AvatarExpression = 'neutral' | 'happy' | 'angry';
+
+/** Built-in actions for el.play() (more can be added to BotAvatar.clips). */
+export type AvatarAction = 'blink' | 'nod' | 'shake' | 'happy' | 'angry';
+
+/**
+ * What a clip animates. Eyes (absolute): lid 1 open → 0 closed, bend 0 → 1 (closed line → ^),
+ * cut 0 → 1 (angry slant). Head (added to the pointer-following pose): yaw / pitch / roll in
+ * degrees, x / y offset (1 = the avatar's width, +y up), sy squash (−0.05 = 5% lower).
+ */
+export type AvatarChannel = 'lid' | 'bend' | 'cut' | 'yaw' | 'pitch' | 'roll' | 'x' | 'y' | 'sy';
+
+/** Easing of the segment that ends at a key: a name or cubic-bezier [x1, y1, x2, y2]. */
+export type AvatarEase = 'linear' | 'in' | 'out' | 'inOut' | 'outBack' | [number, number, number, number];
+
+/**
+ * A key: [time (s), value, ease = 'inOut']. Eye channels may use 'base' (the value under
+ * this clip, e.g. the held expression) or 'from' (the value when the clip started).
+ */
+export type AvatarKey = [number, number | 'base' | 'from'] | [number, number | 'base' | 'from', AvatarEase];
+
+/** A keyframed action. End every track where it started (0 / 'base'). */
+export interface AvatarClip {
+  /** 'blink' clips play over other actions; any other clip replaces the one playing. */
+  layer?: 'action' | 'blink';
+  tracks: Partial<Record<AvatarChannel, AvatarKey[]>>;
+}
+
 export interface BotAvatarElement extends HTMLElement {
   /** Rig id: a built-in one ('rin') or one registered with BotAvatar.define(). */
   rig: string | null;
@@ -39,6 +68,12 @@ export interface BotAvatarElement extends HTMLElement {
   hair: string | null;
   back: string | null;
   fallback: string | null;
+  /** Held expression; switching goes through a blink. null = 'neutral'. */
+  expression: AvatarExpression | (string & {}) | null;
+  /** 'off': no idle blinking (it also doesn't blink with `pose` or reduced motion). */
+  blink: 'off' | null;
+  /** Play an action on top of the pointer following; resolves when it's over (or replaced). */
+  play(action: AvatarAction | (string & {}) | AvatarClip): Promise<void>;
 }
 
 export interface BotAvatarStatic {
@@ -47,6 +82,10 @@ export interface BotAvatarStatic {
   /** Forget a pack and free its GPU memory once no element shows it. */
   undefine(id: string): void;
   readonly rigs: Record<string, AvatarRig>;
+  /** Actions for el.play(name); add your own. */
+  readonly clips: Record<string, AvatarClip>;
+  /** Expressions for el.expression; add your own, e.g. { lid: 0.35, bend: 0, cut: 0 }. */
+  readonly expressions: Record<string, { lid: number; bend: number; cut: number }>;
 }
 
 declare global {
