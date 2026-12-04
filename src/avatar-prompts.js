@@ -11,7 +11,7 @@ Character
 - Head only: no neck, no body, no hands. Nothing in front of the face (no glasses, masks or hands).
 
 Face (important: very minimal, like a bot / app icon avatar, NOT a detailed anime face)
-- Eyes: two simple solid vertical ovals, each filled with ONE flat color: a deep, slightly muted shade of the character's eye color (blue eyes → deep slate blue, brown eyes → dark brown, purple eyes → dark plum).
+- Eyes: two simple solid vertical ovals, each filled with ONE flat color: the character's own eye color as a clear, medium-dark tone, a bit darker than in the original picture and clearly darker than the skin so the eyes stand out. Keep its hue and keep it clearly colored (turquoise eyes → medium teal blue, blue eyes → medium blue, purple eyes → medium plum, green eyes → medium green, amber or brown eyes → medium-dark warm brown). Not near-black, not grayish or slate, and not a light pastel either.
 - No white of the eye, no pupil, no iris rings, no highlight or shine dots, no eyelashes, no eyelid lines, no eyebrows.
 - The eyes are BIG and plump, bigger than you would normally draw them: each one about 1/6 of the face width wide and about 1/4 of the face width tall (an upright oval like a jelly bean, not a thin slit or a small dot). Exactly the same size and height, about half the face width apart (center to center), at about the vertical middle of the face, fully visible below the bangs.
 - No mouth. No nose.
