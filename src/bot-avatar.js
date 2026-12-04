@@ -17,7 +17,8 @@
  *     gaze can point well past what the head turn covers. Two ways to supply them:
  *     "mask" (Rin: an eye-coverage mask over src) or "sprite" (packs: the eyes alone as
  *     their own layer, already painted out of the face — rig.eyes.mode = 'sprite'; with
- *     rig.eyes.at = [left u, right u, v] the sprite is also resized by rig.eyes.scale).
+ *     rig.eyes.at = [left u, right u, v] the sprite is also resized by rig.eyes.scale;
+ *     rig.eyes.light brightens (> 1) or darkens (< 1) the sprite's color).
  *
  * Usage
  *   <bot-avatar rig="rin" back="back.png" src="face.png" hair="front_hair.png" eyes="eyes.png">
@@ -472,6 +473,7 @@
     uniform float uEyeMode;    // 0 = no eyes, 1 = coverage mask (flat-colored eyes), 2 = eye sprite
     uniform vec2 uEyeShift;    // UV offset of the eyes
     uniform vec4 uEyeAt;       // sprite: left eye u, right eye u, eye v, size (scaled about each)
+    uniform float uEyeLight;   // sprite: brightness factor of the eye color
     uniform vec3 uIris;
     uniform vec3 uSkin;
     uniform float uCutoff;
@@ -486,6 +488,7 @@
         vec2 p = vUV - uEyeShift;
         vec2 o = vec2(p.x < 0.5 * (uEyeAt.x + uEyeAt.y) ? uEyeAt.x : uEyeAt.y, uEyeAt.z);
         vec4 e = texture2D(uEyes, o + (p - o) / uEyeAt.w) * c.a;
+        e.rgb = min(e.rgb * uEyeLight, vec3(e.a));
         c.rgb = e.rgb + c.rgb * (1.0 - e.a);
       } else if (uEyeMode > 0.5) {
         vec4 m = texture2D(uEyes, vUV);
@@ -561,6 +564,7 @@
         uEyeMode: U('uEyeMode'),
         uEyeShift: U('uEyeShift'),
         uEyeAt: U('uEyeAt'),
+        uEyeLight: U('uEyeLight'),
         uIris: U('uIris'),
         uSkin: U('uSkin'),
       };
@@ -724,6 +728,7 @@
         if (eyeMode === 2) {
           const at = rig.eyes.at;
           gl.uniform4f(loc.uEyeAt, at?.[0] ?? 0.5, at?.[1] ?? 0.5, at?.[2] ?? 0.5, at ? rig.eyes.scale || 1 : 1);
+          gl.uniform1f(loc.uEyeLight, rig.eyes.light || 1);
         }
         if (eyeMode === 1) {
           gl.uniform3fv(loc.uIris, rig.eyes.iris.map((c) => c / 255));

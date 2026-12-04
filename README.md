@@ -157,7 +157,7 @@ import mika from './mika.json'
 | `rest` / `idle` | 原画朝向（正脸 0,0）/ 不跟随时看的方向 |
 | `headYaw` / `headPitch` | 头能转的角度。往下看收得更紧，否则刘海会盖住眼睛 |
 | `gazeYaw` / `gazePitch` | 视线能指向的角度（头 + 眼睛） |
-| `eyes.*` | 眼睛颜色、每度位移、移动范围（UV）；sprite 模式还有 `at`（左眼 u、右眼 u、眼睛 v）和 `scale`（绕各自中心放大的倍数） |
+| `eyes.*` | 眼睛颜色、每度位移、移动范围（UV）；sprite 模式还有 `at`（左眼 u、右眼 u、眼睛 v）、`scale`（绕各自中心放大的倍数）和 `light`（眼睛颜色亮度倍数，> 1 变浅） |
 | `reach` | 鼠标多远（以头像宽度计）算"看过去" |
 
 弹簧手感在 `HEAD_SPRING` / `EYE_SPRING`（`stiffness` / `damping`，damping < 1 会有一点回弹）。
