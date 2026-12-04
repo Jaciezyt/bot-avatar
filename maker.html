@@ -456,6 +456,12 @@
           { key: 'eyeSize', label: '眼睛大小', min: 0.7, max: 1.6, step: 0.05, def: (b) => b.eyes?.scale ?? 1, fmt: pct,
             needs: (b) => !!b.eyes?.at,
             apply: (r, v) => (r.eyes.scale = v) },
+          { key: 'eyeLight', label: '眼睛亮度', min: 0.3, max: 1.8, step: 0.05, def: (b) => b.eyes?.light ?? 1, fmt: pct,
+            needs: (b) => b.eyes?.mode === 'sprite',
+            apply(r, v) {
+              if (v === 1) delete r.eyes.light;
+              else r.eyes.light = v;
+            } },
           { key: 'eyes', label: '眼睛移动', min: 0, max: 1.6, step: 0.1, def: () => 1, fmt: pct, needs: (b) => !!b.eyes,
             apply(r, v, b) {
               r.eyes.x = b.eyes.x.map((x) => x * v);

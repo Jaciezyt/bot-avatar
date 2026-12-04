@@ -1025,7 +1025,7 @@
       }
     }
     // eyes
-    let eyeRig = null, eyeY = null, eyeH = null, eyeL = null, eyeR = null, eyeSize = null;
+    let eyeRig = null, eyeY = null, eyeH = null, eyeL = null, eyeR = null, eyeMeta = null;
     if (pair) {
       const [p, q] = pair.eyes;
       const ew = D((p.x1 - p.x0 + q.x1 - q.x0) / 2);
@@ -1054,10 +1054,42 @@
       const grow = EYE_TARGET / Math.sqrt(ewF * ehF);
       const scale = grow < 1.05 ? 1 : Math.min(grow, 1.4);
       const r3 = (v) => Math.round(v * 1e3) / 1e3;
-      eyeSize = { w: r3(ewF), h: r3(ehF), gap: r3((q.cx - p.cx) / fw), scale: r3(scale) };
+      eyeMeta = { w: r3(ewF), h: r3(ehF), gap: r3((q.cx - p.cx) / fw), scale: r3(scale) };
+      // Color: for one and the same prompt the model drew the eyes anywhere from L* 48 to 64
+      // (pastel), and on tan skin a "keep the hue" amber nearly vanished. Like Rin's (L* 41 on
+      // skin of 96) they should read clearly on the skin: eyes lighter than min(52, skin L* − 35)
+      // are darkened to it by scaling the color (rig.eyes.light, done in the renderer). Never
+      // lightened automatically: scaling a dark color up turns it muddy (dark brown → red-brown)
+      // and dark eyes can be the character's; the maker's slider does that by hand. Only for
+      // solid eyes: detailed ones (whites, highlights) are left alone.
+      let light = 1;
+      {
+        const rs = [], gs = [], bs = [];
+        for (let i = 0; i < n; i++) if (eyeCore[i] && A.a[i] > 0.99) rs.push(A.r[i]), gs.push(A.g[i]), bs.push(A.b[i]);
+        const rgb = [median(rs), median(gs), median(bs)];
+        const c = lab(...rgb);
+        let same = 0;
+        for (let k = 0; k < rs.length; k++) if (Math.hypot(...lab(rs[k], gs[k], bs[k]).map((v, j) => v - c[j])) < 12) same++;
+        const solid = rs.length > 0 && same / rs.length > 0.8;
+        const hi = Math.min(52, skinLabA[0] - 35);
+        if (solid && c[0] > hi + 2) {
+          const L = (k) => lab(...rgb.map((v) => v * k))[0];
+          let a = 0.2, b = 1;
+          for (let it = 0; it < 30; it++) {
+            const m = (a + b) / 2;
+            if (L(m) < hi) a = m;
+            else b = m;
+          }
+          light = (a + b) / 2;
+        }
+        eyeMeta.color = rgb.map(Math.round);
+        eyeMeta.L = Math.round(c[0]);
+        eyeMeta.light = r3(light);
+      }
       eyeRig = {
         mode: 'sprite', perDeg: xr / 29, x: [-xr, xr], y: [-0.72 * xr, 0.63 * xr],
         at: [eyeL, eyeR, eyeY], scale,
+        ...(light !== 1 ? { light } : {}),
       };
     }
     // side locks: front hair outside the eyes hangs from about the top of the eyes down
@@ -1156,7 +1188,7 @@
       created: new Date().toISOString(),
       rig,
       layers,
-      meta: { skin: skin.map(Math.round), dark: dark.map(Math.round), skinTolerance: Math.round(tol * 10) / 10, alignment: al, eyeSize, notes },
+      meta: { skin: skin.map(Math.round), dark: dark.map(Math.round), skinTolerance: Math.round(tol * 10) / 10, alignment: al, eyes: eyeMeta, notes },
       ...(opts.debug ? { debug } : {}),
     };
   }
