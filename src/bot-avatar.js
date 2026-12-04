@@ -13,21 +13,31 @@
  *     side locks hang straight down from the temples (and swing a little), the turn
  *     darkens the side that rotates away (shading delta vs. the rest pose only), and a
  *     mild perspective makes the near side fuller. At rest it all matches the drawing.
- *   - Eyes: an eye-coverage mask lets the shader erase the eyes and redraw them shifted
- *     inside the face, so the gaze can point well past what the head turn covers.
+ *   - Eyes: the shader erases the eyes and redraws them shifted inside the face, so the
+ *     gaze can point well past what the head turn covers. Two ways to supply them:
+ *     "mask" (Rin: an eye-coverage mask over src) or "sprite" (packs: the eyes alone as
+ *     their own layer, already painted out of the face — rig.eyes.mode = 'sprite').
  *
  * Usage
  *   <bot-avatar rig="rin" back="back.png" src="face.png" hair="front_hair.png" eyes="eyes.png">
  *   </bot-avatar>
  *
- *   rig      key of BotAvatar.rigs (geometry + limits for that drawing)
+ *   Or with an avatar pack (one JSON file with rig + layers, made by maker.html /
+ *   avatar-maker.js from any character):
+ *   <bot-avatar pack="my-avatar.json"></bot-avatar>          (fetched; needs http)
+ *   BotAvatar.define('mine', pack); <bot-avatar rig="mine">   (already in memory)
+ *
+ *   rig      key of BotAvatar.rigs (geometry + limits for that drawing) or of a defined pack
+ *   pack     URL of an avatar pack JSON; its rig and layers are used (attributes still win)
  *   src      head layer (or the whole drawing); square power-of-two works best. Must be
  *            same-origin or CORS-enabled (WebGL can't read tainted images); data: URLs work.
  *   hair     optional front-hair layer drawn slightly in front of the head (parallax)
  *   back     optional back-hair layer drawn behind src (then src is just the face)
- *   eyes     optional eye layer: R = eye coverage, G = where eyes may show (the face),
- *            B = area to paint out (eyes grown a little; falls back to R)
- *   fallback optional flat image shown when WebGL is unavailable (defaults to src)
+ *   eyes     optional eye layer. mask mode: R = eye coverage, G = where eyes may show (the
+ *            face), B = area to paint out (eyes grown a little; falls back to R).
+ *            sprite mode: the eyes themselves (RGBA).
+ *   fallback optional flat image shown when WebGL is unavailable (defaults to the pack's
+ *            flat drawing, else src)
  *   track    "hover" (default) – follow the pointer only while it is inside the closest
  *                                [data-bot-zone] ancestor (e.g. a chat row), else idle;
  *            "page"            – follow the pointer anywhere in the window.
@@ -138,6 +148,10 @@
       overflow: 0.14, // canvas bleed around the box so turning never clips
     },
   };
+
+  // Avatar packs registered with BotAvatar.define(): id → layer URLs { back, face, hair, eyes, flat }.
+  const packs = {};
+  const packFetches = {};
 
   // Springs (per-second units). The eyes are quick, the head lags behind them.
   const HEAD_SPRING = { stiffness: 110, damping: 0.8 };
@@ -443,8 +457,9 @@
   const FS = `
     precision mediump float;
     uniform sampler2D uTex;    // the drawing, premultiplied
-    uniform sampler2D uEyes;   // r: eye coverage, g: where eyes may show, b: erase area
-    uniform float uHasEyes;
+    uniform sampler2D uEyes;   // mode 1: r = eye coverage, g = where eyes may show, b = erase area
+                               // mode 2: the eyes themselves (the face layer has them painted out)
+    uniform float uEyeMode;    // 0 = no eyes, 1 = coverage mask (flat-colored eyes), 2 = eye sprite
     uniform vec2 uEyeShift;    // UV offset of the eyes
     uniform vec3 uIris;
     uniform vec3 uSkin;
@@ -455,7 +470,11 @@
     varying float vShade;
     void main() {
       vec4 c = texture2D(uTex, vUV);
-      if (uHasEyes > 0.5) {
+      if (uEyeMode > 1.5) {
+        // Shifted eyes over the face, only where there is face (premultiplied "over").
+        vec4 e = texture2D(uEyes, vUV - uEyeShift) * c.a;
+        c.rgb = e.rgb + c.rgb * (1.0 - e.a);
+      } else if (uEyeMode > 0.5) {
         vec4 m = texture2D(uEyes, vUV);
         float moved = texture2D(uEyes, vUV - uEyeShift).r * m.g;
         // Paint the drawn eyes out with skin (they sit on plain skin), then redraw them shifted.
@@ -526,7 +545,7 @@
         uDz: U('uDz'),
         uHeadE: U('uHeadE'),
         uCutoff: U('uCutoff'),
-        uHasEyes: U('uHasEyes'),
+        uEyeMode: U('uEyeMode'),
         uEyeShift: U('uEyeShift'),
         uIris: U('uIris'),
         uSkin: U('uSkin'),
@@ -570,6 +589,16 @@
       return m;
     }
 
+    // Drop the meshes of a rig whose geometry changed (they're rebuilt on the next draw).
+    forget(rigName) {
+      for (const key of [rigName, `${rigName}|back`]) {
+        const m = this.meshes.get(key);
+        if (!m) continue;
+        for (const b of [m.pos, m.uv, m.nrm, m.hang, m.root, m.idx]) this.gl.deleteBuffer(b);
+        this.meshes.delete(key);
+      }
+    }
+
     // Resolves to a GL texture; shared between avatars with the same src.
     texture(src) {
       let t = this.textures.get(src);
@@ -600,6 +629,13 @@
       });
       this.textures.set(src, t);
       return t;
+    }
+
+    dropTexture(src) {
+      const t = this.textures.get(src);
+      if (!t) return;
+      this.textures.delete(src);
+      t.then((tex) => this.gl.deleteTexture(tex)).catch(() => {});
     }
 
     draw(av) {
@@ -668,16 +704,19 @@
       gl.uniform3f(loc.uLight, L[0] / ll, L[1] / ll, L[2] / ll);
       gl.uniform1f(loc.uShade, rig.shade ?? 0);
       const eyes = av.eyesTex && rig.eyes;
+      const eyeMode = !eyes ? 0 : rig.eyes.mode === 'sprite' ? 2 : 1;
       if (eyes) {
         gl.uniform2f(loc.uEyeShift, av.ex, av.ey);
-        gl.uniform3fv(loc.uIris, rig.eyes.iris.map((c) => c / 255));
-        gl.uniform3fv(loc.uSkin, rig.eyes.skin.map((c) => c / 255));
+        if (eyeMode === 1) {
+          gl.uniform3fv(loc.uIris, rig.eyes.iris.map((c) => c / 255));
+          gl.uniform3fv(loc.uSkin, rig.eyes.skin.map((c) => c / 255));
+        }
       }
       const layer = (tex, dz, withEyes) => {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.uniform1f(loc.uDz, dz);
-        gl.uniform1f(loc.uHasEyes, withEyes ? 1 : 0);
+        gl.uniform1f(loc.uEyeMode, withEyes ? eyeMode : 0);
       };
 
       // Back hair (+ bun): sits behind the face, so it drifts the other way when she turns
@@ -807,8 +846,30 @@
   // ---------------------------------------------------------------------------
   class BotAvatar extends HTMLElement {
     static rigs = rigs;
+    static packs = packs;
+
+    // Register an avatar pack (see avatar-maker.js) under `id`; <bot-avatar rig="id"> then
+    // uses its rig and layers. Re-defining an id updates the avatars already showing it.
+    static define(id, pack) {
+      if (!pack || !pack.rig || !pack.layers) throw new Error('bot-avatar: not an avatar pack');
+      const old = packs[id];
+      rigs[id] = pack.rig;
+      packs[id] = pack.layers;
+      renderer?.forget(id);
+      const loads = [];
+      for (const el of document.querySelectorAll('bot-avatar')) if (el.rigName === id) loads.push(el.reset(true));
+      // Free the textures of replaced layers once nothing draws with them anymore (another
+      // id may share the same layers, e.g. a draft that was just saved under its own id).
+      if (old && renderer) {
+        Promise.all(loads).then(() => {
+          const inUse = new Set(Object.values(packs).flatMap((layers) => Object.values(layers)));
+          for (const url of Object.values(old)) if (url && !inUse.has(url)) renderer.dropTexture(url);
+        });
+      }
+    }
+
     static get observedAttributes() {
-      return ['pose', 'src', 'eyes', 'hair', 'back', 'rig', 'track'];
+      return ['pose', 'src', 'eyes', 'hair', 'back', 'rig', 'pack', 'track'];
     }
 
     constructor() {
@@ -832,7 +893,8 @@
     }
 
     get rigName() {
-      return rigs[this.getAttribute('rig')] ? this.getAttribute('rig') : 'rin';
+      const id = this.getAttribute('pack') || this.getAttribute('rig');
+      return rigs[id] ? id : 'rin';
     }
     get rig() {
       return rigs[this.rigName];
@@ -840,20 +902,32 @@
 
     connectedCallback() {
       if (!this.canvas.isConnected) this.append(this.canvas);
-      const r = this.rig;
-      const idle = r.idle ?? r.rest;
-      this.gy = idle.yaw;
-      this.gp = idle.pitch;
-      [this.yaw, this.pitch] = this.headTarget();
-      this.lockYaw = this.yaw;
-      this.style.setProperty('--bot-avatar-bleed', `${(r.overflow * 100).toFixed(2)}%`);
-
       this.ro = new ResizeObserver(() => this.resize());
       this.ro.observe(this);
       addEventListener('resize', this.onWindowResize); // zoom / DPR changes
       this.bindTracking();
-      this.load();
-      this.applyPose();
+      this.reset();
+    }
+
+    // (Re)start from the rig's idle pose and load the layers. keepPose: only pick up a
+    // changed rig / new layers (live editing) without snapping the gaze back.
+    reset(keepPose = false) {
+      if (!this.isConnected) return;
+      const r = this.rig;
+      if (!keepPose) {
+        const idle = r.idle ?? r.rest;
+        this.gy = idle.yaw;
+        this.gp = idle.pitch;
+        [this.yaw, this.pitch] = this.headTarget();
+        this.vy = this.vp = this.vex = this.vey = 0;
+        this.lockYaw = this.yaw;
+        this.vLock = 0;
+      }
+      this.style.setProperty('--bot-avatar-bleed', `${(r.overflow * 100).toFixed(2)}%`);
+      this.resize();
+      const loaded = this.load();
+      if (!keepPose) this.applyPose();
+      return loaded;
     }
 
     disconnectedCallback() {
@@ -865,7 +939,8 @@
 
     attributeChangedCallback(name) {
       if (!this.isConnected) return;
-      if (['src', 'eyes', 'hair', 'back', 'rig'].includes(name)) this.load();
+      if (name === 'rig' || name === 'pack') this.reset();
+      else if (['src', 'eyes', 'hair', 'back'].includes(name)) this.load();
       if (name === 'track') {
         this.unbindTracking();
         this.bindTracking();
@@ -895,20 +970,34 @@
     }
 
     async load() {
-      const src = this.getAttribute('src');
-      const eyes = this.getAttribute('eyes');
-      const hair = this.getAttribute('hair');
-      const back = this.getAttribute('back');
+      const packUrl = this.getAttribute('pack');
+      if (packUrl && !packs[packUrl]) {
+        // <bot-avatar pack="my-avatar.json">: fetch it once, then every element using it resets
+        packFetches[packUrl] ??= fetch(packUrl)
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`bot-avatar: ${packUrl}: ${r.status}`))))
+          .then((pack) => BotAvatar.define(packUrl, pack))
+          .catch((err) => console.error(err));
+        return;
+      }
+      const pk = packs[this.rigName];
+      const attr = (name, layer) => this.getAttribute(name) || pk?.[layer] || null;
+      const src = attr('src', 'face');
+      const eyes = attr('eyes', 'eyes');
+      const hair = attr('hair', 'hair');
+      const back = attr('back', 'back');
       if (!src) return;
+      const token = (this.loading = {});
       try {
         const r = getRenderer();
         const optional = (url) => (url ? r.texture(url).catch(() => null) : null);
-        [this.tex, this.eyesTex, this.hairTex, this.backTex] = await Promise.all([
+        const tex = await Promise.all([
           r.texture(src),
           optional(eyes), // no eye layer → head turn only
           optional(hair), // no front-hair layer → no bangs parallax
           optional(back), // no back layer → src is the whole head
         ]);
+        if (token !== this.loading) return; // superseded by a newer load
+        [this.tex, this.eyesTex, this.hairTex, this.backTex] = tex;
         [this.ex, this.ey] = this.eyeTarget();
         r.draw(this);
         this.dispatchEvent(new Event('load'));
@@ -916,7 +1005,7 @@
         console.error(err);
         // No WebGL (or a tainted image): show the flat drawing instead.
         this.canvas.remove();
-        const flat = this.getAttribute('fallback') || src;
+        const flat = this.getAttribute('fallback') || pk?.flat || src;
         this.style.background = `center / contain no-repeat url("${flat}")`;
       }
     }

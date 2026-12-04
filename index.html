@@ -67,6 +67,8 @@
       }
       .pin { width: 15px; height: 15px; flex: none; color: var(--muted); }
       .hint { margin: 18px 14px 0; color: #5d5d5d; font-size: 12.5px; }
+      .hint a.make { color: var(--text); text-decoration: none; font-size: 14px; }
+      .hint a.make:hover { text-decoration: underline; }
 
       @media (max-width: 760px) {
         .stage { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 32px 16px; }
@@ -134,13 +136,17 @@
           </div>
         </a>
 
+        <div id="saved"></div>
+
         <p class="hint">悬停某一行时，那一行的 Bot 头像会转头看向鼠标；移开后回到原本的朝向。</p>
+        <p class="hint"><a class="make" href="maker.html">＋ 用自己的角色做一个</a></p>
       </section>
     </main>
 
     <!-- Textures are embedded as data URLs so this page also works when opened via file://.
          Over http you can point at assets/rin_front_{back,face,hair,eyes}.png instead. -->
     <script src="src/rin-front-texture.js"></script>
+    <script src="src/avatar-store.js"></script>
     <script src="src/bot-avatar.js"></script>
     <script>
       for (const el of document.querySelectorAll('bot-avatar:not([src])')) {
@@ -151,6 +157,43 @@
         el.setAttribute('src', window.RIN_FRONT.face);
       }
       for (const a of document.querySelectorAll('a.row')) a.addEventListener('click', (e) => e.preventDefault());
+
+      // Avatars made on maker.html (saved in this browser) join the list; clicking one shows it big.
+      const hero = document.querySelector('.hero bot-avatar');
+      const showRin = () => {
+        if (hero.getAttribute('rig') === 'rin') return;
+        hero.setAttribute('rig', 'rin');
+        hero.setAttribute('eyes', window.RIN_FRONT.eyes);
+        hero.setAttribute('hair', window.RIN_FRONT.hair);
+        hero.setAttribute('back', window.RIN_FRONT.back);
+        hero.setAttribute('fallback', window.RIN_FRONT.flat);
+        hero.setAttribute('src', window.RIN_FRONT.face);
+      };
+      for (const a of document.querySelectorAll('a.row:has(bot-avatar[rig="rin"])')) a.addEventListener('click', showRin);
+      const ago = (iso) => {
+        const m = Math.round((Date.now() - new Date(iso)) / 60000);
+        return m < 1 ? '刚刚' : m < 60 ? `${m} 分钟` : m < 1440 ? `${Math.round(m / 60)} 小时` : `${Math.round(m / 1440)} 天`;
+      };
+      AvatarStore.list().then((recs) => {
+        const box = document.getElementById('saved');
+        for (const rec of recs) {
+          const id = 'saved-' + rec.id;
+          BotAvatar.define(id, rec.pack);
+          const row = document.createElement('a');
+          row.className = 'row';
+          row.href = '#';
+          row.dataset.botZone = '';
+          row.innerHTML = `<bot-avatar rig="${id}"></bot-avatar><div class="meta"><div class="line"><span class="name"></span>
+            <span class="time">${ago(rec.created)}</span></div><div class="line"><span class="preview">点一下，换到左边的大头像</span></div></div>`;
+          row.querySelector('.name').textContent = rec.name;
+          row.addEventListener('click', (e) => {
+            e.preventDefault();
+            for (const a of ['src', 'eyes', 'hair', 'back', 'fallback']) hero.removeAttribute(a);
+            hero.setAttribute('rig', id);
+          });
+          box.append(row);
+        }
+      });
     </script>
   </body>
 </html>

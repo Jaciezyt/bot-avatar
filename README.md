@@ -1,8 +1,37 @@
 # bot-avatar
 
-仿 3D 的 Bot 头像跟随鼠标效果（复刻自对话列表里 Grok / X Bot 头像的转头动画），用 Rin 的头像。
+仿 3D 的 Bot 头像跟随鼠标效果（复刻自对话列表里 Grok / X Bot 头像的转头动画）。自带 Rin 的头像，也可以用**任何角色**做一个（见下面的 `maker.html`）。
 
 直接双击打开 `index.html` 即可（纹理以 data URL 内嵌，`file://` 下 WebGL 也能用）。
+
+## 用自己的角色做一个（`maker.html`）
+
+1. 打开 `maker.html`，复制**提示词 ①**，和角色图片一起发给能画图 / 改图的 AI（推荐 Gemini）。它会画一张 Q 版正脸：纯色背景、平涂、没有描边。
+2. 在**同一个对话里**接着发**提示词 ②**：让它只去掉刘海，其它保持逐像素不变。
+3. 把两张图拖进页面（也可以点选或粘贴）。拆层、算头型大约 2–3 秒，全在浏览器里完成，图片不会上传。
+4. 用滑块微调：立体感、刘海层次、转头幅度、眼睛移动、龙须粗细 / 长度 / 甩动。脸和头发分错了就在图①上点一下真正的肤色重新拆。
+5. **保存到演示页**：存在这个浏览器里（IndexedDB），`index.html` 的列表里会多出这一行，点它可以换到左边的大头像。也可以**下载 .json**，放到别的网站上用：
+
+```html
+<script src="bot-avatar.js"></script>
+<bot-avatar pack="my-avatar.json" track="page" style="width: 200px"></bot-avatar>
+```
+
+（`pack="…"` 要 fetch 文件，需要用 http/https 打开页面；在 `file://` 下可以用 `BotAvatar.define('mine', pack)` 后写 `rig="mine"`。）
+
+**头像包（pack）格式**：`{ format: 'bot-avatar-pack', version: 1, name, created, rig, layers: { back, face, hair, eyes, flat }, meta }`。`layers` 都是 WebP data URL（后发 / 脸 / 前发 / 眼睛 / 原图），`rig` 是自动拟合出来的参数，含义同下面的「调参」；`meta` 记录识别到的肤色、头发暗部色、对齐结果和提示。
+
+拆层是怎么做的（`src/avatar-maker.js`）：
+
+- 两张图先抠掉纯色背景（也接受透明 PNG），第二张自动对齐到第一张（缩放 + 平移）。
+- **肤色**取"去掉刘海后露出来的区域"里最多的颜色；容差按画面里其它颜色离肤色多近自动收紧。
+- **脸** = 露出区域投票选出的那块肤色区域（补洞）；**耳朵** = 紧挨着脸、形状紧凑、颜色干净的小块肤色；**眼睛** = 脸里一对左右对称的非肤色块。
+- **前发** = 第一张里像头发、而第二张里变成皮肤（或变了样）的像素，再往周围头发里多长一圈，滑动时不会露边；耳朵外侧那条头发留在后发层。
+- **后发** = 前发以外直接用第一张（保证静止时和原图一致），前发下面用第二张；脸的位置上面涂头发暗部色、往下巴渐变成阴影里的肤色（抬头时看到的是下巴底下，不是头发）。
+- **眼睛**单独成一层（sprite 模式），脸层里把眼睛用周围的肤色补掉。
+- **头型**：从脸中心往外做鲁棒的椭圆拟合得到头骨；脸板、脸颊、发髻 / 双马尾等凸起，龙须的范围和眼睛的移动范围都按脸和眼睛的位置算。
+
+做得好不好主要看那两张图：第二张如果连别的地方也改了（换了眼睛、头发轮廓变了），转头时就会露出来；不满意就让 AI 重画第二张。
 
 ## 行为
 
@@ -47,6 +76,7 @@
 ```
 
 - `back`、`hair`、`eyes` 都是可选的；只给 `src="assets/rin_front_head.png"`（后发 + 脸合在一张）也能用，只是没有后发视差
+- `pack="my-avatar.json"`：用 `maker.html` 做出来的头像包（rig + 各层都在里面），或者先 `BotAvatar.define(id, pack)` 再写 `rig="id"`；重新 define 同一个 id 会实时更新已经显示的头像
 - `track="hover"`（默认）只在最近的 `[data-bot-zone]` 祖先内跟随；`track="page"` 整页跟随
 - `pose="yaw pitch"` 固定视线方向（调试用）
 - 图片需同源或带 CORS；`file://` 下请用 data URL（见 `src/rin-front-texture.js`）
@@ -92,3 +122,5 @@
 - `node tools/drive.mjs <输出目录> "file://$PWD/index.html"`：模拟鼠标在列表和大头像上移动，逐步截图，并打印页面报错。
 - `node tools/film.mjs <输出目录> "file://$PWD/index.html"`：快速从左甩到右的连拍，附带每帧的头部 / 龙须角度（看甩动和回弹）。
 - `tools/streak_scan.py <截图...>`：找远离实体像素的淡色细线（龙须被挤扁时会出现）。噪声不小，只适合粗筛，确认还是要放大看图。
+- `tools/maker-test.html?f=正脸.png&a=去刘海.png&y=-18,0,18&p=-12,0,8&s=220`：用两张图跑一遍拆层，摆出姿势网格 + 各层贴图（加 `&debug=1` 还会显示中间的遮罩）。需要 http（图片要同源），例如在上一级目录 `python3 -m http.server`。
+- `node tools/maker-run.mjs "<maker-test.html 的 URL>" out.png [pack.json]`：无头跑上面这页，截图并打印识别结果和 rig。

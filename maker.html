@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>做一个 bot 头像</title>
+    <style>
+      :root {
+        --bg: #000;
+        --card: #0b0b0b;
+        --line: #222;
+        --line-strong: #333;
+        --text: #f5f5f5;
+        --muted: #8a8a8a;
+        --faint: #5d5d5d;
+        --accent: #ffc93c;
+        --danger: #ff6b6b;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; background: var(--bg); color: var(--text); }
+      body {
+        font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: inherit; }
+      button, .btn {
+        font: inherit; font-size: 14px; color: var(--text); background: #161616; border: 1px solid var(--line-strong);
+        border-radius: 999px; padding: 7px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+        transition: background-color 120ms ease, border-color 120ms ease;
+      }
+      button:hover, .btn:hover { background: #1f1f1f; border-color: #444; }
+      button:disabled { opacity: 0.4; cursor: default; }
+      button.primary { background: var(--text); color: #000; border-color: var(--text); font-weight: 600; }
+      button.primary:hover { background: #ddd; }
+      button.link { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; }
+      button.danger:hover { border-color: var(--danger); color: var(--danger); }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+      header {
+        max-width: 1120px; margin: 0 auto; padding: 22px 24px 0; display: flex; align-items: baseline; gap: 16px;
+        flex-wrap: wrap;
+      }
+      header h1 { margin: 0; font-size: 22px; letter-spacing: 0.01em; }
+      header a { color: var(--muted); font-size: 14px; text-decoration: none; }
+      header a:hover { color: var(--text); }
+      header p { margin: 0; width: 100%; color: var(--muted); font-size: 14px; }
+
+      .maker {
+        max-width: 1120px; margin: 0 auto; padding: 20px 24px 64px; display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 28px; align-items: start;
+      }
+      .steps { display: grid; gap: 16px; min-width: 0; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px; min-width: 0; }
+      .card h2 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+      .num {
+        width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: #000; font-size: 13px;
+        display: grid; place-items: center; flex: none;
+      }
+      .card p { margin: 8px 0; color: #cfcfcf; }
+      .card .hint, .tips { color: var(--muted); font-size: 13px; }
+      .tips { margin: 10px 0 0; padding-left: 18px; }
+      .tips li { margin: 2px 0; }
+      .prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 14px; }
+      .prompt details { flex: 1 1 100%; }
+      .prompt summary { color: var(--muted); font-size: 13px; cursor: pointer; width: max-content; }
+      .prompt pre {
+        margin: 8px 0 0; padding: 12px 14px; background: #050505; border: 1px solid var(--line); border-radius: 12px;
+        white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #bdbdbd;
+        max-height: 260px; overflow: auto;
+      }
+      .copied { color: var(--accent); font-size: 13px; }
+
+      .drops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 14px; }
+      .drop {
+        position: relative; aspect-ratio: 1; border: 1.5px dashed var(--line-strong); border-radius: 16px;
+        display: grid; place-items: center; text-align: center; cursor: pointer; overflow: hidden; color: var(--muted);
+        font-size: 14px; background: #070707; transition: border-color 120ms ease, background-color 120ms ease;
+      }
+      .drop:hover, .drop.over { border-color: var(--muted); background: #0e0e0e; }
+      .drop.filled { border-style: solid; }
+      .drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; }
+      .drop.filled img { display: block; }
+      .drop.filled .label { display: none; }
+      .drop .label b { display: block; color: var(--text); font-weight: 600; margin-bottom: 4px; }
+      .drop .label small { font-size: 12px; }
+      .drop .tag {
+        position: absolute; left: 8px; top: 8px; font-size: 12px; background: rgba(0, 0, 0, 0.7); color: var(--text);
+        padding: 2px 8px; border-radius: 999px; display: none;
+      }
+      .drop.filled .tag { display: block; }
+      .drop.picking { cursor: crosshair; border-color: var(--accent); }
+      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+      #status { color: var(--muted); font-size: 14px; }
+      #status.error { color: var(--danger); }
+      #notes { margin: 10px 0 0; padding-left: 18px; color: var(--accent); font-size: 13px; }
+      #notes:empty { display: none; }
+
+      .tweaks { display: grid; grid-template-columns: max-content minmax(0, 1fr) 52px; gap: 10px 14px; align-items: center; }
+      .tweaks label { color: #cfcfcf; font-size: 14px; }
+      .tweaks output { color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+      input[type="range"] { width: 100%; accent-color: var(--text); }
+      .skinrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+      .swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); flex: none; }
+      .skinrow .grow { flex: 1; color: var(--muted); font-size: 13px; min-width: 160px; }
+
+      input[type="text"] {
+        font: inherit; color: var(--text); background: #050505; border: 1px solid var(--line-strong); border-radius: 12px;
+        padding: 8px 12px; min-width: 0; width: 220px;
+      }
+      .embed pre {
+        margin: 8px 0 0; padding: 12px 14px; background: #050505; border: 1px solid var(--line); border-radius: 12px;
+        font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #bdbdbd; white-space: pre-wrap;
+      }
+      .embed summary { color: var(--muted); font-size: 13px; cursor: pointer; margin-top: 12px; width: max-content; }
+
+      .saved { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 4px; }
+      .saved li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 14px; }
+      .saved li:hover { background: #121212; }
+      .saved bot-avatar { width: 40px; }
+      .saved .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .saved .nm small { color: var(--muted); margin-left: 8px; }
+      .saved button { padding: 4px 12px; font-size: 13px; }
+      .empty { color: var(--faint); font-size: 13px; }
+
+      .preview { position: sticky; top: 20px; display: grid; gap: 16px; min-width: 0; }
+      .stage-card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 26px 20px 18px; display: grid; justify-items: center; gap: 14px; }
+      .stage-card bot-avatar { width: min(220px, 56vw); }
+      .stage-card p { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+      .badge { font-size: 12px; color: #000; background: var(--accent); border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
+      .row {
+        display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 12px; border-radius: 18px;
+        border: 1px solid var(--line); background: var(--card); transition: background-color 120ms ease;
+      }
+      .row:hover { background: #141414; }
+      .row bot-avatar { width: 50px; }
+      .row .meta { min-width: 0; display: grid; gap: 2px; }
+      .row .name { font-weight: 650; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .row .sub { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .layers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+      .layers figure { margin: 0; display: grid; gap: 4px; justify-items: center; }
+      .layers img {
+        width: 100%; aspect-ratio: 1; border-radius: 10px; border: 1px solid var(--line);
+        background: repeating-conic-gradient(#1c1c1c 0 25%, #111 0 50%) 0 0 / 12px 12px;
+      }
+      .layers figcaption { color: var(--muted); font-size: 12px; }
+      .layers:empty { display: none; }
+
+      @media (max-width: 860px) {
+        .maker { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 48px; }
+        header { padding: 18px 16px 0; }
+        .preview { position: static; order: -1; }
+      }
+      @media (max-width: 420px) {
+        .card { padding: 16px; }
+        .drops { gap: 8px; }
+        .tweaks { grid-template-columns: max-content minmax(0, 1fr); }
+        .tweaks output { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>做一个会看鼠标的 bot 头像</h1>
+      <a href="index.html">← 回到演示页</a>
+      <p>任何角色图都可以：让 AI 按提示词画两张图，放进来，几秒钟就能拆好图层、算好头型，效果和 Rin 一样。图片只在你的浏览器里处理，不会上传。</p>
+    </header>
+
+    <main class="maker">
+      <section class="steps">
+        <article class="card">
+          <h2><span class="num">1</span>让 AI 画两张图</h2>
+          <p>把<b>你的角色图片</b>和下面这段提示词一起发给能画图、改图的 AI（推荐 Gemini，它改图时最能保持对齐；ChatGPT 等也可以）。</p>
+          <div class="prompt">
+            <button type="button" data-copy="front">复制提示词 ①</button><span class="copied" aria-live="polite"></span>
+            <details><summary>看看提示词写了什么</summary><pre data-prompt="front"></pre></details>
+          </div>
+          <p>画好之后，<b>在同一个对话里</b>接着发这一段，让它去掉刘海：</p>
+          <div class="prompt">
+            <button type="button" data-copy="noFrontHair">复制提示词 ②</button><span class="copied" aria-live="polite"></span>
+            <details><summary>看看提示词写了什么</summary><pre data-prompt="noFrontHair"></pre></details>
+          </div>
+          <ul class="tips">
+            <li>第一张要是正脸、纯色背景、平涂风格；不满意就让它重画。</li>
+            <li>第二张<b>只能</b>少了刘海，位置、大小、颜色都要和第一张一样（略有偏移会自动对齐）。</li>
+            <li>提示词是英文的，对画图模型更稳；直接复制发过去就行。</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h2><span class="num">2</span>把两张图放进来</h2>
+          <div class="drops">
+            <label class="drop" data-slot="front">
+              <input type="file" accept="image/*" hidden />
+              <img alt="" />
+              <span class="tag">① 正脸</span>
+              <span class="label"><b>① 正脸（有刘海）</b><small>点击选择 · 拖进来 · 粘贴</small></span>
+            </label>
+            <label class="drop" data-slot="nofront">
+              <input type="file" accept="image/*" hidden />
+              <img alt="" />
+              <span class="tag">② 去掉前发</span>
+              <span class="label"><b>② 去掉刘海的那张</b><small>点击选择 · 拖进来 · 粘贴</small></span>
+            </label>
+          </div>
+          <div class="actions">
+            <button type="button" class="primary" id="build" disabled>生成头像</button>
+            <span id="status" role="status"></span>
+          </div>
+          <ul id="notes"></ul>
+        </article>
+
+        <article class="card" id="tune" hidden>
+          <h2><span class="num">3</span>微调</h2>
+          <div class="tweaks" id="tweaks"></div>
+          <div class="skinrow">
+            <span class="swatch" id="skinSwatch" title="识别到的肤色"></span>
+            <span class="grow" id="skinText">识别到的肤色</span>
+            <button type="button" id="pickSkin">在图①上点选肤色</button>
+            <button type="button" class="link" id="autoSkin" hidden>改回自动</button>
+          </div>
+          <p class="hint">头发和脸分错了（比如脸上缺一块、头发被当成脸）时，点选一下真正的肤色再试。</p>
+        </article>
+
+        <article class="card" id="saveCard" hidden>
+          <h2><span class="num">4</span>保存</h2>
+          <div class="actions">
+            <input type="text" id="name" placeholder="给它起个名字" maxlength="40" />
+            <button type="button" class="primary" id="save">保存到演示页</button>
+            <button type="button" id="download">下载 .json</button>
+            <span id="saveStatus" class="hint" role="status"></span>
+          </div>
+          <details class="embed">
+            <summary>放到自己的网页里</summary>
+            <p class="hint">下载 .json，和 <code>src/bot-avatar.js</code> 一起放到网站上（需要通过 http/https 打开）：</p>
+            <pre id="embedCode"></pre>
+          </details>
+        </article>
+
+        <article class="card">
+          <h2>已保存的头像</h2>
+          <ul class="saved" id="savedList"></ul>
+          <label class="btn">导入 .json<input type="file" accept=".json,application/json" id="importJson" hidden /></label>
+        </article>
+      </section>
+
+      <aside class="preview" aria-label="预览">
+        <div class="stage-card">
+          <bot-avatar id="big" track="page"></bot-avatar>
+          <p id="stageText">示例：Rin · 移动鼠标看看</p>
+        </div>
+        <div class="row" data-bot-zone>
+          <bot-avatar id="small"></bot-avatar>
+          <div class="meta">
+            <span class="name" id="rowName">Rin Bot</span>
+            <span class="sub">悬停这一行时它会看向鼠标</span>
+          </div>
+        </div>
+        <div class="layers" id="layers"></div>
+      </aside>
+    </main>
+
+    <script src="src/rin-front-texture.js"></script>
+    <script src="src/avatar-prompts.js"></script>
+    <script src="src/avatar-maker.js"></script>
+    <script src="src/avatar-store.js"></script>
+    <script src="src/bot-avatar.js"></script>
+    <script>
+      (() => {
+        'use strict';
+        const $ = (s) => document.querySelector(s);
+        const P = window.AVATAR_PROMPTS;
+        const DRAFT = 'draft';
+
+        // ---------- step 1: prompts ----------
+        for (const pre of document.querySelectorAll('[data-prompt]')) pre.textContent = P[pre.dataset.prompt];
+        async function copy(text) {
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const ta = Object.assign(document.createElement('textarea'), { value: text });
+            ta.style.cssText = 'position:fixed;opacity:0';
+            document.body.append(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+        }
+        for (const b of document.querySelectorAll('[data-copy]'))
+          b.addEventListener('click', async () => {
+            await copy(P[b.dataset.copy]);
+            const tip = b.nextElementSibling;
+            tip.textContent = '已复制';
+            clearTimeout(tip.t);
+            tip.t = setTimeout(() => (tip.textContent = ''), 1800);
+          });
+
+        // ---------- preview: Rin until there is something of our own ----------
+        const big = $('#big'), small = $('#small');
+        const R = window.RIN_FRONT;
+        function showRin() {
+          for (const el of [big, small]) {
+            el.setAttribute('rig', 'rin');
+            el.setAttribute('back', R.back);
+            el.setAttribute('hair', R.hair);
+            el.setAttribute('eyes', R.eyes);
+            el.setAttribute('fallback', R.flat);
+            el.setAttribute('src', R.face);
+          }
+        }
+        function showDraft() {
+          for (const el of [big, small]) {
+            for (const a of ['back', 'hair', 'eyes', 'fallback', 'src']) el.removeAttribute(a);
+            el.setAttribute('rig', DRAFT);
+          }
+        }
+        showRin();
+
+        // ---------- step 2: images ----------
+        const files = { front: null, nofront: null };
+        let fileVer = 0; // bumps whenever either picture changes
+        const slots = {};
+        for (const el of document.querySelectorAll('.drop')) {
+          const slot = el.dataset.slot;
+          slots[slot] = el;
+          const input = el.querySelector('input');
+          input.addEventListener('change', () => {
+            if (input.files[0]) setFile(slot, input.files[0]);
+            input.value = '';
+          });
+          el.tabIndex = 0;
+          el.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            input.click();
+          });
+          el.addEventListener('dragover', (e) => (e.preventDefault(), el.classList.add('over')));
+          el.addEventListener('dragleave', () => el.classList.remove('over'));
+          el.addEventListener('drop', (e) => {
+            e.preventDefault();
+            el.classList.remove('over');
+            const f = [...e.dataTransfer.files].find((f) => f.type.startsWith('image/'));
+            if (f) setFile(slot, f);
+          });
+        }
+        addEventListener('paste', (e) => {
+          const f = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
+          if (!f) return;
+          // the picture box under the mouse / focused one, else the first empty one
+          const target = document.querySelector('.drop:hover') || document.activeElement?.closest?.('.drop');
+          setFile(target?.dataset.slot || (!files.front ? 'front' : 'nofront'), f);
+        });
+        function showFile(slot, blob) {
+          const el = slots[slot];
+          const img = el.querySelector('img');
+          if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+          if (blob) img.src = URL.createObjectURL(blob);
+          else img.removeAttribute('src');
+          el.classList.toggle('filled', !!blob);
+        }
+        function setFile(slot, file) {
+          files[slot] = file;
+          fileVer++;
+          showFile(slot, file);
+          $('#build').disabled = !(files.front && files.nofront);
+          if (files.front && files.nofront) build();
+        }
+
+        // ---------- building ----------
+        let current = null; // { id, base (rig as fitted), pack, tweaks, skin }
+        let building = false, again = false;
+        const status = (msg, err) => {
+          $('#status').textContent = msg;
+          $('#status').classList.toggle('error', !!err);
+        };
+        $('#build').addEventListener('click', () => build());
+        async function build() {
+          if (!files.front || !files.nofront) return;
+          if (building) return void (again = true);
+          building = true;
+          $('#build').disabled = true;
+          $('#notes').textContent = '';
+          try {
+            const t0 = performance.now();
+            const ver = fileVer;
+            // same two pictures as before → keep the slider settings and a hand-picked skin color
+            const keep = current && current.fileVer === ver;
+            const skin = keep ? current.skin : null;
+            const pack = await AvatarMaker.build(files.front, files.nofront, {
+              skin: skin || undefined,
+              onProgress: (m) => status(m + '…'),
+            });
+            current = {
+              id: current?.id || newId(),
+              name: $('#name').value.trim() || current?.name || '',
+              base: structuredClone(pack.rig),
+              pack,
+              tweaks: keep ? current.tweaks : defaults(pack.rig),
+              skin,
+              fileVer: ver,
+            };
+            apply();
+            showDraft();
+            status(`完成（${((performance.now() - t0) / 1000).toFixed(1)} 秒）`);
+            for (const note of pack.meta.notes) $('#notes').append(Object.assign(document.createElement('li'), { textContent: note }));
+            showLayers(pack);
+            showSkin();
+            $('#tune').hidden = $('#saveCard').hidden = false;
+            $('#stageText').innerHTML = '你的头像 <span class="badge">未保存</span>';
+            $('#rowName').textContent = current.name || '新头像';
+          } catch (err) {
+            console.error(err);
+            status('没做成：' + (err.message || err), true);
+          } finally {
+            building = false;
+            $('#build').disabled = !(files.front && files.nofront);
+            if (again) (again = false), build();
+          }
+        }
+        const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+        function showLayers(pack) {
+          const names = { back: '后发', face: '脸', hair: '前发', eyes: '眼睛' };
+          const box = $('#layers');
+          box.textContent = '';
+          for (const [k, label] of Object.entries(names)) {
+            if (!pack.layers[k]) continue;
+            const f = document.createElement('figure');
+            const img = Object.assign(document.createElement('img'), { src: pack.layers[k], alt: label });
+            f.append(img, Object.assign(document.createElement('figcaption'), { textContent: label }));
+            box.append(f);
+          }
+        }
+
+        // ---------- step 3: tweaks ----------
+        const pct = (v) => Math.round(v * 100) + '%';
+        const TWEAKS = [
+          { key: 'depth', label: '立体感', min: 0.6, max: 1.4, step: 0.05, def: () => 1, fmt: pct,
+            apply(r, v, b) {
+              r.head.depth = b.head.depth * v;
+              r.bumps[0].depth = b.bumps[0].depth * v;
+              r.backShell.depth = b.backShell.depth * v;
+            } },
+          { key: 'layers', label: '刘海层次', min: 0, max: 2, step: 0.1, def: () => 1, fmt: pct,
+            apply(r, v, b) {
+              r.hairDepth = b.hairDepth * v;
+              r.backDepth = b.backDepth * v;
+            } },
+          { key: 'turn', label: '转头幅度', min: 6, max: 26, step: 1, def: (b) => b.headYaw[1], fmt: (v) => `±${v}°`,
+            apply(r, v) {
+              r.headYaw = [-v, v];
+              r.headPitch = [-Math.round((v * 12) / 18), Math.round((v * 8) / 18)];
+            } },
+          { key: 'eyes', label: '眼睛移动', min: 0, max: 1.6, step: 0.1, def: () => 1, fmt: pct, needs: (b) => !!b.eyes,
+            apply(r, v, b) {
+              r.eyes.x = b.eyes.x.map((x) => x * v);
+              r.eyes.y = b.eyes.y.map((y) => y * v);
+            } },
+          { key: 'lockW', label: '龙须粗细', min: 0.5, max: 1, step: 0.02, def: (b) => b.locks.width[0], fmt: pct,
+            apply: (r, v) => (r.locks.width[0] = v) },
+          { key: 'lockL', label: '龙须长度', min: 0.9, max: 1.3, step: 0.02, def: (b) => b.locks.length, fmt: pct,
+            apply: (r, v) => (r.locks.length = v) },
+          { key: 'swing', label: '龙须甩动', min: 0, max: 0.8, step: 0.05, def: (b) => b.locks.swing, fmt: (v) => v.toFixed(2),
+            apply: (r, v) => (r.locks.swing = v) },
+        ];
+        const defaults = (base) => Object.fromEntries(TWEAKS.map((t) => [t.key, t.def(base)]));
+        const tweakBox = $('#tweaks');
+        function renderTweaks() {
+          tweakBox.textContent = '';
+          for (const t of TWEAKS) {
+            if (t.needs && !t.needs(current.base)) continue;
+            const id = 'tw-' + t.key;
+            const label = Object.assign(document.createElement('label'), { htmlFor: id, textContent: t.label });
+            const input = Object.assign(document.createElement('input'), { type: 'range', id, min: t.min, max: t.max, step: t.step });
+            input.value = current.tweaks[t.key];
+            const out = Object.assign(document.createElement('output'), { textContent: t.fmt(+input.value) });
+            input.addEventListener('input', () => {
+              current.tweaks[t.key] = +input.value;
+              out.textContent = t.fmt(+input.value);
+              scheduleApply();
+            });
+            tweakBox.append(label, input, out);
+          }
+        }
+        let raf = 0;
+        const scheduleApply = () => (raf ||= requestAnimationFrame(() => ((raf = 0), apply(false))));
+        function apply(rerender = true) {
+          const rig = structuredClone(current.base);
+          for (const t of TWEAKS) if (!t.needs || t.needs(current.base)) t.apply(rig, current.tweaks[t.key], current.base);
+          current.pack = { ...current.pack, rig };
+          BotAvatar.define(DRAFT, current.pack);
+          if (rerender) renderTweaks();
+          updateEmbed();
+        }
+
+        // skin color: pick it on picture ① if the automatic guess split hair and face wrongly
+        function showSkin() {
+          const [r, g, b] = current.pack.meta.skin;
+          $('#skinSwatch').style.background = `rgb(${r},${g},${b})`;
+          $('#skinText').textContent = current.skin ? '肤色（手动选的）' : '肤色（自动识别）';
+          $('#autoSkin').hidden = !current.skin;
+        }
+        let picking = false;
+        $('#pickSkin').addEventListener('click', () => {
+          picking = !picking;
+          slots.front.classList.toggle('picking', picking);
+          $('#pickSkin').textContent = picking ? '点一下图①里的脸…' : '在图①上点选肤色';
+        });
+        slots.front.addEventListener('click', async (e) => {
+          if (!picking) return;
+          e.preventDefault();
+          picking = false;
+          slots.front.classList.remove('picking');
+          $('#pickSkin').textContent = '在图①上点选肤色';
+          const img = slots.front.querySelector('img');
+          if (!files.front || !img.naturalWidth) return;
+          const box = img.getBoundingClientRect();
+          const s = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+          const x = (e.clientX - box.left - (box.width - img.naturalWidth * s) / 2) / s;
+          const y = (e.clientY - box.top - (box.height - img.naturalHeight * s) / 2) / s;
+          if (x < 0 || y < 0 || x >= img.naturalWidth || y >= img.naturalHeight) return;
+          const c = document.createElement('canvas');
+          c.width = c.height = 5;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, x - 2, y - 2, 5, 5, 0, 0, 5, 5);
+          const d = ctx.getImageData(0, 0, 5, 5).data;
+          const avg = [0, 1, 2].map((k) => Math.round([...Array(25)].reduce((a, _, i) => a + d[i * 4 + k], 0) / 25));
+          current.skin = avg;
+          build();
+        });
+        $('#autoSkin').addEventListener('click', () => {
+          current.skin = null;
+          build();
+        });
+
+        // ---------- step 4: save / export ----------
+        $('#name').addEventListener('input', () => {
+          current && (current.name = $('#name').value.trim());
+          $('#rowName').textContent = $('#name').value.trim() || '新头像';
+          updateEmbed();
+        });
+        const fileName = () => (current.name || 'my-avatar').replace(/[\\/:*?"<>|\s]+/g, '-') + '.json';
+        function exportPack() {
+          return { ...current.pack, name: current.name, created: current.pack.created };
+        }
+        function updateEmbed() {
+          if (!current) return;
+          $('#embedCode').textContent =
+            `<script src="bot-avatar.js"><\/script>\n\n` +
+            `<!-- 跟随整页鼠标 -->\n<bot-avatar pack="${fileName()}" track="page" style="width: 200px"></bot-avatar>\n\n` +
+            `<!-- 只在悬停时看向鼠标（放在一行/卡片里，给那一行加 data-bot-zone） -->\n` +
+            `<a data-bot-zone>\n  <bot-avatar pack="${fileName()}"></bot-avatar> ${current.name || '名字'}\n</a>`;
+        }
+        $('#download').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(exportPack())], { type: 'application/json' });
+          const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: fileName() });
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        });
+        $('#save').addEventListener('click', async () => {
+          if (!current) return;
+          current.name = $('#name').value.trim() || current.name || '新头像';
+          $('#name').value = current.name;
+          try {
+            await AvatarStore.put({
+              id: current.id,
+              name: current.name,
+              created: current.pack.created,
+              pack: exportPack(),
+              base: current.base,
+              tweaks: current.tweaks,
+              skin: current.skin,
+              sources: { front: files.front, nofront: files.nofront },
+            });
+            $('#saveStatus').textContent = '已保存，回到演示页就能看到';
+            $('#stageText').textContent = current.name;
+            refreshSaved();
+          } catch (err) {
+            console.error(err);
+            $('#saveStatus').textContent = '这个浏览器不让存（用 http 打开页面试试，或者下载 .json）';
+          }
+        });
+
+        // ---------- saved avatars ----------
+        async function refreshSaved() {
+          const list = $('#savedList');
+          const recs = await AvatarStore.list();
+          list.textContent = '';
+          if (!recs.length) list.append(Object.assign(document.createElement('li'), { className: 'empty', textContent: '还没有。做好一个点“保存”就会出现在这里，也会出现在演示页的列表里。' }));
+          for (const rec of recs) {
+            const id = 'saved-' + rec.id;
+            BotAvatar.define(id, rec.pack);
+            const li = document.createElement('li');
+            li.dataset.botZone = '';
+            const av = document.createElement('bot-avatar');
+            av.setAttribute('rig', id);
+            const nm = Object.assign(document.createElement('span'), { className: 'nm', textContent: rec.name });
+            nm.append(Object.assign(document.createElement('small'), { textContent: new Date(rec.created).toLocaleDateString() }));
+            const edit = Object.assign(document.createElement('button'), { type: 'button', textContent: '编辑' });
+            edit.addEventListener('click', () => openRecord(rec));
+            const del = Object.assign(document.createElement('button'), { type: 'button', textContent: '删除', className: 'danger' });
+            del.addEventListener('click', async () => {
+              if (!confirm(`删除「${rec.name}」？`)) return;
+              await AvatarStore.remove(rec.id);
+              refreshSaved();
+            });
+            li.append(av, nm, edit, del);
+            list.append(li);
+          }
+        }
+        function openRecord(rec) {
+          for (const slot of ['front', 'nofront']) {
+            files[slot] = rec.sources?.[slot] || null;
+            showFile(slot, files[slot]);
+          }
+          fileVer++;
+          $('#build').disabled = !(files.front && files.nofront);
+          current = {
+            id: rec.id,
+            name: rec.name,
+            base: rec.base || structuredClone(rec.pack.rig),
+            pack: rec.pack,
+            tweaks: rec.tweaks || defaults(rec.base || rec.pack.rig),
+            skin: rec.skin || null,
+            fileVer,
+          };
+          $('#name').value = rec.name;
+          $('#rowName').textContent = rec.name;
+          $('#stageText').textContent = rec.name;
+          $('#notes').textContent = '';
+          status(rec.sources ? '' : '这个头像没有原图，只能微调参数');
+          apply();
+          showDraft();
+          showLayers(rec.pack);
+          showSkin();
+          $('#tune').hidden = $('#saveCard').hidden = false;
+          scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        $('#importJson').addEventListener('change', async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          try {
+            const pack = JSON.parse(await f.text());
+            if (pack.format !== 'bot-avatar-pack') throw new Error('不是头像文件');
+            pack.meta ??= { skin: [0, 0, 0], notes: [] };
+            openRecord({ id: newId(), name: pack.name || f.name.replace(/\.json$/, ''), created: pack.created || new Date().toISOString(), pack });
+          } catch (err) {
+            alert('导入失败：' + (err.message || err));
+          }
+          e.target.value = '';
+        });
+        refreshSaved();
+      })();
+    </script>
+  </body>
+</html>
