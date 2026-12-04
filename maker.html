@@ -453,6 +453,9 @@
               r.headYaw = [-v, v];
               r.headPitch = [-Math.round((v * 12) / 18), Math.round((v * 8) / 18)];
             } },
+          { key: 'eyeSize', label: '眼睛大小', min: 0.7, max: 1.6, step: 0.05, def: (b) => b.eyes?.scale ?? 1, fmt: pct,
+            needs: (b) => !!b.eyes?.at,
+            apply: (r, v) => (r.eyes.scale = v) },
           { key: 'eyes', label: '眼睛移动', min: 0, max: 1.6, step: 0.1, def: () => 1, fmt: pct, needs: (b) => !!b.eyes,
             apply(r, v, b) {
               r.eyes.x = b.eyes.x.map((x) => x * v);
@@ -622,7 +625,7 @@
             name: rec.name,
             base: rec.base || structuredClone(rec.pack.rig),
             pack: rec.pack,
-            tweaks: rec.tweaks || defaults(rec.base || rec.pack.rig),
+            tweaks: { ...defaults(rec.base || rec.pack.rig), ...rec.tweaks },
             skin: rec.skin || null,
             fileVer,
           };

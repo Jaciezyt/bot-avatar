@@ -29,6 +29,7 @@
   const WORK = 1024; // working resolution (long side)
   const OUT = 1024; // texture size
   const FILL = 0.84; // content size inside the texture (leaves room for turning)
+  const EYE_TARGET = 0.195; // eye size √(w·h) / face width the eyes are grown to (Rin: 0.192)
 
   // ---------------------------------------------------------------------------
   // Small image toolkit: planes are Float32Array / Uint8Array of w*h
@@ -1020,7 +1021,7 @@
       }
     }
     // eyes
-    let eyeRig = null, eyeY = null, eyeH = null, eyeL = null, eyeR = null;
+    let eyeRig = null, eyeY = null, eyeH = null, eyeL = null, eyeR = null, eyeSize = null;
     if (pair) {
       const [p, q] = pair.eyes;
       const ew = D((p.x1 - p.x0 + q.x1 - q.x0) / 2);
@@ -1032,7 +1033,28 @@
       // ~0.6 wide). Small bot eyes still get to move that much; big detailed eyes are held to
       // half their width beyond that.
       const xr = Math.min(Math.max(0.45 * ew, 0.055 * D(fb.w)), 0.07 * D(fb.w));
-      eyeRig = { mode: 'sprite', perDeg: xr / 29, x: [-xr, xr], y: [-0.72 * xr, 0.63 * xr] };
+      // Size: image models tend to draw the eyes smaller than asked. Grow them (about their
+      // centers, in the renderer) to Rin's proportions: eye √(width·height) ≈ 0.19 of the face
+      // width. Never shrink, at most 1.4×, and leave eyes within 5% of that alone. The face
+      // width is measured low on the cheeks (~0.94 of the full width) because the bbox may
+      // include ears that touch the face.
+      let low = 0;
+      {
+        const y = Math.round(fb.y0 + 0.8 * fb.h);
+        let x0 = w, x1 = -1;
+        for (let x = 0; x < w; x++) if (face[y * w + x]) (x0 = Math.min(x0, x)), (x1 = x);
+        low = x1 - x0 + 1;
+      }
+      const fw = low > 0 ? Math.min(fb.w, low / 0.94) : fb.w;
+      const ewF = (p.x1 - p.x0 + q.x1 - q.x0) / 2 / fw, ehF = (p.y1 - p.y0 + q.y1 - q.y0) / 2 / fw;
+      const grow = EYE_TARGET / Math.sqrt(ewF * ehF);
+      const scale = grow < 1.05 ? 1 : Math.min(grow, 1.4);
+      const r3 = (v) => Math.round(v * 1e3) / 1e3;
+      eyeSize = { w: r3(ewF), h: r3(ehF), gap: r3((q.cx - p.cx) / fw), scale: r3(scale) };
+      eyeRig = {
+        mode: 'sprite', perDeg: xr / 29, x: [-xr, xr], y: [-0.72 * xr, 0.63 * xr],
+        at: [eyeL, eyeR, eyeY], scale,
+      };
     }
     // side locks: front hair outside the eyes hangs from about the top of the eyes down
     const fH = fUV.y1 - fUV.y0, fW = fUV.x1 - fUV.x0;
@@ -1130,7 +1152,7 @@
       created: new Date().toISOString(),
       rig,
       layers,
-      meta: { skin: skin.map(Math.round), dark: dark.map(Math.round), skinTolerance: Math.round(tol * 10) / 10, alignment: al, notes },
+      meta: { skin: skin.map(Math.round), dark: dark.map(Math.round), skinTolerance: Math.round(tol * 10) / 10, alignment: al, eyeSize, notes },
       ...(opts.debug ? { debug } : {}),
     };
   }
