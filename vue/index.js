@@ -5,6 +5,7 @@
 //
 //   <BotAvatar :pack="mika" track="page" style="width: 200px" @load="..." />
 //   <BotAvatar pack="/avatars/mika.json" />   // or a URL (fetched, cached)
+//   <BotAvatar :pack="mika" expression="happy" ref="av" />  →  av.value.play('nod')
 //
 // Or register it globally: app.use(BotAvatarPlugin) → <BotAvatar> everywhere.
 // SSR-safe (Nuxt): on the server it renders a plain <bot-avatar> tag; it comes alive in the browser.
@@ -12,7 +13,7 @@ import * as Vue from 'vue';
 import '../src/bot-avatar.js';
 
 const { defineComponent, h, ref, watch, onUnmounted, toRaw } = Vue;
-const ATTRS = ['track', 'src', 'eyes', 'hair', 'back', 'fallback'];
+const ATTRS = ['track', 'expression', 'blink', 'src', 'eyes', 'hair', 'back', 'fallback'];
 let seq = 0;
 
 const core = () => (typeof window !== 'undefined' ? window.BotAvatar : undefined);
@@ -29,6 +30,10 @@ export const BotAvatar = defineComponent({
     track: { type: String, default: undefined },
     /** Freeze the gaze: [yaw, pitch] in degrees or "yaw pitch". */
     pose: { type: [String, Array], default: undefined },
+    /** Held expression: 'neutral' (default) | 'happy' | 'angry'. */
+    expression: { type: String, default: undefined },
+    /** 'off': no idle blinking. */
+    blink: { type: String, default: undefined },
     src: { type: String, default: undefined },
     eyes: { type: String, default: undefined },
     hair: { type: String, default: undefined },
@@ -39,7 +44,9 @@ export const BotAvatar = defineComponent({
   setup(props, { emit, expose }) {
     const id = `bot-avatar-vue-${Vue.useId ? Vue.useId() : ++seq}`;
     const el = ref(null);
-    expose({ el });
+    // play('blink' | 'nod' | 'shake' | 'happy' | 'angry' | clip) → Promise, see the element
+    const play = (action) => (el.value ? el.value.play(action) : Promise.reject(new Error('bot-avatar: not mounted')));
+    expose({ el, play });
 
     // Register the pack before the element mounts, so it starts with the right rig.
     // Deep: editing the pack's rig in place updates the avatar live (it keeps its pose).

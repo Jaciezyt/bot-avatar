@@ -1,7 +1,7 @@
 import type { DefineComponent, Plugin, Ref } from 'vue';
-import type { AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
+import type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
 
-export type { AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
+export type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
 
 export interface BotAvatarProps {
   /** An avatar pack object (from maker.html) or the URL of its .json. */
@@ -12,6 +12,10 @@ export interface BotAvatarProps {
   track?: AvatarTrack;
   /** Freeze the gaze: [yaw, pitch] in degrees or "yaw pitch". */
   pose?: [number, number] | string;
+  /** Held expression: 'neutral' (default) | 'happy' | 'angry'. Play actions with ref → play(). */
+  expression?: AvatarExpression | (string & {});
+  /** 'off': no idle blinking. */
+  blink?: 'off';
   src?: string;
   eyes?: string;
   hair?: string;
@@ -21,7 +25,7 @@ export interface BotAvatarProps {
 
 export declare const BotAvatar: DefineComponent<
   BotAvatarProps,
-  { el: Ref<BotAvatarElement | null> },
+  { el: Ref<BotAvatarElement | null>; play(action: AvatarAction | (string & {}) | AvatarClip): Promise<void> },
   {},
   {},
   {},

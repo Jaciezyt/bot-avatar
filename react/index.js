@@ -6,6 +6,7 @@
 //
 //   <BotAvatar pack={mika} track="page" style={{ width: 200 }} onLoad={...} />
 //   <BotAvatar pack="/avatars/mika.json" />   // or a URL (fetched, cached)
+//   <BotAvatar pack={mika} expression="happy" ref={av} />  →  av.current.play('nod')
 //
 // The ref is the <bot-avatar> element. SSR-safe (Next.js): this is a client component;
 // on the server it renders a plain <bot-avatar> tag that comes alive in the browser.
@@ -16,7 +17,7 @@ const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : use
 const core = () => (typeof window !== 'undefined' ? window.BotAvatar : undefined);
 
 export const BotAvatar = forwardRef(function BotAvatar(
-  { pack, rig, track, pose, src, eyes, hair, back, fallback, onLoad, className, ...rest },
+  { pack, rig, track, pose, expression, blink, src, eyes, hair, back, fallback, onLoad, className, ...rest },
   ref,
 ) {
   const el = useRef(null);
@@ -51,6 +52,8 @@ export const BotAvatar = forwardRef(function BotAvatar(
     pack: packObj ? undefined : pack,
     track,
     pose: Array.isArray(pose) ? pose.join(' ') : pose,
+    expression,
+    blink,
     src,
     eyes,
     hair,

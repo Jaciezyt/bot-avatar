@@ -1,7 +1,7 @@
 import type { ForwardRefExoticComponent, HTMLAttributes, RefAttributes } from 'react';
-import type { AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
+import type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
 
-export type { AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
+export type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
 
 export interface BotAvatarProps extends Omit<HTMLAttributes<HTMLElement>, 'onLoad'> {
   /** An avatar pack object (from maker.html) or the URL of its .json. */
@@ -12,6 +12,10 @@ export interface BotAvatarProps extends Omit<HTMLAttributes<HTMLElement>, 'onLoa
   track?: AvatarTrack;
   /** Freeze the gaze: [yaw, pitch] in degrees or "yaw pitch". */
   pose?: [number, number] | string;
+  /** Held expression: 'neutral' (default) | 'happy' | 'angry'. Play actions with ref → play(). */
+  expression?: AvatarExpression | (string & {});
+  /** 'off': no idle blinking. */
+  blink?: 'off';
   src?: string;
   eyes?: string;
   hair?: string;
