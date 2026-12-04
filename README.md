@@ -81,10 +81,12 @@ import mika from './mika.json'
 | `pack` | 头像包：import 进来的对象，或 `.json` 的 URL（只请求一次，多个头像共用） |
 | `track` | `hover`（默认）：只在最近的 `[data-bot-zone]` 祖先里跟随鼠标；`page`：整页跟随 |
 | `pose` | `[yaw, pitch]`（度）固定视线，不跟鼠标 |
+| `expression` | 保持的表情：`neutral`（默认）/ `happy` / `angry`，见下面「表情和动作」 |
+| `blink` | `off`：不自动眨眼 |
 | `rig` | 用 `defineAvatar(id, pack)` 注册过的 id（多处共用同一个头像时） |
 | `src` / `hair` / `back` / `eyes` / `fallback` | 不用头像包、直接给各层图片 |
 | `load` 事件 | 贴图加载完、画出来了（Vue `@load`，React `onLoad`） |
-| ref | React：就是 `<bot-avatar>` 元素；Vue：`ref.value.el` |
+| ref | React：就是 `<bot-avatar>` 元素（`ref.current.play('nod')`）；Vue：`ref.value.el`，以及 `ref.value.play('nod')` |
 
 - 大小用 CSS 的 `width` 控制（默认 48px，正方形）。画布比元素大一圈，转头时超出框的头发不会被裁掉。
 - 换一个 `pack` 对象会原地更新、保持当前朝向（可以做实时编辑）；组件卸载时自动释放显存。
@@ -99,6 +101,52 @@ import mika from './mika.json'
 - **悬停某一行**：那一行的头像看向鼠标；鼠标在头像正中时正视你，越远看得越偏（平滑饱和）。
 - **移开**：弹簧回到 idle。
 - 左侧大头像是 `track="page"`：整页跟随。
+- **待机眨眼**：每隔 2–6 秒眨一次（偶尔连眨两下），只在头像在屏幕上时。设了 `pose`、`blink="off"` 或系统开了「减少动态效果」时不眨。
+- 大头像下面的按钮可以试动作和表情。
+
+## 表情和动作
+
+```js
+const el = document.querySelector('bot-avatar')
+el.play('happy')            // 动作：blink 眨眼 · nod 点头 · shake 摇头 · happy 开心 · angry 生气
+await el.play('nod')        // 返回 Promise，动作结束（或被下一个动作替换）时 resolve
+el.expression = 'angry'     // 保持表情：neutral · happy · angry（也可以写成属性 expression="happy"）
+```
+
+| 动作 | 样子 | 时长 |
+| --- | --- | --- |
+| `blink` | 眼睛上下压扁成一条线再睁开 | 0.26 s |
+| `nod` | 点两下头 | 0.8 s |
+| `shake` | 左右摇头，幅度逐渐变小 | 0.85 s |
+| `happy` | 眨眼的同时眼睛变成 ^ ^，跳两下（起跳前压扁、落地再压扁），左右歪头，然后恢复 | 1.6 s |
+| `angry` | 上眼皮从内眼角斜着压下来，低头，快速抖几下，鼓一下气，然后恢复 | 1.8 s |
+
+- 动作叠加在跟随鼠标上：做动作时头照样看着鼠标的方向。头可以比平时的转头范围多转 6°，动作结束后回到范围内。
+- 新动作会替换正在播的动作（旧动作的头部运动和眼睛形状在 0.2 秒内淡出，不会跳）；眨眼不会打断别的动作，眼睛已经闭着（^ ^）时不眨。
+- **换表情**时：如果眼睛形状要变（开心 ↔ 别的），就先闭眼、闭着的时候换形状、再睁开，切换被眨眼盖住；平静 ↔ 生气直接过渡。
+- **眼睛形状是着色器现画的**：闭眼的线、^ 形弧线、生气的斜切，都由眼睛层算出来（加载时量一下每只眼睛的位置、大小和颜色），所以 Rin 和所有头像包不用重新生成图片就有表情，「眼睛大小」「眼睛亮度」也一样生效。
+- 系统开了「减少动态效果」时，动作只改眼睛，头不动。
+- 不播动作时，画面和以前逐像素一致。
+
+**自定义动作**：一个动作就是几条关键帧曲线。
+
+```js
+BotAvatar.clips.wave = {
+  tracks: {
+    roll: [[0, 0], [0.2, 10, 'out'], [0.5, -8], [0.8, 0]],   // [时间 s, 值, 缓动]
+    lid:  [[0, 'base'], [0.1, 0.6], [0.7, 0.6], [0.8, 'base']],
+  },
+}
+el.play('wave')
+BotAvatar.expressions.sleepy = { lid: 0.35, bend: 0, cut: 0 }  // 自定义表情
+```
+
+- 通道：眼睛（绝对值）`lid` 睁眼程度（1 睁开 → 0 闭上）、`bend` 闭眼线弯成 ^（0 → 1）、`cut` 生气的斜切（0 → 1）；头部（叠加在跟随上）`yaw` / `pitch` / `roll`（度，`roll` 正值是逆时针歪头）、`x` / `y` 平移（1 = 头像宽度，`y` 向上）、`sy` 压扁（−0.05 = 矮 5%，同时变宽保持体积）。
+- 值可以写 `'base'`（这个动作下面的值，比如当前表情）或 `'from'`（动作开始时的值）。每条曲线最后要回到开始的值（0 / `'base'`），否则动作结束时会跳一下。
+- 缓动：`linear` / `in` / `out` / `inOut`（默认）/ `outBack`（回弹），或者 `[x1, y1, x2, y2]` 三次贝塞尔。
+- `layer: 'blink'` 的动作叠在别的动作上播（像眨眼），其它的互相替换。
+
+思路参考了 [Grok Bot 头像引擎的拆解](https://grokbot.yin.wiki/)：能预知的动作用关键帧曲线，跟随鼠标这种不可预知的才用弹簧；换表情穿过一次眨眼。代码和数据都是自己写的。
 
 ## 原理（2.5D）
 
@@ -118,6 +166,7 @@ import mika from './mika.json'
 - **明暗**：按网格法线算转头带来的光照**变化量**（`shade`），转走的那半边脸会变暗，像一个球在转；正对时完全是原画颜色。
 - **透视**：轻微透视（`camera`）让近大远小，近的那侧脸更饱满。静止姿势做了预补偿，正脸时和原画逐像素一致。
 - **眼睛**：shader 把原位置的眼睛精确擦成肤色、再画到偏移的位置。头转不到的视线由眼睛补上；眼睛弹簧更快，先看过去，头随后跟上。
+- **表情**：眨眼是把眼睛绕自己的中心纵向压扁，快闭上时换成一条圆头的线（带反向 LOD 偏移采样，压扁时不会糊）；开心是把这条线弯成圆弧；生气是用一条斜线把眼睛内上角切掉。都在片元着色器里算，抗锯齿宽度按屏幕像素算。歪头、跳、压扁在顶点着色器最后做；歪头时龙须反向转回去，保持竖直下垂。
 
 所有头像共用一个离屏 WebGL 上下文，只有在动时才渲染。没有 WebGL 时显示 `fallback` 平面图。
 
@@ -138,7 +187,8 @@ import mika from './mika.json'
 - `back`、`hair`、`eyes` 都是可选的；只给 `src="assets/rin_front_head.png"`（后发 + 脸合在一张）也能用，只是没有后发视差
 - `pack="my-avatar.json"`：用 `maker.html` 做出来的头像包（rig + 各层都在里面），或者先 `BotAvatar.define(id, pack)` 再写 `rig="id"`；重新 define 同一个 id 会实时更新已经显示的头像
 - `track="hover"`（默认）只在最近的 `[data-bot-zone]` 祖先内跟随；`track="page"` 整页跟随
-- `pose="yaw pitch"` 固定视线方向（调试用）
+- `pose="yaw pitch"` 固定视线方向（调试用；这时不自动眨眼）
+- `expression="happy"` 保持表情，`blink="off"` 关掉待机眨眼；`el.play('nod')` 播动作（见上面「表情和动作」）
 - 图片需同源或带 CORS；`file://` 下请用 data URL（见 `src/rin-front-texture.js`）
 
 ## 调参（`src/bot-avatar.js` 顶部的 `rigs.rin`）
