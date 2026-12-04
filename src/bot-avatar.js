@@ -16,7 +16,8 @@
  *   - Eyes: the shader erases the eyes and redraws them shifted inside the face, so the
  *     gaze can point well past what the head turn covers. Two ways to supply them:
  *     "mask" (Rin: an eye-coverage mask over src) or "sprite" (packs: the eyes alone as
- *     their own layer, already painted out of the face — rig.eyes.mode = 'sprite').
+ *     their own layer, already painted out of the face — rig.eyes.mode = 'sprite'; with
+ *     rig.eyes.at = [left u, right u, v] the sprite is also resized by rig.eyes.scale).
  *
  * Usage
  *   <bot-avatar rig="rin" back="back.png" src="face.png" hair="front_hair.png" eyes="eyes.png">
@@ -470,6 +471,7 @@
                                // mode 2: the eyes themselves (the face layer has them painted out)
     uniform float uEyeMode;    // 0 = no eyes, 1 = coverage mask (flat-colored eyes), 2 = eye sprite
     uniform vec2 uEyeShift;    // UV offset of the eyes
+    uniform vec4 uEyeAt;       // sprite: left eye u, right eye u, eye v, size (scaled about each)
     uniform vec3 uIris;
     uniform vec3 uSkin;
     uniform float uCutoff;
@@ -480,8 +482,10 @@
     void main() {
       vec4 c = texture2D(uTex, vUV);
       if (uEyeMode > 1.5) {
-        // Shifted eyes over the face, only where there is face (premultiplied "over").
-        vec4 e = texture2D(uEyes, vUV - uEyeShift) * c.a;
+        // Shifted (and resized) eyes over the face, only where there is face (premultiplied "over").
+        vec2 p = vUV - uEyeShift;
+        vec2 o = vec2(p.x < 0.5 * (uEyeAt.x + uEyeAt.y) ? uEyeAt.x : uEyeAt.y, uEyeAt.z);
+        vec4 e = texture2D(uEyes, o + (p - o) / uEyeAt.w) * c.a;
         c.rgb = e.rgb + c.rgb * (1.0 - e.a);
       } else if (uEyeMode > 0.5) {
         vec4 m = texture2D(uEyes, vUV);
@@ -556,6 +560,7 @@
         uCutoff: U('uCutoff'),
         uEyeMode: U('uEyeMode'),
         uEyeShift: U('uEyeShift'),
+        uEyeAt: U('uEyeAt'),
         uIris: U('uIris'),
         uSkin: U('uSkin'),
       };
@@ -716,6 +721,10 @@
       const eyeMode = !eyes ? 0 : rig.eyes.mode === 'sprite' ? 2 : 1;
       if (eyes) {
         gl.uniform2f(loc.uEyeShift, av.ex, av.ey);
+        if (eyeMode === 2) {
+          const at = rig.eyes.at;
+          gl.uniform4f(loc.uEyeAt, at?.[0] ?? 0.5, at?.[1] ?? 0.5, at?.[2] ?? 0.5, at ? rig.eyes.scale || 1 : 1);
+        }
         if (eyeMode === 1) {
           gl.uniform3fv(loc.uIris, rig.eyes.iris.map((c) => c / 255));
           gl.uniform3fv(loc.uSkin, rig.eyes.skin.map((c) => c / 255));
