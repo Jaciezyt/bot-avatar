@@ -33,6 +33,64 @@
 
 做得好不好主要看那两张图：第二张如果连别的地方也改了（换了眼睛、头发轮廓变了），转头时就会露出来；不满意就让 AI 重画第二张。
 
+## 在 Vue / React 里用
+
+还没发到 npm，先从本地目录装（推到 GitHub 后也可以 `npm i github:<用户名>/bot-avatar`）：
+
+```sh
+npm i ~/Code/Jaciezyt/bot-avatar
+```
+
+**Vue 3**
+
+```vue
+<script setup>
+import { BotAvatar } from 'bot-avatar/vue'
+import mika from './mika.json' // maker.html 下载的头像包
+</script>
+
+<template>
+  <BotAvatar :pack="mika" track="page" style="width: 200px" @load="onReady" />
+
+  <!-- 列表里：悬停这一行时它看向鼠标 -->
+  <a class="row" data-bot-zone>
+    <BotAvatar pack="/avatars/mika.json" style="width: 48px" /> Mika
+  </a>
+</template>
+```
+
+想全局用就 `app.use(BotAvatarPlugin)`（`import { BotAvatarPlugin } from 'bot-avatar/vue'`）。
+
+**React 18 / 19**
+
+```jsx
+import { BotAvatar } from 'bot-avatar/react'
+import mika from './mika.json'
+
+<BotAvatar pack={mika} track="page" style={{ width: 200 }} onLoad={onReady} />
+
+<a className="row" data-bot-zone>
+  <BotAvatar pack="/avatars/mika.json" style={{ width: 48 }} /> Mika
+</a>
+```
+
+| 属性 | 说明 |
+| --- | --- |
+| `pack` | 头像包：import 进来的对象，或 `.json` 的 URL（只请求一次，多个头像共用） |
+| `track` | `hover`（默认）：只在最近的 `[data-bot-zone]` 祖先里跟随鼠标；`page`：整页跟随 |
+| `pose` | `[yaw, pitch]`（度）固定视线，不跟鼠标 |
+| `rig` | 用 `defineAvatar(id, pack)` 注册过的 id（多处共用同一个头像时） |
+| `src` / `hair` / `back` / `eyes` / `fallback` | 不用头像包、直接给各层图片 |
+| `load` 事件 | 贴图加载完、画出来了（Vue `@load`，React `onLoad`） |
+| ref | React：就是 `<bot-avatar>` 元素；Vue：`ref.value.el` |
+
+- 大小用 CSS 的 `width` 控制（默认 48px，正方形）。画布比元素大一圈，转头时超出框的头发不会被裁掉。
+- 换一个 `pack` 对象会原地更新、保持当前朝向（可以做实时编辑）；组件卸载时自动释放显存。
+- **SSR（Nuxt / Next.js）**可以直接用：服务端只输出一个空的 `<bot-avatar>` 标签，到浏览器里才开始画。React 版带了 `'use client'`。
+- 头像包里的图片是 data URL，一个三四百 KB。`import` 进来会打进 JS 包里；头像多的话放到 `public/` 用 URL 加载更好。
+- 自带 TypeScript 类型（`AvatarPack`、`BotAvatarElement` 等）。
+- 不用框架：`import 'bot-avatar'`（或 `<script src="src/bot-avatar.js">`），然后直接写 `<bot-avatar pack="...">`。在 Vue 模板里直接写原生标签的话，要在 `vite.config` 里加 `isCustomElement: (tag) => tag === 'bot-avatar'`；用上面的 `<BotAvatar>` 组件就不需要。
+
 ## 行为
 
 - **不跟随时**：微微看向右上（`idle`，仿录屏里的静止姿势）。

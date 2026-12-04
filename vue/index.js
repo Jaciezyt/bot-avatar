@@ -1,0 +1,85 @@
+// Vue 3 wrapper for <bot-avatar>.
+//
+//   import { BotAvatar } from 'bot-avatar/vue'
+//   import mika from './mika.json'            // a pack made with maker.html
+//
+//   <BotAvatar :pack="mika" track="page" style="width: 200px" @load="..." />
+//   <BotAvatar pack="/avatars/mika.json" />   // or a URL (fetched, cached)
+//
+// Or register it globally: app.use(BotAvatarPlugin) → <BotAvatar> everywhere.
+// SSR-safe (Nuxt): on the server it renders a plain <bot-avatar> tag; it comes alive in the browser.
+import * as Vue from 'vue';
+import '../src/bot-avatar.js';
+
+const { defineComponent, h, ref, watch, onUnmounted, toRaw } = Vue;
+const ATTRS = ['track', 'src', 'eyes', 'hair', 'back', 'fallback'];
+let seq = 0;
+
+const core = () => (typeof window !== 'undefined' ? window.BotAvatar : undefined);
+const isPack = (p) => !!p && typeof p === 'object';
+
+export const BotAvatar = defineComponent({
+  name: 'BotAvatar',
+  props: {
+    /** An avatar pack object (from maker.html / avatar-maker.js) or the URL of its .json. */
+    pack: { type: [Object, String], default: undefined },
+    /** A rig registered with BotAvatar.define(), when not using `pack`. */
+    rig: { type: String, default: undefined },
+    /** 'hover' (default): follow the pointer inside the closest [data-bot-zone]; 'page': everywhere. */
+    track: { type: String, default: undefined },
+    /** Freeze the gaze: [yaw, pitch] in degrees or "yaw pitch". */
+    pose: { type: [String, Array], default: undefined },
+    src: { type: String, default: undefined },
+    eyes: { type: String, default: undefined },
+    hair: { type: String, default: undefined },
+    back: { type: String, default: undefined },
+    fallback: { type: String, default: undefined },
+  },
+  emits: ['load'],
+  setup(props, { emit, expose }) {
+    const id = `bot-avatar-vue-${Vue.useId ? Vue.useId() : ++seq}`;
+    const el = ref(null);
+    expose({ el });
+
+    // Register the pack before the element mounts, so it starts with the right rig.
+    // Deep: editing the pack's rig in place updates the avatar live (it keeps its pose).
+    const define = () => {
+      const BA = core();
+      if (BA && isPack(props.pack)) BA.define(id, toRaw(props.pack));
+    };
+    define();
+    watch(
+      () => props.pack,
+      (now, before) => {
+        if (isPack(now)) define();
+        else if (isPack(before)) core()?.undefine(id);
+      },
+      { deep: true },
+    );
+    onUnmounted(() => core()?.undefine(id));
+
+    return () => {
+      // '^' = always as an attribute (works the same before and after the element upgrades)
+      const attrs = { ref: el, onLoad: (e) => emit('load', e) };
+      const rig = isPack(props.pack) ? id : props.rig;
+      if (rig) attrs['^rig'] = rig;
+      if (typeof props.pack === 'string') attrs['^pack'] = props.pack;
+      for (const k of ATTRS) if (props[k] != null) attrs['^' + k] = props[k];
+      if (props.pose != null) attrs['^pose'] = Array.isArray(props.pose) ? props.pose.join(' ') : props.pose;
+      return h('bot-avatar', attrs);
+    };
+  },
+});
+
+/** Register a pack globally (client only): <BotAvatar rig="id"> / <bot-avatar rig="id">. */
+export function defineAvatar(id, pack) {
+  core()?.define(id, pack);
+}
+
+export const BotAvatarPlugin = {
+  install(app) {
+    app.component('BotAvatar', BotAvatar);
+  },
+};
+
+export default BotAvatar;

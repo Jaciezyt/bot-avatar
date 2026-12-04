@@ -1,0 +1,29 @@
+import type { ForwardRefExoticComponent, HTMLAttributes, RefAttributes } from 'react';
+import type { AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
+
+export type { AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
+
+export interface BotAvatarProps extends Omit<HTMLAttributes<HTMLElement>, 'onLoad'> {
+  /** An avatar pack object (from maker.html) or the URL of its .json. */
+  pack?: AvatarPack | string;
+  /** A rig registered with defineAvatar(), when not using `pack`. */
+  rig?: string;
+  /** 'hover' (default): follow the pointer inside the closest [data-bot-zone]; 'page': everywhere. */
+  track?: AvatarTrack;
+  /** Freeze the gaze: [yaw, pitch] in degrees or "yaw pitch". */
+  pose?: [number, number] | string;
+  src?: string;
+  eyes?: string;
+  hair?: string;
+  back?: string;
+  fallback?: string;
+  /** The layers are loaded and the avatar is drawn. */
+  onLoad?: (e: Event) => void;
+}
+
+export declare const BotAvatar: ForwardRefExoticComponent<BotAvatarProps & RefAttributes<BotAvatarElement>>;
+
+/** Register a pack globally (client only): <BotAvatar rig="id" />. */
+export declare function defineAvatar(id: string, pack: AvatarPack): void;
+
+export default BotAvatar;

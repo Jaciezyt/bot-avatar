@@ -1,0 +1,47 @@
+{
+  "name": "bot-avatar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A flat character avatar that turns its head and eyes toward the cursor (2.5D, WebGL). Web component + Vue / React wrappers + a maker that builds an avatar from any character.",
+  "type": "module",
+  "main": "./src/bot-avatar.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/bot-avatar.js"
+    },
+    "./vue": {
+      "types": "./vue/index.d.ts",
+      "default": "./vue/index.js"
+    },
+    "./react": {
+      "types": "./react/index.d.ts",
+      "default": "./react/index.js"
+    },
+    "./rin": "./src/rin-front-texture.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.d.ts",
+    "src/bot-avatar.js",
+    "src/rin-front-texture.js",
+    "vue/",
+    "react/"
+  ],
+  "sideEffects": [
+    "./src/*.js"
+  ],
+  "peerDependencies": {
+    "react": ">=18",
+    "vue": ">=3.3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  }
+}

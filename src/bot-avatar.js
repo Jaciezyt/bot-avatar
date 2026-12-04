@@ -43,12 +43,21 @@
  *            "page"            – follow the pointer anywhere in the window.
  *   pose     "yaw pitch" gaze in degrees – freeze the look direction (static/debug).
  *
+ *   Every attribute is also a property (el.pack = 'x.json', el.pose = [10, -5]).
+ *   BotAvatar.undefine(id) frees a pack registered with define(). Vue / React wrappers:
+ *   vue/index.js, react/index.js (import from 'bot-avatar/vue' / 'bot-avatar/react').
+ *   Importing this file on a server (SSR) is a no-op.
+ *
  * All avatars share one offscreen WebGL context and blit into their own 2D canvas,
  * so a long list doesn't run into the browser's WebGL context limit. Frames are only
  * rendered while something is moving.
  */
 (() => {
   'use strict';
+  // No DOM (server-side rendering in Node): nothing to register. Loaded twice (a <script>
+  // tag and a bundler import): keep the first one.
+  if (typeof window === 'undefined' || typeof HTMLElement === 'undefined') return;
+  if (window.customElements?.get('bot-avatar')) return;
 
   const DEG = Math.PI / 180;
   const GRID = 112; // mesh resolution (GRID x GRID quads)
@@ -647,7 +656,7 @@
         this.canvas.width = Math.max(this.canvas.width, w);
         this.canvas.height = Math.max(this.canvas.height, h);
       }
-      const rig = av.rig;
+      const rig = av.config;
       const m = this.mesh(av.rigName);
 
       gl.viewport(0, 0, w, h);
@@ -849,7 +858,9 @@
     static packs = packs;
 
     // Register an avatar pack (see avatar-maker.js) under `id`; <bot-avatar rig="id"> then
-    // uses its rig and layers. Re-defining an id updates the avatars already showing it.
+    // uses its rig and layers. Re-defining an id updates the avatars already showing it
+    // (keeping their pose, for live editing); an avatar that was waiting for this id —
+    // e.g. rendered by a framework before its pack arrived — starts from its idle pose.
     static define(id, pack) {
       if (!pack || !pack.rig || !pack.layers) throw new Error('bot-avatar: not an avatar pack');
       const old = packs[id];
@@ -857,15 +868,27 @@
       packs[id] = pack.layers;
       renderer?.forget(id);
       const loads = [];
-      for (const el of document.querySelectorAll('bot-avatar')) if (el.rigName === id) loads.push(el.reset(true));
+      for (const el of document.querySelectorAll('bot-avatar')) if (el.rigName === id) loads.push(el.reset(!!old));
       // Free the textures of replaced layers once nothing draws with them anymore (another
       // id may share the same layers, e.g. a draft that was just saved under its own id).
-      if (old && renderer) {
-        Promise.all(loads).then(() => {
-          const inUse = new Set(Object.values(packs).flatMap((layers) => Object.values(layers)));
-          for (const url of Object.values(old)) if (url && !inUse.has(url)) renderer.dropTexture(url);
-        });
-      }
+      if (old && renderer) Promise.all(loads).then(() => dropUnused(old));
+    }
+
+    // Forget a pack registered with define() and free its GPU memory. Safe to call while an
+    // element still shows it (e.g. from a framework's unmount hook, before the element is
+    // removed): the cleanup waits a tick and skips ids that are still on the page.
+    static undefine(id) {
+      if (!packs[id]) return;
+      setTimeout(() => {
+        const old = packs[id];
+        if (!old) return;
+        for (const el of document.querySelectorAll('bot-avatar'))
+          if ((el.getAttribute('pack') || el.getAttribute('rig')) === id) return;
+        delete packs[id];
+        delete rigs[id];
+        renderer?.forget(id);
+        dropUnused(old);
+      });
     }
 
     static get observedAttributes() {
@@ -896,11 +919,19 @@
       const id = this.getAttribute('pack') || this.getAttribute('rig');
       return rigs[id] ? id : 'rin';
     }
-    get rig() {
+    get config() {
       return rigs[this.rigName];
     }
 
     connectedCallback() {
+      // A framework may have set properties before this element was upgraded; those own
+      // properties would hide the attribute-backed accessors below, so move them over.
+      for (const name of REFLECTED)
+        if (Object.prototype.hasOwnProperty.call(this, name)) {
+          const v = this[name];
+          delete this[name];
+          this[name] = v;
+        }
       if (!this.canvas.isConnected) this.append(this.canvas);
       this.ro = new ResizeObserver(() => this.resize());
       this.ro.observe(this);
@@ -913,7 +944,7 @@
     // changed rig / new layers (live editing) without snapping the gaze back.
     reset(keepPose = false) {
       if (!this.isConnected) return;
-      const r = this.rig;
+      const r = this.config;
       if (!keepPose) {
         const idle = r.idle ?? r.rest;
         this.gy = idle.yaw;
@@ -1013,7 +1044,7 @@
     resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
       const box = this.getBoundingClientRect();
-      const side = Math.round(box.width * (1 + 2 * this.rig.overflow) * dpr);
+      const side = Math.round(box.width * (1 + 2 * this.config.overflow) * dpr);
       if (side && side !== this.canvas.width) {
         this.canvas.width = this.canvas.height = side;
         renderer?.draw(this);
@@ -1023,11 +1054,11 @@
     // Head goes as far as it's allowed toward the gaze; eyes cover the rest of the way
     // from wherever the head currently is (so they lead while the head catches up).
     headTarget() {
-      const r = this.rig;
+      const r = this.config;
       return [clamp(this.gy, r.headYaw), clamp(this.gp, r.headPitch)];
     }
     eyeTarget() {
-      const e = this.rig.eyes;
+      const e = this.config.eyes;
       if (!e || !this.eyesTex) return [0, 0];
       return [clamp((this.gy - this.yaw) * e.perDeg, e.x), clamp((this.gp - this.pitch) * e.perDeg, e.y)];
     }
@@ -1050,7 +1081,7 @@
     // face looks straight at you when the pointer sits on it and fully away when far.
     lookAt(px, py) {
       if (this.hasAttribute('pose')) return;
-      const r = this.rig;
+      const r = this.config;
       const box = this.getBoundingClientRect();
       const dx = px - (box.left + box.width * r.head.x);
       const dy = py - (box.top + box.height * r.head.y);
@@ -1064,7 +1095,7 @@
 
     rest() {
       if (this.hasAttribute('pose')) return;
-      const idle = this.rig.idle ?? this.rig.rest;
+      const idle = this.config.idle ?? this.config.rest;
       this.setGaze(idle.yaw, idle.pitch);
     }
 
@@ -1109,6 +1140,27 @@
       }
       return done;
     }
+  }
+
+  // Every attribute is also a string property (el.rig = 'mine', el.pose = [10, -5]), so
+  // frameworks that prefer setting properties (React 19, Vue) just work. null removes it.
+  const REFLECTED = ['rig', 'pack', 'track', 'pose', 'src', 'eyes', 'hair', 'back', 'fallback'];
+  for (const name of REFLECTED)
+    Object.defineProperty(BotAvatar.prototype, name, {
+      configurable: true,
+      get() {
+        return this.getAttribute(name);
+      },
+      set(v) {
+        if (v == null || v === false) this.removeAttribute(name);
+        else this.setAttribute(name, Array.isArray(v) ? v.join(' ') : String(v));
+      },
+    });
+
+  function dropUnused(layers) {
+    if (!renderer) return;
+    const inUse = new Set(Object.values(packs).flatMap((l) => Object.values(l)));
+    for (const url of Object.values(layers)) if (url && !inUse.has(url)) renderer.dropTexture(url);
   }
 
   // Base styles: the element is the layout box; the canvas bleeds past it.
