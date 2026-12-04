@@ -1,0 +1,94 @@
+# Rin Bot Tracker
+
+仿 3D 的 Bot 头像跟随鼠标效果（复刻自对话列表里 Grok / X Bot 头像的转头动画），用 Rin 的头像。
+
+直接双击打开 `index.html` 即可（纹理以 data URL 内嵌，`file://` 下 WebGL 也能用）。
+
+## 行为
+
+- **不跟随时**：微微看向右上（`idle`，仿录屏里的静止姿势）。
+- **悬停某一行**：那一行的头像看向鼠标；鼠标在头像正中时正视你，越远看得越偏（平滑饱和）。
+- **移开**：弹簧回到 idle。
+- 左侧大头像是 `track="page"`：整页跟随。
+
+## 原理（2.5D）
+
+素材是一张**正脸**（由原图经 agy / Gemini 生成），从后往前拆成几层：
+
+| 层 | 文件 | 说明 |
+| --- | --- | --- |
+| 后发 | `assets/rin_front_back.png` | 整个头的轮廓：后发、发髻、头顶；脸的位置涂成头发暗部色，只在层错开时露出边缘 |
+| 脸 | `assets/rin_front_face.png` | 皮肤、耳朵、眼睛、腮红（刘海下面也补全成皮肤） |
+| 前发 | `assets/rin_front_hair.png` | 刘海 + 挂在脸前的发束 |
+| 眼睛 | `assets/rin_front_eyes.png` | R = 眼睛覆盖度，G = 眼睛允许出现的脸部区域，B = 擦除范围（比眼睛略大，避免移动后留下淡淡的轮廓）（遮罩，不直接显示） |
+
+- **网格**：所有层贴在同一张带深度的网格上（椭球当头骨 + 发髻、脸板、脸颊凸起），WebGL 里做 3D 旋转，只转 ±18°（再大脸会变形）。
+- **后脑勺**：原画只有头的正面，转头时远离你的那一侧轮廓会被压扁。所以后发层还会再画一遍在"后半个头骨"上（一个沿头部椭圆布网格的半椭球壳，越往下巴越浅，抬头时不会在下巴下面长出头发）。转头时它从远侧翻出来，让轮廓保持圆形；正对时它完全被挡住，不影响原画。
+- **龙须（两侧发束）自然下垂**：前发层两侧、太阳穴以下的部分不再贴着脸颊的曲面走，而是每一列从正上方的"发根"垂直挂下来，原图里往下巴内卷的发梢也被拉直——发根跟着头转，下面始终竖直向下。转头时发束还会稍微滞后、甩一下再回正（一个比头更慢的弹簧）。
+- **视差**：前发往前浮 `hairDepth`、后发往后沉 `backDepth`。转头时刘海在额头上滑、后发和发髻反向错开，头就有了"厚度"，不再像一张纸。偏移量在头的轮廓处衰减到 0——轮廓上前后其实是同一缕头发，否则转头时外轮廓会出现重影。
+- **明暗**：按网格法线算转头带来的光照**变化量**（`shade`），转走的那半边脸会变暗，像一个球在转；正对时完全是原画颜色。
+- **透视**：轻微透视（`camera`）让近大远小，近的那侧脸更饱满。静止姿势做了预补偿，正脸时和原画逐像素一致。
+- **眼睛**：shader 把原位置的眼睛精确擦成肤色、再画到偏移的位置。头转不到的视线由眼睛补上；眼睛弹簧更快，先看过去，头随后跟上。
+
+所有头像共用一个离屏 WebGL 上下文，只有在动时才渲染。没有 WebGL 时显示 `fallback` 平面图。
+
+## 用法
+
+```html
+<a class="row" data-bot-zone>            <!-- 悬停范围 -->
+  <bot-avatar rig="rin"
+              back="assets/rin_front_back.png"
+              src="assets/rin_front_face.png"
+              hair="assets/rin_front_hair.png"
+              eyes="assets/rin_front_eyes.png"
+              fallback="assets/rin_front.png"></bot-avatar>
+</a>
+<script src="src/bot-avatar.js"></script>
+```
+
+- `back`、`hair`、`eyes` 都是可选的；只给 `src="assets/rin_front_head.png"`（后发 + 脸合在一张）也能用，只是没有后发视差
+- `track="hover"`（默认）只在最近的 `[data-bot-zone]` 祖先内跟随；`track="page"` 整页跟随
+- `pose="yaw pitch"` 固定视线方向（调试用）
+- 图片需同源或带 CORS；`file://` 下请用 data URL（见 `src/rin-front-texture.js`）
+
+## 调参（`src/bot-avatar.js` 顶部的 `rigs.rin`）
+
+| 参数 | 作用 |
+| --- | --- |
+| `head` | 头骨椭球（纹理 UV 坐标）；`depth` 越大转头越"立体" |
+| `bumps` | 额外凸起：发髻、**脸板**（让脸和下巴整体朝前，转头时下颌线跟着转，而不是贴在头骨边缘不动）、脸颊。`power` 0.5 = 圆球，1 = 平缓的穹顶 |
+| `outlineFill` | 转头后把缩进去的轮廓拉回原宽度的比例。正脸版设 0（小角度用不着，开了会把脸拉宽、拉方） |
+| `hairDepth` | 前发层离头多远；越大刘海滑动越明显，太大会露出接缝 |
+| `backDepth` | 后发层往后沉多少（负数）；越大发髻和后发反向错开越明显 |
+| `locks` | 龙须：`x` 中间这段 UV 横向范围之外算两侧发束；`root`→`full`（纹理 v）之间从"贴头"过渡到"完全下垂"；`swing` 甩动幅度，`maxSwing` 最大甩动角（弧度）；`straighten` [起点 v, 终点 v, 最大外推量]：生成的正脸图里发束下端往下巴内卷，把这段往外推直（0.055；再大发梢会外翘）；`width` [比例, 起点 v, 终点 v]：刘海以下把发束往中心线 `center`（离中间的 UV 距离）收窄（0.72）；`length`：下垂部分拉长（1.12）；`rootBlur`：发束各列下垂时所在深度的横向平滑（0.06；太小转头时发束会被挤成一条细线，太大发束外缘前移，转头时耳朵旁会露出空洞）。手感在 `LOCK_SPRING`。耳朵外侧那条头发在预处理时留在后发层（不跟着龙须收窄，否则会划过耳朵） |
+| `backShell` | 后脑勺：`depth` 后半个头有多深（≈ `head.rx` 时转头轮廓基本不缩）；`taper` 从哪到哪（纹理 v）逐渐变浅到下巴；`uv` 往内取样的比例（避免把原画的抗锯齿边缘翻到外面形成接缝） |
+| `shade` / `light` | 转头明暗的强度 / 光源方向。只叠加相对原姿势的变化，变亮部分再打 3 折，避免抬头时发白 |
+| `camera` | 透视相机距离，越小透视越强（默认 4，现在 3.2） |
+| `rest` / `idle` | 原画朝向（正脸 0,0）/ 不跟随时看的方向 |
+| `headYaw` / `headPitch` | 头能转的角度。往下看收得更紧，否则刘海会盖住眼睛 |
+| `gazeYaw` / `gazePitch` | 视线能指向的角度（头 + 眼睛） |
+| `eyes.*` | 眼睛颜色、每度位移、移动范围（UV） |
+| `reach` | 鼠标多远（以头像宽度计）算"看过去" |
+
+弹簧手感在 `HEAD_SPRING` / `EYE_SPRING`（`stiffness` / `damping`，damping < 1 会有一点回弹）。
+
+## 重新生成素材
+
+1. 用 `tools/agy-prompts/1-front-view.md` 让 agy 的 `image-generator` 出几张正脸（参考图是原图垫绿底），挑一张。
+2. 用 `tools/agy-prompts/2-remove-bangs.md` 让它在那张图上**只去掉刘海**（必须和原图逐像素对齐）。
+3. `tools/prep_front_layers.py <正脸.jpg> <去刘海.jpg> <项目目录>` 拆层、抠绿、生成 `src/rin-front-texture.js`，并打印眼睛位置等参数（需要 Pillow、NumPy、SciPy）。
+4. 换了图的话按打印出来的数值更新 `rigs.rin`。
+
+这次用到的两张生成图在 `assets/generated/`。
+
+`rigs['rin-side']` + `src/rin-texture.js` 是最早基于原 ¾ 侧脸图的版本，留作对比；它只能往一侧转，效果不如正脸版。
+
+## 检查工具（`tools/`）
+
+都用 macOS 上的 Google Chrome 无头模式渲染；`.mjs` 需要 Node ≥ 22（内置 WebSocket）。
+
+- `poses.html?y=-18,0,18&p=-12,0,8&s=300`：一次摆出多个固定姿势（`y` 左右、`p` 上下、`s` 尺寸），还能用 URL 临时改参数（`lw` / `ll` / `blur` / `straight` / `nolocks` / `noshell` 等，见文件里的脚本）。截图：
+  `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --use-angle=metal --allow-file-access-from-files --virtual-time-budget=3000 --window-size=2000,460 --screenshot=out.png "file://$PWD/tools/poses.html?y=-18,-14,0,14,18&p=0&s=300"`
+- `node tools/drive.mjs <输出目录> "file://$PWD/index.html"`：模拟鼠标在列表和大头像上移动，逐步截图，并打印页面报错。
+- `node tools/film.mjs <输出目录> "file://$PWD/index.html"`：快速从左甩到右的连拍，附带每帧的头部 / 龙须角度（看甩动和回弹）。
+- `tools/streak_scan.py <截图...>`：找远离实体像素的淡色细线（龙须被挤扁时会出现）。噪声不小，只适合粗筛，确认还是要放大看图。
