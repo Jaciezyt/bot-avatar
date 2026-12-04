@@ -340,12 +340,16 @@
       const hi = lo + 90;
       const a0 = new Float32Array(n);
       for (let i = 0; i < n; i++) a0[i] = clamp01((dist[i] - lo) / (hi - lo));
-      // Edge pixels are a mix of the background and the nearest solid color: P = a·C + (1−a)·bg
+      // Edge pixels are a mix of the background and the nearest solid color: P = a·C + (1−a)·bg.
+      // That includes the outer rim of what the distance ramp calls solid: a colour far from
+      // the background (skin vs green) is still 85% skin + 15% green at its anti-aliased edge,
+      // and keeping that pixel opaque leaves a green line (under the chin, where the face
+      // meets the background).
       const deep = erode(mapMask(n, (i) => a0[i] >= 1), w, h, 2);
       const { d2, near } = edt(deep, w, h);
       for (let i = 0; i < n; i++) {
         let a = a0[i];
-        if (a < 1 && a > 0 && d2[i] <= 100) {
+        if (a > 0 && !deep[i] && d2[i] <= 100) {
           const j = near[i];
           const vx = img.r[j] - bg[0], vy = img.g[j] - bg[1], vz = img.b[j] - bg[2];
           const den = vx * vx + vy * vy + vz * vz;
@@ -758,7 +762,10 @@
       for (let i = 0; i < n; i++) if (front[i] && lb[i]) ok.add(lb[i]);
       grown = mapMask(n, (i) => ok.has(lb[i]));
     }
-    const feather = blur(Float32Array.from(grown), w, h, 2);
+    // Soften the edge where the grown region cuts through hair, but not where the hair ends
+    // against the background (F's own antialiasing is already there): feathering that too
+    // would fade thin lock tips out of this layer, leaving them behind in the back layer.
+    const feather = blur(Float32Array.from(grown, (g, i) => (g || F.a[i] < 0.3 ? 1 : 0)), w, h, 2);
     const frontA = new Float32Array(n);
     for (let i = 0; i < n; i++) frontA[i] = grown[i] ? tF[i] * clamp01(feather[i] * 2 - 0.5) * F.a[i] : 0;
     // The strip of hair outside each ear is head silhouette, not lock: keep it in the back
@@ -825,7 +832,18 @@
     // The back layer copies F everywhere except under the front hair (+ its soft rim): what
     // the edit changed elsewhere (it often touches up the whole picture a little) must not
     // change the rest pose. Under the front hair it needs A: that's what turning uncovers.
-    const wA = blur(Float32Array.from(dilate(front, w, h, 3)), w, h, 1);
+    // "Front hair" here includes the thin tips the cleanup (open) shaved off the mask but the
+    // hair layer still has: left in the back layer they show as dots and outlines when the
+    // locks swing away.
+    const lockCore = mapMask(n, (i) => front[i] || (front0[i] && grown[i]));
+    const wA = blur(Float32Array.from(dilate(lockCore, w, h, 3)), w, h, 1);
+    // And wherever A is background near the hair layer (its soft rim, the faint ends of lock
+    // tips too green-tinted to pass as hair), the back layer has nothing either: what F has
+    // there and A doesn't is front hair by definition. At rest the hair layer covers it.
+    {
+      const hairNear = dilate(mapMask(n, (i) => frontA[i] > 0), w, h, Math.round(16 * (w / 1024)));
+      for (let i = 0; i < n; i++) if (hairNear[i] && A.a[i] < 0.5) wA[i] = 1;
+    }
     // Likewise the face: F's own pixels wherever F shows plain skin, A's under the bangs.
     const skinF = dominantColor(F, (i) => face[i] && F.a[i] > 0.99 && tF[i] < 0.05);
     const sameSkin = skinF && Math.hypot(...lab(...skinF.color).map((v, j) => v - skinLabA[j])) < 4;
@@ -859,9 +877,12 @@
         back.g[i] = (pf * (F.g[i] + sf * (c[1] - skin[1])) + pa * (A.g[i] + (1 - t) * (c[1] - skin[1]))) / back.a[i];
         back.b[i] = (pf * (F.b[i] + sf * (c[2] - skin[2])) + pa * (A.b[i] + (1 - t) * (c[2] - skin[2]))) / back.a[i];
       }
-      // face: face + ears; the soft border unmixed against the dark hair behind it
+      // face: face + ears; the soft border unmixed against the dark hair behind it — except
+      // where the face meets the background (the chin): the keying already took the
+      // background out there, and unmixing again against hair would leave a light rim.
       if (faceNear[i]) {
-        const fa = faceIn[i] ? 1 : 1 - t;
+        const open = !faceIn[i] && A.a[i] < 0.98 && t < 0.5;
+        const fa = faceIn[i] || open ? 1 : 1 - t;
         faceL.a[i] = fa * A.a[i] >= 0.04 ? fa * A.a[i] : 0;
         if (faceIn[i]) {
           const useF = sameSkin && F.a[i] > 0.99 && tF[i] < 0.03 && !eraseZone[i];
@@ -869,6 +890,11 @@
           faceL.r[i] = src.r[i];
           faceL.g[i] = src.g[i];
           faceL.b[i] = src.b[i];
+        } else if (open) {
+          const k = clamp01(t * 2); // a remaining tint pulls toward the plain skin color
+          faceL.r[i] = A.r[i] * (1 - k) + skin[0] * k;
+          faceL.g[i] = A.g[i] * (1 - k) + skin[1] * k;
+          faceL.b[i] = A.b[i] * (1 - k) + skin[2] * k;
         } else {
           const tt = Math.min(t, 0.95);
           faceL.r[i] = (A.r[i] - tt * dark[0]) / (1 - tt);
@@ -1002,15 +1028,34 @@
       eyeY = V((p.cy + q.cy) / 2);
       eyeL = U(p.cx);
       eyeR = U(q.cx);
-      const xr = Math.min(0.45 * ew, 0.07 * D(fb.w));
-      eyeRig = { mode: 'sprite', perDeg: xr / 29, x: [-xr, xr], y: [-0.18 * eyeH, 0.16 * eyeH] };
+      // How far the eyes may wander inside the face: about Rin's range (±0.035 UV on a face
+      // ~0.6 wide). Small bot eyes still get to move that much; big detailed eyes are held to
+      // half their width beyond that.
+      const xr = Math.min(Math.max(0.45 * ew, 0.055 * D(fb.w)), 0.07 * D(fb.w));
+      eyeRig = { mode: 'sprite', perDeg: xr / 29, x: [-xr, xr], y: [-0.72 * xr, 0.63 * xr] };
     }
     // side locks: front hair outside the eyes hangs from about the top of the eyes down
     const fH = fUV.y1 - fUV.y0, fW = fUV.x1 - fUV.x0;
     const root = eyeY != null ? eyeY - 0.82 * eyeH : fUV.y0 + 0.33 * fH;
     const full = eyeY != null ? eyeY + 0.2 * eyeH : fUV.y0 + 0.58 * fH;
-    const lx0 = eyeL != null ? eyeL - 0.1 * (eyeR - eyeL) : fUV.cx - 0.25 * fW;
-    const lx1 = eyeR != null ? eyeR + 0.1 * (eyeR - eyeL) : fUV.cx + 0.25 * fW;
+    let lx0 = eyeL != null ? eyeL - 0.1 * (eyeR - eyeL) : fUV.cx - 0.25 * fW;
+    let lx1 = eyeR != null ? eyeR + 0.1 * (eyeR - eyeL) : fUV.cx + 0.25 * fW;
+    // ...but never through a lock: tips often curl in toward the chin (bobs), and where the
+    // boundary (± its 0.03 blend) crosses a lock, the hanging part swings away from the part
+    // that stays on the head and the lock looks cut off. Keep it inward of all front hair
+    // below `full`.
+    {
+      let inL = -Infinity, inR = Infinity;
+      for (let y = Math.max(0, Math.round(full * side + y0)); y < h; y++)
+        for (let x = 0; x < w; x++) {
+          if (frontA[y * w + x] < 0.3) continue;
+          const u = U(x);
+          if (u < fUV.cx) inL = Math.max(inL, u);
+          else inR = Math.min(inR, u);
+        }
+      if (inL > -Infinity) lx0 = Math.min(Math.max(lx0, inL + 0.035), fUV.cx - 0.04);
+      if (inR < Infinity) lx1 = Math.max(Math.min(lx1, inR - 0.035), fUV.cx + 0.04);
+    }
     let center = 0.55 * fW;
     {
       let sl = 0, nl = 0, sr = 0, nr = 0;
