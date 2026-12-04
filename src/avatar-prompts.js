@@ -7,23 +7,23 @@ window.AVATAR_PROMPTS = {
   front: `Redraw the character from the attached image as a minimal chibi "bot" head avatar, seen straight from the FRONT.
 
 Character
-- Keep who they are: same hair color, hairstyle and bangs, same skin tone, same hair accessories (ribbons, clips, hats, animal ears).
+- Keep who they are: same hair color, hairstyle and bangs (including small details like an ahoge or tufts sticking out), same skin tone, same hair accessories (ribbons, clips, hats, animal ears).
 - Head only: no neck, no body, no hands. Nothing in front of the face (no glasses, masks or hands).
 
 Face (important: very minimal, like a bot / app icon avatar, NOT a detailed anime face)
 - Eyes: two simple solid vertical ovals, each filled with ONE flat color: a deep, slightly muted shade of the character's eye color (blue eyes → deep slate blue, brown eyes → dark brown, purple eyes → dark plum).
 - No white of the eye, no pupil, no iris rings, no highlight or shine dots, no eyelashes, no eyelid lines, no eyebrows.
-- The eyes are fairly small, exactly the same size and height, set wide apart, a little below the middle of the face, fully visible below the bangs.
+- The eyes are BIG and plump, bigger than you would normally draw them: each one about 1/6 of the face width wide and about 1/4 of the face width tall (an upright oval like a jelly bean, not a thin slit or a small dot). Exactly the same size and height, about half the face width apart (center to center), at about the vertical middle of the face, fully visible below the bangs.
 - No mouth. No nose.
 - Optional: two soft flat pale-pink blush ovals just below and outside the eyes.
-- Everything else on the face is one single flat skin color.
+- Skin: everything else on the face is one single flat skin color. For fair-skinned characters use a very pale warm ivory, close to #FBF2E6 (almost white with just a hint of warmth) — NOT yellow, orange, peach or tan. Characters with medium or dark skin keep their own skin tone.
 
 Pose
 - Facing the viewer directly. Left/right symmetric: face centered.
 - The bangs lie over the forehead; locks hanging down in front of the ears or beside the cheeks are fine.
 
 Style (important: the image will be cut into layers automatically)
-- Flat cel colors like a sticker: flat color fills, at most one flat darker shadow tone in the hair, no outlines or line art, no gradients, no texture, no glow, no shading on the face.
+- Flat cel colors like a sticker: flat color fills, at most one flat darker shadow tone in the hair, no outlines or line art, no gradients, no texture, no glow, no shading on the face (also no shadow under the bangs: the skin between and below the bangs is the same flat skin color).
 - Chibi "mochi" proportions: a big, wide, soft, round head with the face in its lower half.
 
 Framing
