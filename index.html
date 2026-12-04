@@ -40,6 +40,16 @@
       .hero kbd {
         font: inherit; color: var(--text); padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px;
       }
+      .controls { display: grid; gap: 10px; justify-items: center; }
+      .acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+      .acts span { color: var(--muted); font-size: 13px; margin-right: 2px; }
+      .acts button {
+        font: inherit; font-size: 13px; color: var(--text); background: #0f0f0f; border: 1px solid #333;
+        border-radius: 999px; padding: 4px 13px; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease;
+      }
+      .acts button:hover { background: #1c1c1c; border-color: #4a4a4a; }
+      .acts button[aria-pressed="true"] { background: var(--text); color: #000; border-color: var(--text); }
+      .acts button:focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
 
       /* Chat list — modeled after the recording */
       .panel { border-left: 1px solid var(--line); padding: 8px 0 8px 16px; }
@@ -80,6 +90,21 @@
     <main class="stage">
       <section class="hero" aria-label="大头像预览">
         <bot-avatar rig="rin" track="page"></bot-avatar>
+        <div class="controls">
+          <div class="acts" role="group" aria-label="动作">
+            <button type="button" data-act="blink">眨眼</button>
+            <button type="button" data-act="nod">点头</button>
+            <button type="button" data-act="shake">摇头</button>
+            <button type="button" data-act="happy">开心</button>
+            <button type="button" data-act="angry">生气</button>
+          </div>
+          <div class="acts" role="group" aria-label="保持表情">
+            <span>表情</span>
+            <button type="button" data-expr="neutral" aria-pressed="true">平静</button>
+            <button type="button" data-expr="happy" aria-pressed="false">开心</button>
+            <button type="button" data-expr="angry" aria-pressed="false">生气</button>
+          </div>
+        </div>
         <p>整页跟随 · 移动鼠标看看；移出窗口会回到原本的朝向</p>
       </section>
 
@@ -160,6 +185,14 @@
 
       // Avatars made on maker.html (saved in this browser) join the list; clicking one shows it big.
       const hero = document.querySelector('.hero bot-avatar');
+      // Actions (play once) and the held expression of the big avatar.
+      for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => hero.play(b.dataset.act));
+      const exprButtons = document.querySelectorAll('[data-expr]');
+      for (const b of exprButtons)
+        b.addEventListener('click', () => {
+          hero.expression = b.dataset.expr;
+          for (const o of exprButtons) o.setAttribute('aria-pressed', String(o === b));
+        });
       const showRin = () => {
         if (hero.getAttribute('rig') === 'rin') return;
         hero.setAttribute('rig', 'rin');
