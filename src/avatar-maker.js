@@ -848,6 +848,9 @@
     // Likewise the face: F's own pixels wherever F shows plain skin, A's under the bangs.
     const skinF = dominantColor(F, (i) => face[i] && F.a[i] > 0.99 && tF[i] < 0.05);
     const sameSkin = skinF && Math.hypot(...lab(...skinF.color).map((v, j) => v - skinLabA[j])) < 4;
+    // "same" can still be a couple of ΔE apart: shift A's skin onto F's so the parts taken
+    // from A (under the bangs, where the eyes were) don't show as a faint patch
+    const skinShift = sameSkin ? skinF.color.map((c, k) => c - skin[k]) : [0, 0, 0];
     const faceAll = mapMask(n, (i) => face[i] || earMask[i]);
     const faceIn = erode(faceAll, w, h, 1);
     const faceNear = dilate(faceAll, w, h, 2);
@@ -888,9 +891,10 @@
         if (faceIn[i]) {
           const useF = sameSkin && F.a[i] > 0.99 && tF[i] < 0.03 && !eraseZone[i];
           const src = useF ? F : A;
-          faceL.r[i] = src.r[i];
-          faceL.g[i] = src.g[i];
-          faceL.b[i] = src.b[i];
+          const s = useF ? 0 : 1 - t;
+          faceL.r[i] = src.r[i] + s * skinShift[0];
+          faceL.g[i] = src.g[i] + s * skinShift[1];
+          faceL.b[i] = src.b[i] + s * skinShift[2];
         } else if (open) {
           const k = clamp01(t * 2); // a remaining tint pulls toward the plain skin color
           faceL.r[i] = A.r[i] * (1 - k) + skin[0] * k;
@@ -931,10 +935,10 @@
       const far = (0.2 * w) ** 2;
       for (let i = 0; i < n; i++)
         if (eraseZone[i] && face[i] && d2[i] < far) {
-          const j = near[i];
-          faceL.r[i] = A.r[j];
-          faceL.g[i] = A.g[j];
-          faceL.b[i] = A.b[j];
+          const j = near[i]; // (the face layer's own color there, i.e. after the skin shift)
+          faceL.r[i] = faceL.r[j];
+          faceL.g[i] = faceL.g[j];
+          faceL.b[i] = faceL.b[j];
         }
       // nearest-pixel fill leaves radial streaks (the ring isn't perfectly flat): soften it,
       // weighting by the face so nothing from outside bleeds in. Only around the eyes.
