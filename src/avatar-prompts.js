@@ -27,7 +27,8 @@ Style (important: the image will be cut into layers automatically)
 - Chibi "mochi" proportions: a big, wide, soft, round head with the face in its lower half.
 
 Framing
-- Only the head, centered, about 80% of the canvas width, nothing cropped: the whole hairstyle and all accessories visible (very long hair may be shortened so it fits).
+- Only the head, centered, about 80% of the canvas width, nothing cropped: the whole hairstyle and all accessories visible.
+- Hair length: chibi hair is short. Hair hanging down past the face (back hair, side locks, curls) ends at most about one third of a head height below the chin, even if the character's hair is much longer: shorten it and keep the style recognizable. Every hair tip must end inside the canvas, with a clear green margin of at least 5% on all four sides. Nothing may touch or run off the edge.
 - Background: one solid, flat, pure green #00FF00 everywhere. If the character has green hair, eyes or accessories, use pure magenta #FF00FF instead. No shadow, no gradient, no checkerboard, no text, no border, no frame.
 - Square 1:1, at least 1024×1024 pixels.`,
 
