@@ -928,6 +928,10 @@
     let ghostArea = 0;
     for (let i = 0; i < n; i++) if (ghost[i] && tA[i] > 0.12) ghostArea++;
     if (ghostArea > fArea * 0.01) notes.push('第二张图的额头上还留着半透明的刘海痕迹，已经抹成肤色；效果不好的话让 AI 重画第二张。');
+    // The outer rim of the face that the bangs hid in ① takes the hair's color: when the bangs
+    // slide off it on turning, a hair-colored rim shows instead of a thin line of skin.
+    const inner = erode(faceAll, w, h, Math.round(14 * (w / 1024)));
+    const rim = mapMask(n, (i) => faceNear[i] && !inner[i] && frontA[i] > 0.5 && hairLike[i] && F.a[i] > 0.99 && !eraseZone[i]);
     const layer = () => ({ r: new Float32Array(n), g: new Float32Array(n), b: new Float32Array(n), a: new Float32Array(n) });
     const back = layer(), faceL = layer(), hair = layer(), eyes = layer();
     // Behind the face the back layer is hair (dark tone) up top, but toward the chin it turns
@@ -969,13 +973,21 @@
           faceL.r[i] = src.r[i] + s * skinShift[0];
           faceL.g[i] = src.g[i] + s * skinShift[1];
           faceL.b[i] = src.b[i] + s * skinShift[2];
-          if (!useF && ghost[i]) {
+          if (rim[i]) {
+            faceL.r[i] = F.r[i];
+            faceL.g[i] = F.g[i];
+            faceL.b[i] = F.b[i];
+          } else if (!useF && ghost[i]) {
             // a see-through trace of the removed bangs that picture ② kept → plain skin
             const k = smoothstep(0.03, 0.12, t);
             faceL.r[i] += k * (skin[0] + skinShift[0] - faceL.r[i]);
             faceL.g[i] += k * (skin[1] + skinShift[1] - faceL.g[i]);
             faceL.b[i] += k * (skin[2] + skinShift[2] - faceL.b[i]);
           }
+        } else if (rim[i]) {
+          faceL.r[i] = F.r[i];
+          faceL.g[i] = F.g[i];
+          faceL.b[i] = F.b[i];
         } else if (open) {
           const k = clamp01(t * 2); // a remaining tint pulls toward the plain skin color
           faceL.r[i] = A.r[i] * (1 - k) + skin[0] * k;
