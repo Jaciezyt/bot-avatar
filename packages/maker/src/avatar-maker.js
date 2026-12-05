@@ -789,7 +789,7 @@
         // around the eyes only hair itself: F's hair/eye antialiasing would leave a dark arc
         (eyeZone[i] ? hairLike[i] && diff[i] > 30 : true),
     );
-    const front0 = front;
+    let front0 = front;
     front = close(open(front, w, h, 2), w, h, 3);
     {
       const { lab: lb, comps } = label(front, w, h);
@@ -820,10 +820,55 @@
     // two blur together and the rule would take half the hair out of the front layer.)
     const mainLab = mainHair ? lab(...mainHair.color) : null;
     const hasShadow = mainLab && Math.hypot(mainLab[0] - darkLab[0], mainLab[1] - darkLab[1], mainLab[2] - darkLab[2]) > 18;
+    // Shadow hair under the jaw (below the face, between the locks) is the head's back hair:
+    // image model ②'s edit often drops it along with the locks, which makes it look "changed"
+    // = front hair, and it would swing with the locks. It stays in the back layer, which then
+    // keeps F's pixels there.
+    const underJaw = new Uint8Array(n);
+    if (hasShadow) {
+      const bottom = new Int32Array(w).fill(-1);
+      let fx0 = w, fx1 = -1;
+      for (let i = 0; i < n; i++)
+        if (face[i]) {
+          const x = i % w;
+          bottom[x] = Math.max(bottom[x], (i / w) | 0);
+          fx0 = Math.min(fx0, x), fx1 = Math.max(fx1, x);
+        }
+      const m = 0.12 * (fx1 - fx0); // the side locks hang outside this
+      // below the face's lowest pixel in the column (nearest column outside the face's width)
+      let chinY = 0, topY = h;
+      for (let x = 0; x < w; x++) if (bottom[x] >= 0) chinY = Math.max(chinY, bottom[x]);
+      for (let i = 0; i < n; i++) if (face[i]) { topY = (i / w) | 0; break; }
+      // (also near the chin's lowest point: the dark edge along a lock beside the cheek is not it)
+      const nearChin = chinY - 0.1 * (chinY - topY);
+      const below = (i) => {
+        const x = Math.min(fx1, Math.max(fx0, i % w));
+        return bottom[x] >= 0 && i / w > bottom[x] && i / w > nearChin;
+      };
+      // Thick dark pieces only: the shading along a lock is a thin strip, and a curl's own dark
+      // crescent is small; the pieces under the jaw are fat wedges. Opened to find them, then
+      // grown back over the dark pixels attached to them (their tapering tips).
+      const dark0 = mapMask(n, (i) => front0[i] && below(i) && dE(PF, i, darkLab) < 14);
+      const r = Math.max(2, Math.round(4 * (w / 1024)));
+      const { lab: lb, comps } = label(open(dark0, w, h, r), w, h);
+      const take = new Set(comps.filter((c) => c.area > n * 0.0006 && c.cx > fx0 + m && c.cx < fx1 - m && c.x1 - c.x0 > 1.6 * (c.y1 - c.y0)).map((c) => c.id));
+      if (take.size) {
+        const fat = mapMask(n, (i) => take.has(lb[i]));
+        const fatG = dilate(fat, w, h, r + 2);
+        const core = mapMask(n, (i) => dark0[i] && fatG[i]);
+        const grow = dilate(core, w, h, Math.max(2, Math.round(2 * (w / 1024))));
+        // + its anti-aliased rim, but not the lock hair next to it
+        for (let i = 0; i < n; i++) if (core[i] || (grow[i] && F.a[i] > 0.3 && dE(PF, i, mainLab) > 6)) underJaw[i] = 1;
+      }
+      if (underJaw.some((v) => v)) {
+        front = mapMask(n, (i) => front[i] && !underJaw[i]);
+        front0 = mapMask(n, (i) => front0[i] && !underJaw[i]);
+      }
+    }
     const shadowHair = mapMask(n, (i) => hasShadow && F.a[i] > 0.5 && !front[i] && dE(PF, i, darkLab) < 14);
     // grow into the hair around it (identical in F and A, so invisible at rest)
     const reach = Math.round(30 * (w / 1024));
-    let grown = mapMask(n, (i) => F.a[i] > 0.3 && tF[i] > 0.02 && !shadowHair[i] && (eyeZone[i] ? hairLike[i] : nearHair[i]));
+    let grown = mapMask(n, (i) => F.a[i] > 0.3 && tF[i] > 0.02 && !shadowHair[i] && !underJaw[i] && (eyeZone[i] ? hairLike[i] : nearHair[i]));
     {
       const near = dilate(front, w, h, reach);
       grown = mapMask(n, (i) => grown[i] && near[i]);
@@ -896,7 +941,8 @@
     // there and A doesn't is front hair by definition. At rest the hair layer covers it.
     {
       const hairNear = dilate(mapMask(n, (i) => frontA[i] > 0), w, h, Math.round(16 * (w / 1024)));
-      for (let i = 0; i < n; i++) if (hairNear[i] && A.a[i] < 0.5) wA[i] = 1;
+      for (let i = 0; i < n; i++) if (hairNear[i] && A.a[i] < 0.5 && !underJaw[i]) wA[i] = 1;
+      for (let i = 0; i < n; i++) if (underJaw[i]) wA[i] = 0;
     }
     // Likewise the face: F's own pixels wherever F shows plain skin, A's under the bangs.
     const skinF = dominantColor(F, (i) => face[i] && F.a[i] > 0.99 && tF[i] < 0.05);

@@ -36,6 +36,7 @@ Framing
 
 - Remove the bangs/fringe and every strand that lies in front of the face, forehead or cheeks.
 - Also remove ALL the side locks that frame the face, on BOTH the left and the right: every lock, curl, ringlet or drill curl that hangs beside the cheeks, ears or jaw, along its WHOLE length down to its tip, even where it hangs below the chin or outside the face outline (for example a long spiral curl on one side). Leave no lock, curl or loose strand hanging beside or below the face. Where such a lock is removed, show the solid background (or, behind the face, the darkest hair shadow color).
+- But do NOT remove the hair of the back of the head: the darker shadow-toned hair that shows under or behind the chin, between the two sides, is not a lock. Keep it exactly as it is (same shape, same color).
 - Remove that hair completely: no faint, see-through or ghost traces of the strands, their outlines or their tips may remain on the skin.
 - Check both sides of the face: wherever hair overlaps the left or right edge of the face, a cheek or a blush, remove the overlapping part, so the whole face outline from temple to chin and both blushes are fully visible. The big hair mass that forms the outline of the head behind the face stays.
 - Where that hair was, show the face: plain flat skin in the same skin color, continuing the face shape, so the whole face is one clean rounded skin shape with the full forehead up to the hairline.
