@@ -33,11 +33,12 @@ Framing
 
   noFrontHair: `Edit the image you just made with exactly ONE change: remove the front hair.
 
-- Remove the bangs/fringe and every strand that lies in front of the face, forehead or cheeks, including locks hanging down beside the cheeks.
+- Remove the bangs/fringe and every strand that lies in front of the face, forehead or cheeks.
+- Also remove ALL the side locks that frame the face, on BOTH the left and the right: every lock, curl, ringlet or drill curl that hangs beside the cheeks, ears or jaw, along its WHOLE length down to its tip, even where it hangs below the chin or outside the face outline (for example a long spiral curl on one side). Leave no lock, curl or loose strand hanging beside or below the face. Where such a lock is removed, show the solid background (or, behind the face, the darkest hair shadow color).
 - Remove that hair completely: no faint, see-through or ghost traces of the strands, their outlines or their tips may remain on the skin.
-- Check both sides of the face: wherever hair overlaps the left or right edge of the face, a cheek or a blush, remove the overlapping part, so the whole face outline from temple to chin and both blushes are fully visible. Hair outside the face outline stays.
+- Check both sides of the face: wherever hair overlaps the left or right edge of the face, a cheek or a blush, remove the overlapping part, so the whole face outline from temple to chin and both blushes are fully visible. The big hair mass that forms the outline of the head behind the face stays.
 - Where that hair was, show the face: plain flat skin in the same skin color, continuing the face shape, so the whole face is one clean rounded skin shape with the full forehead up to the hairline.
 - Do not add anything to the uncovered forehead: no eyebrows, no lines, no new facial features.
 - Where the head behind the removed hair becomes visible outside the face, fill it with the darkest hair shadow color.
-- Keep EVERYTHING else pixel-identical: same canvas size, same position and scale of the head, same outer hair silhouette, same ears, same eyes, same blush, same accessories, same colors, same flat style, same background. Do not redraw, recenter, zoom, crop or restyle anything.`,
+- Keep EVERYTHING else pixel-identical: same canvas size, same position and scale of the head, same outline of the hair mass around the head (the removed locks are the only change to the silhouette), same ears, same eyes, same blush, same accessories, same colors, same flat style, same background. Do not redraw, recenter, zoom, crop or restyle anything.`,
 };
