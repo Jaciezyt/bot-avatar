@@ -693,21 +693,28 @@
     const earMask = mapMask(n, (i) => lbS[i] && ears.some((e) => e.id === lbS[i]));
 
     // eyes: a symmetric pair of non-skin blobs inside the face, as big and as dark as possible
-    const feat = mapMask(n, (i) => face[i] && !skinMaskA[i] && A.a[i] > 0.5);
-    const { lab: lbF, comps: compsF } = label(feat, w, h);
-    const fde = new Float64Array(compsF.length + 1);
-    for (let i = 0; i < n; i++) if (lbF[i]) fde[lbF[i]] += dE(PA, i, skinLabA);
-    const cand = compsF.filter((c) => c.area > n * 0.0002 && c.cy < fb.y0 + 0.85 * fb.h);
-    let pair = null;
-    for (let i = 0; i < cand.length; i++)
-      for (let j = i + 1; j < cand.length; j++) {
-        const [p, q] = cand[i].cx < cand[j].cx ? [cand[i], cand[j]] : [cand[j], cand[i]];
-        const ratio = Math.max(p.area, q.area) / Math.min(p.area, q.area);
-        if (ratio > 2.2 || Math.abs(p.cy - q.cy) > 0.06 * fb.w) continue;
-        if (Math.abs((p.cx + q.cx) / 2 - fcx) > 0.08 * fb.w || q.cx - p.cx < 0.2 * fb.w) continue;
-        const score = (p.area + q.area) * (fde[p.id] / p.area + fde[q.id] / q.area);
-        if (!pair || score > pair.score) pair = { score, eyes: [p, q] };
-      }
+    const findEyes = (feat) => {
+      const { lab: lbF, comps: compsF } = label(feat, w, h);
+      const fde = new Float64Array(compsF.length + 1);
+      for (let i = 0; i < n; i++) if (lbF[i]) fde[lbF[i]] += dE(PA, i, skinLabA);
+      const cand = compsF.filter((c) => c.area > n * 0.0002 && c.cy < fb.y0 + 0.85 * fb.h);
+      let pair = null;
+      for (let i = 0; i < cand.length; i++)
+        for (let j = i + 1; j < cand.length; j++) {
+          const [p, q] = cand[i].cx < cand[j].cx ? [cand[i], cand[j]] : [cand[j], cand[i]];
+          const ratio = Math.max(p.area, q.area) / Math.min(p.area, q.area);
+          if (ratio > 2.2 || Math.abs(p.cy - q.cy) > 0.06 * fb.w) continue;
+          if (Math.abs((p.cx + q.cx) / 2 - fcx) > 0.08 * fb.w || q.cx - p.cx < 0.2 * fb.w) continue;
+          const score = (p.area + q.area) * (fde[p.id] / p.area + fde[q.id] / q.area);
+          if (!pair || score > pair.score) pair = { score, eyes: [p, q] };
+        }
+      return { pair, lbF };
+    };
+    let { pair, lbF } = findEyes(mapMask(n, (i) => face[i] && !skinMaskA[i] && A.a[i] > 0.5));
+    // Picture ② sometimes keeps faint see-through traces of the removed bangs; one that
+    // touches an eye merges with it into one odd blob. Retry with clearly-not-skin pixels
+    // only and thin bits opened away (the eye's soft rim comes back with eyeZone below).
+    if (!pair) ({ pair, lbF } = findEyes(open(mapMask(n, (i) => face[i] && tA[i] > 0.9 && A.a[i] > 0.5), w, h, 1)));
     if (!pair) notes.push('没认出眼睛，头像只会转头、眼睛不会单独动。');
 
     // eye sprites, and where to paint them out of the face
@@ -723,6 +730,33 @@
     }
     const eyeZone = dilate(eyeCore, w, h, 3); // includes the anti-aliased rim
     const eraseZone = dilate(eyeCore, w, h, 6);
+
+    // A blush that touches hair picture ② left over the face edge falls out of the face mask
+    // (it isn't skin and it isn't enclosed). It would stay in the back layer and leave a dark
+    // hole beside it once the face slides on turning. Its partner on the other cheek, inside
+    // the face, gives color and place: a blob of that color at the mirrored spot joins the face.
+    if (pair) {
+      const mx = (pair.eyes[0].cx + pair.eyes[1].cx) / 2;
+      const my = (pair.eyes[0].cy + pair.eyes[1].cy) / 2;
+      const blob = (c) => c.area > n * 0.0005 && c.area > 0.45 * (c.x1 - c.x0) * (c.y1 - c.y0);
+      const inner = label(mapMask(n, (i) => face[i] && tA[i] > 0.5 && !eraseZone[i] && i / w > my), w, h);
+      const marks = inner.comps.filter((c) => blob(c) && c.area < fArea * 0.03);
+      const near = dilate(face, w, h, 2);
+      for (const m of marks) {
+        const col = dominantColor(A, (i) => inner.lab[i] === m.id);
+        if (!col) continue;
+        const mLab = lab(...col.color);
+        const out = label(mapMask(n, (i) => !face[i] && A.a[i] > 0.99 && dE(PA, i, mLab) < 6), w, h);
+        const touching = new Set();
+        for (let i = 0; i < n; i++) if (out.lab[i] && near[i]) touching.add(out.lab[i]);
+        for (const c of out.comps) {
+          if (!touching.has(c.id) || !blob(c) || c.area > 2 * m.area || c.area < 0.25 * m.area) continue;
+          if (Math.abs(c.cx - mx + (m.cx - mx)) > 0.06 * fb.w || Math.abs(c.cy - m.cy) > 0.06 * fb.w) continue;
+          const add = dilate(mapMask(n, (i) => out.lab[i] === c.id), w, h, 2);
+          for (let i = 0; i < n; i++) if (add[i] && A.a[i] > 0.5) face[i] = 1;
+        }
+      }
+    }
 
     await step('拆出前发');
     const tF = nonSkin(F, PF, lab(...skin), tol);
@@ -741,9 +775,19 @@
     }
     const hairLike = mapMask(n, (i) => F.a[i] > 0.5 && hairPal.some((c) => dE(PF, i, c) < 16));
     const nearHair = dilate(hairLike, w, h, 2);
+    // Hair of F lying on A's face above the bottom of the eyes (and between their outer edges,
+    // clear of the ears) is bangs even where A failed to remove it (a strand tip left nearly
+    // as it was): otherwise that bit stays painted on the face and slides with it, cut off
+    // from the rest of the strand.
+    const ghostY = pair ? Math.max(pair.eyes[0].y1, pair.eyes[1].y1) : fb.y0 + 0.55 * fb.h;
+    const onFace = (i) => pair && face[i] && i / w < ghostY && hairLike[i] && i % w >= pair.eyes[0].x0 && i % w < pair.eyes[1].x1;
     let front = mapMask(
       n,
-      (i) => tF[i] > 0.6 && F.a[i] > 0.5 && nearHair[i] && (A.a[i] < 0.5 || tA[i] < 0.5 || diff[i] > 30) && !(eyeZone[i] && diff[i] <= 30),
+      (i) =>
+        tF[i] > 0.6 && F.a[i] > 0.5 && nearHair[i] &&
+        (A.a[i] < 0.5 || tA[i] < 0.5 || diff[i] > 30 || onFace(i)) &&
+        // around the eyes only hair itself: F's hair/eye antialiasing would leave a dark arc
+        (eyeZone[i] ? hairLike[i] && diff[i] > 30 : true),
     );
     const front0 = front;
     front = close(open(front, w, h, 2), w, h, 3);
@@ -754,7 +798,7 @@
     }
     // grow into the hair around it (identical in F and A, so invisible at rest)
     const reach = Math.round(30 * (w / 1024));
-    let grown = mapMask(n, (i) => F.a[i] > 0.3 && tF[i] > 0.02 && nearHair[i]);
+    let grown = mapMask(n, (i) => F.a[i] > 0.3 && tF[i] > 0.02 && (eyeZone[i] ? hairLike[i] : nearHair[i]));
     {
       const near = dilate(front, w, h, reach);
       grown = mapMask(n, (i) => grown[i] && near[i]);
@@ -854,6 +898,36 @@
     const faceAll = mapMask(n, (i) => face[i] || earMask[i]);
     const faceIn = erode(faceAll, w, h, 1);
     const faceNear = dilate(faceAll, w, h, 2);
+    // Under the removed bangs (F has hair there) and above the bottom of the eyes, A should be
+    // plain skin; image models sometimes leave faint see-through strands there instead (and
+    // their darker edge lines), or a strand tip left as it was. Painted over with skin where
+    // A differs or the front hair layer has the strand; the eyes stay, and so do eyebrows
+    // (bangs hide them in F): solid, wider than tall and mirrored across the face, which
+    // leftover strands are not.
+    const brows = new Uint8Array(n);
+    if (pair) {
+      const mx = (pair.eyes[0].cx + pair.eyes[1].cx) / 2;
+      const { lab: lb, comps } = label(open(mapMask(n, (i) => faceIn[i] && tA[i] > 0.5 && !eraseZone[i] && i / w < ghostY), w, h, 1), w, h);
+      const solid = new Float64Array(comps.length + 1);
+      for (let i = 0; i < n; i++) if (lb[i]) solid[lb[i]] += tA[i];
+      const cand = comps.filter((c) => c.area > n * 0.0003 && solid[c.id] > 0.7 * c.area && c.x1 - c.x0 > 1.3 * (c.y1 - c.y0));
+      const ok = new Set();
+      for (const p of cand)
+        for (const q of cand)
+          if (p.cx < mx && q.cx > mx && Math.abs(p.cx + q.cx - 2 * mx) < 0.06 * fb.w && Math.abs(p.cy - q.cy) < 0.04 * fb.w && Math.max(p.area, q.area) < 2 * Math.min(p.area, q.area))
+            ok.add(p.id), ok.add(q.id);
+      if (ok.size) {
+        const grow = dilate(mapMask(n, (i) => ok.has(lb[i])), w, h, 3);
+        for (let i = 0; i < n; i++) brows[i] = grow[i];
+      }
+    }
+    const ghost = mapMask(
+      n,
+      (i) => faceIn[i] && !eraseZone[i] && !brows[i] && i / w < ghostY && diff[i] < 255 && ((tF[i] > 0.5 && diff[i] > 20) || frontA[i] > 0),
+    );
+    let ghostArea = 0;
+    for (let i = 0; i < n; i++) if (ghost[i] && tA[i] > 0.12) ghostArea++;
+    if (ghostArea > fArea * 0.01) notes.push('第二张图的额头上还留着半透明的刘海痕迹，已经抹成肤色；效果不好的话让 AI 重画第二张。');
     const layer = () => ({ r: new Float32Array(n), g: new Float32Array(n), b: new Float32Array(n), a: new Float32Array(n) });
     const back = layer(), faceL = layer(), hair = layer(), eyes = layer();
     // Behind the face the back layer is hair (dark tone) up top, but toward the chin it turns
@@ -895,6 +969,13 @@
           faceL.r[i] = src.r[i] + s * skinShift[0];
           faceL.g[i] = src.g[i] + s * skinShift[1];
           faceL.b[i] = src.b[i] + s * skinShift[2];
+          if (!useF && ghost[i]) {
+            // a see-through trace of the removed bangs that picture ② kept → plain skin
+            const k = smoothstep(0.03, 0.12, t);
+            faceL.r[i] += k * (skin[0] + skinShift[0] - faceL.r[i]);
+            faceL.g[i] += k * (skin[1] + skinShift[1] - faceL.g[i]);
+            faceL.b[i] += k * (skin[2] + skinShift[2] - faceL.b[i]);
+          }
         } else if (open) {
           const k = clamp01(t * 2); // a remaining tint pulls toward the plain skin color
           faceL.r[i] = A.r[i] * (1 - k) + skin[0] * k;

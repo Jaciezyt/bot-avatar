@@ -34,6 +34,8 @@ Framing
   noFrontHair: `Edit the image you just made with exactly ONE change: remove the front hair.
 
 - Remove the bangs/fringe and every strand that lies in front of the face, forehead or cheeks, including locks hanging down beside the cheeks.
+- Remove that hair completely: no faint, see-through or ghost traces of the strands, their outlines or their tips may remain on the skin.
+- Check both sides of the face: wherever hair overlaps the left or right edge of the face, a cheek or a blush, remove the overlapping part, so the whole face outline from temple to chin and both blushes are fully visible. Hair outside the face outline stays.
 - Where that hair was, show the face: plain flat skin in the same skin color, continuing the face shape, so the whole face is one clean rounded skin shape with the full forehead up to the hairline.
 - Do not add anything to the uncovered forehead: no eyebrows, no lines, no new facial features.
 - Where the head behind the removed hair becomes visible outside the face, fill it with the darkest hair shadow color.
