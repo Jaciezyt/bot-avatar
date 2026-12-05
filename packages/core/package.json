@@ -1,0 +1,25 @@
+{
+  "name": "bot-avatar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A flat character avatar that turns its head and eyes toward the cursor (2.5D, WebGL). A <bot-avatar> web component.",
+  "main": "./src/bot-avatar.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/bot-avatar.js"
+    },
+    "./rin": "./src/rin-front-texture.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.d.ts",
+    "src/bot-avatar.js",
+    "src/rin-front-texture.js"
+  ],
+  "sideEffects": [
+    "./src/*.js"
+  ]
+}

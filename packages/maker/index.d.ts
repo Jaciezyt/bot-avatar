@@ -1,0 +1,54 @@
+// Types for bot-avatar-maker.
+import type { AvatarPack } from 'bot-avatar';
+
+export interface MakerOptions {
+  /** Shown in the saved list and written to the pack. */
+  name?: string;
+  /** Override the detected skin color (RGB 0-255). */
+  skin?: [number, number, number];
+  /** Override the skin color tolerance (ΔE). */
+  skinTolerance?: number;
+  /** Also return every intermediate mask as a PNG data URL in `pack.debug`. */
+  debug?: boolean;
+  /** Called with a short (Chinese) progress message at every step. */
+  onProgress?: (message: string) => void;
+}
+
+/** Picture sources: a File / Blob, an image URL, or an already loaded image element. */
+export type MakerSource = Blob | string | HTMLImageElement | ImageBitmap;
+
+export interface AvatarMakerApi {
+  /**
+   * Turn picture ① (front view) and picture ② (the same without the front hair) into a pack.
+   * Throws a readable error when a picture can't be used. `pack.meta.notes` lists things
+   * the user may want to know (eyes not found, leftover bangs…).
+   */
+  build(front: MakerSource, noFront: MakerSource, options?: MakerOptions): Promise<AvatarPack & { debug?: Record<string, string> }>;
+  prompts: AvatarPrompts;
+}
+
+/** The two prompts to give an image model, in the same chat. */
+export interface AvatarPrompts {
+  front: string;
+  noFrontHair: string;
+}
+
+export interface SavedAvatar {
+  id: string;
+  name: string;
+  created: string;
+  pack: AvatarPack;
+  /** The two source pictures, kept so the avatar can be rebuilt with other settings. */
+  sources?: { front: Blob; nofront: Blob };
+}
+
+export interface AvatarStoreApi {
+  list(): Promise<SavedAvatar[]>;
+  get(id: string): Promise<SavedAvatar | undefined>;
+  put(record: SavedAvatar): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
+export const prompts: AvatarPrompts;
+export const AvatarMaker: AvatarMakerApi;
+export const AvatarStore: AvatarStoreApi;

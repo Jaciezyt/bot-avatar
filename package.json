@@ -1,47 +1,15 @@
 {
-  "name": "bot-avatar",
-  "version": "0.1.0",
+  "name": "bot-avatar-workspace",
   "private": true,
-  "description": "A flat character avatar that turns its head and eyes toward the cursor (2.5D, WebGL). Web component + Vue / React wrappers + a maker that builds an avatar from any character.",
   "type": "module",
-  "main": "./src/bot-avatar.js",
-  "types": "./index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./index.d.ts",
-      "default": "./src/bot-avatar.js"
-    },
-    "./vue": {
-      "types": "./vue/index.d.ts",
-      "default": "./vue/index.js"
-    },
-    "./react": {
-      "types": "./react/index.d.ts",
-      "default": "./react/index.js"
-    },
-    "./rin": "./src/rin-front-texture.js",
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "index.d.ts",
-    "src/bot-avatar.js",
-    "src/rin-front-texture.js",
-    "vue/",
-    "react/"
+  "description": "A flat character avatar that turns its head and eyes toward the cursor (2.5D, WebGL): web component, Vue / React wrappers, an avatar maker and a playground.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
   ],
-  "sideEffects": [
-    "./src/*.js"
-  ],
-  "peerDependencies": {
-    "react": ">=18",
-    "vue": ">=3.3"
-  },
-  "peerDependenciesMeta": {
-    "react": {
-      "optional": true
-    },
-    "vue": {
-      "optional": true
-    }
+  "scripts": {
+    "dev": "npm run dev -w playground",
+    "build": "npm run build -w playground",
+    "typecheck": "npm run typecheck -w playground"
   }
 }

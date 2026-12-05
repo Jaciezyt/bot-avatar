@@ -1,0 +1,25 @@
+{
+  "name": "bot-avatar-vue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Vue 3 wrapper for <bot-avatar>.",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "dependencies": {
+    "bot-avatar": "*"
+  },
+  "peerDependencies": {
+    "vue": ">=3.3"
+  }
+}

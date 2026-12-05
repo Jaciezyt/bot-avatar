@@ -1,0 +1,25 @@
+{
+  "name": "bot-avatar-react",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "React 18/19 wrapper for <bot-avatar>.",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "dependencies": {
+    "bot-avatar": "*"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}

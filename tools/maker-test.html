@@ -25,9 +25,9 @@
     <script>
       window.addEventListener('error', (e) => (document.getElementById('err').textContent += e.message + '\n'));
     </script>
-    <script src="../src/avatar-prompts.js"></script>
-    <script src="../src/avatar-maker.js"></script>
-    <script src="../src/bot-avatar.js"></script>
+    <script src="../packages/maker/src/avatar-prompts.js"></script>
+    <script src="../packages/maker/src/avatar-maker.js"></script>
+    <script src="../packages/core/src/bot-avatar.js"></script>
     <script>
       (async () => {
         const q = new URLSearchParams(location.search);

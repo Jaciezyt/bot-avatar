@@ -17,8 +17,8 @@
       const oe = console.error;
       console.error = (...a) => { document.getElementById('err').textContent += ' ' + a.join(' '); oe(...a); };
     </script>
-    <script src="../src/rin-front-texture.js"></script>
-    <script src="../src/bot-avatar.js"></script>
+    <script src="../packages/core/src/rin-front-texture.js"></script>
+    <script src="../packages/core/src/bot-avatar.js"></script>
     <script>
       const q = new URLSearchParams(location.search); const yaws = (q.get('y')||'-30,-15,0,15,25,35').split(',').map(Number);
       const pitches = (q.get('p')||'-20,0,6,22').split(',').map(Number); document.documentElement.style.setProperty('--s', (q.get('s')||120)+'px'); g0 = 0;

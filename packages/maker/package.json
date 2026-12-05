@@ -1,0 +1,22 @@
+{
+  "name": "bot-avatar-maker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Turn two pictures of a character into a <bot-avatar> pack, in the browser: the layer splitter, the image-model prompts, and the saved-avatar store.",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": [
+    "index.d.ts",
+    "src/"
+  ],
+  "sideEffects": [
+    "./src/*.js"
+  ]
+}

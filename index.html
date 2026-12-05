@@ -170,9 +170,9 @@
 
     <!-- Textures are embedded as data URLs so this page also works when opened via file://.
          Over http you can point at assets/rin_front_{back,face,hair,eyes}.png instead. -->
-    <script src="src/rin-front-texture.js"></script>
-    <script src="src/avatar-store.js"></script>
-    <script src="src/bot-avatar.js"></script>
+    <script src="packages/core/src/rin-front-texture.js"></script>
+    <script src="packages/maker/src/avatar-store.js"></script>
+    <script src="packages/core/src/bot-avatar.js"></script>
     <script>
       for (const el of document.querySelectorAll('bot-avatar:not([src])')) {
         el.setAttribute('eyes', window.RIN_FRONT.eyes);

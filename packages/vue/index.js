@@ -1,6 +1,6 @@
 // Vue 3 wrapper for <bot-avatar>.
 //
-//   import { BotAvatar } from 'bot-avatar/vue'
+//   import { BotAvatar } from 'bot-avatar-vue'
 //   import mika from './mika.json'            // a pack made with maker.html
 //
 //   <BotAvatar :pack="mika" track="page" style="width: 200px" @load="..." />
@@ -10,7 +10,7 @@
 // Or register it globally: app.use(BotAvatarPlugin) → <BotAvatar> everywhere.
 // SSR-safe (Nuxt): on the server it renders a plain <bot-avatar> tag; it comes alive in the browser.
 import * as Vue from 'vue';
-import '../src/bot-avatar.js';
+import 'bot-avatar';
 
 const { defineComponent, h, ref, watch, onUnmounted, toRaw } = Vue;
 const ATTRS = ['track', 'expression', 'blink', 'src', 'eyes', 'hair', 'back', 'fallback'];

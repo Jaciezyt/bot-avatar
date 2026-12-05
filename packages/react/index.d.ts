@@ -1,9 +1,9 @@
-import type { DefineComponent, Plugin, Ref } from 'vue';
-import type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
+import type { ForwardRefExoticComponent, HTMLAttributes, RefAttributes } from 'react';
+import type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from 'bot-avatar';
 
-export type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from '../index';
+export type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from 'bot-avatar';
 
-export interface BotAvatarProps {
+export interface BotAvatarProps extends Omit<HTMLAttributes<HTMLElement>, 'onLoad'> {
   /** An avatar pack object (from maker.html) or the URL of its .json. */
   pack?: AvatarPack | string;
   /** A rig registered with defineAvatar(), when not using `pack`. */
@@ -21,23 +21,13 @@ export interface BotAvatarProps {
   hair?: string;
   back?: string;
   fallback?: string;
+  /** The layers are loaded and the avatar is drawn. */
+  onLoad?: (e: Event) => void;
 }
 
-export declare const BotAvatar: DefineComponent<
-  BotAvatarProps,
-  { el: Ref<BotAvatarElement | null>; play(action: AvatarAction | (string & {}) | AvatarClip): Promise<void> },
-  {},
-  {},
-  {},
-  {},
-  {},
-  { load: (e: Event) => void }
->;
+export declare const BotAvatar: ForwardRefExoticComponent<BotAvatarProps & RefAttributes<BotAvatarElement>>;
 
-/** Register a pack globally (client only): <BotAvatar rig="id">. */
+/** Register a pack globally (client only): <BotAvatar rig="id" />. */
 export declare function defineAvatar(id: string, pack: AvatarPack): void;
-
-/** app.use(BotAvatarPlugin) → <BotAvatar> in every template. */
-export declare const BotAvatarPlugin: Plugin;
 
 export default BotAvatar;
