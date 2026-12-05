@@ -789,25 +789,6 @@
         // around the eyes only hair itself: F's hair/eye antialiasing would leave a dark arc
         (eyeZone[i] ? hairLike[i] && diff[i] > 30 : true),
     );
-    // Hair hanging beside and below the face that picture ② left untouched (curls, drills,
-    // long side locks the AI didn't count as "in front of the face") would stay in the back
-    // layer and never swing. Take the side hair that reaches below the chin as locks too.
-    const hangHair = new Uint8Array(n);
-    if (pair) {
-      const eyeCy = (pair.eyes[0].cy + pair.eyes[1].cy) / 2;
-      const eyeHh = (Math.max(pair.eyes[0].y1, pair.eyes[1].y1) - Math.min(pair.eyes[0].y0, pair.eyes[1].y0)) / 2;
-      const rootRow = eyeCy - 0.82 * eyeHh;
-      const gap = pair.eyes[1].cx - pair.eyes[0].cx;
-      const xa = pair.eyes[0].cx - 0.1 * gap, xb = pair.eyes[1].cx + 0.1 * gap;
-      const faceD = dilate(face, w, h, 3);
-      const side = mapMask(n, (i) => {
-        const x = i % w;
-        return hairLike[i] && !faceD[i] && i / w >= rootRow && (x < xa || x > xb);
-      });
-      const { lab: lb, comps } = label(side, w, h);
-      const hang = new Set(comps.filter((c) => c.area > n * 0.004 && c.y1 > fb.y1 + 0.03 * fb.h).map((c) => c.id));
-      for (let i = 0; i < n; i++) if (hang.has(lb[i])) (front[i] = 1), (hangHair[i] = 1);
-    }
     const front0 = front;
     front = close(open(front, w, h, 2), w, h, 3);
     {
@@ -953,7 +934,6 @@
     const rim = mapMask(n, (i) => faceNear[i] && !inner[i] && frontA[i] > 0.5 && hairLike[i] && F.a[i] > 0.99 && !eraseZone[i]);
     const layer = () => ({ r: new Float32Array(n), g: new Float32Array(n), b: new Float32Array(n), a: new Float32Array(n) });
     const back = layer(), faceL = layer(), hair = layer(), eyes = layer();
-    const hangFree = dilate(hangHair, w, h, 3);
     // Behind the face the back layer is hair (dark tone) up top, but toward the chin it turns
     // into shaded skin: looking up shows the underside of the jaw / the neck there, not hair.
     const neck = skin.map((c) => c * 0.72);
@@ -966,7 +946,6 @@
       // back: the whole head; skin (and the face with its features) becomes dark hair
       const wa = wA[i], wf = 1 - wa;
       back.a[i] = wf * F.a[i] + wa * A.a[i];
-      if (hangFree[i] && (frontA[i] > 0.5 || F.a[i] < 0.99)) back.a[i] = 0; // lives in the hair layer only (else it swings away from a copy)
       if (faceIn[i]) {
         const c = behind((i / w) | 0);
         back.r[i] = c[0];
