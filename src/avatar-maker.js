@@ -1219,6 +1219,9 @@
       outlineFill: 0,
       hairDepth: 0.163 * head.rx,
       backDepth: -0.19 * head.rx,
+      // the crown and hairband are one mass of hair with the back layer: only the lower part
+      // of the bangs floats in front of the face (else the seam shows when turning)
+      hairRamp: [(fb.y0 + 0.42 * fb.h) / h, (fb.y0 + 0.75 * fb.h) / h],
       backShell: { depth: 0.93 * head.rx, taper: [head.y + 0.1 * head.ry, head.y + 0.9 * head.ry], uv: 0.92 },
       locks: {
         root, full, x: [lx0, lx1], center, rootBlur: 0.06, swing: 0.35, maxSwing: 0.14,
