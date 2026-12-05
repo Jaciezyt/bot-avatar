@@ -4,7 +4,7 @@ import type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrac
 export type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from 'bot-avatar';
 
 export interface BotAvatarProps extends Omit<HTMLAttributes<HTMLElement>, 'onLoad'> {
-  /** An avatar pack object (from maker.html) or the URL of its .json. */
+  /** An avatar pack object (from the playground maker) or the URL of its .json. */
   pack?: AvatarPack | string;
   /** A rig registered with defineAvatar(), when not using `pack`. */
   rig?: string;

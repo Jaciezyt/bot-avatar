@@ -6,7 +6,7 @@
 /** A rig: head shape, bumps, side locks, eye range… (see the README, "调参"). */
 export type AvatarRig = Record<string, unknown>;
 
-/** One avatar in one JSON file, made by maker.html / avatar-maker.js. */
+/** One avatar in one JSON file, made by the playground's maker / bot-avatar-maker. */
 export interface AvatarPack {
   format: 'bot-avatar-pack';
   version: number;

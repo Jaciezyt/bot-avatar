@@ -1,16 +1,33 @@
 # bot-avatar
 
-仿 3D 的 Bot 头像跟随鼠标效果（复刻自对话列表里 Grok / X Bot 头像的转头动画）。自带 Rin 的头像，也可以用**任何角色**做一个（见下面的 `maker.html`）。
+仿 3D 的 Bot 头像跟随鼠标效果（复刻自对话列表里 Grok / X Bot 头像的转头动画）。自带 Rin 的头像，也可以用**任何角色**做一个（见下面的「用自己的角色做一个」）。
 
-直接双击打开 `index.html` 即可（纹理以 data URL 内嵌，`file://` 下 WebGL 也能用）。
+## 仓库结构（npm workspaces）
 
-## 用自己的角色做一个（`maker.html`）
+| 目录 | 包名 | 内容 |
+| --- | --- | --- |
+| `packages/core` | `bot-avatar` | `<bot-avatar>` 自定义元素（渲染器），`bot-avatar/rin` 是内置 Rin 的贴图 |
+| `packages/vue` | `bot-avatar-vue` | Vue 3 封装 |
+| `packages/react` | `bot-avatar-react` | React 封装 |
+| `packages/maker` | `bot-avatar-maker` | 拆层（两张图 → 头像包）、提示词、保存头像的存储 |
+| `apps/playground` | — | Vite + Vue 3 + TS：演示页 + 做头像的页面（取代原来的 `index.html` / `maker.html`） |
 
-1. 打开 `maker.html`，复制**提示词 ①**，和角色图片一起发给能画图 / 改图的 AI（推荐 Gemini）。它会画一张 Q 版正脸：纯色背景、平涂、没有描边，脸是和 Rin 一样的 bot 风格（眼睛是两个实心椭圆，颜色取角色的瞳色，没有眼白和高光；没有嘴和鼻子；腮红可有可无）。
+```sh
+npm install
+npm run dev        # 打开 playground（http://127.0.0.1:5173）
+npm run build      # 构建到 apps/playground/dist（静态站，hash 路由，可放在任意子路径）
+npm run typecheck
+```
+
+playground 用的是 ES module，需要通过 http 打开（`npm run dev` 或 `vite preview`），不能直接双击 `file://`。`tools/` 里的检查页仍是普通 script，可以直接用 `file://`。
+
+## 用自己的角色做一个（playground 的「做一个」页）
+
+1. 运行 `npm run dev`，打开「做一个」页，复制**提示词 ①**，和角色图片一起发给能画图 / 改图的 AI（推荐 Gemini）。它会画一张 Q 版正脸：纯色背景、平涂、没有描边，脸是和 Rin 一样的 bot 风格（眼睛是两个实心椭圆，颜色取角色的瞳色，没有眼白和高光；没有嘴和鼻子；腮红可有可无）。
 2. 在**同一个对话里**接着发**提示词 ②**：让它只去掉刘海，其它保持逐像素不变。
 3. 把两张图拖进页面（也可以点选或粘贴）。拆层、算头型大约 2–3 秒，全在浏览器里完成，图片不会上传。
 4. 用滑块微调：立体感、刘海层次、转头幅度、眼睛大小、眼睛亮度、眼睛移动、龙须粗细 / 长度 / 甩动。脸和头发分错了就在图①上点一下真正的肤色重新拆。
-5. **保存到演示页**：存在这个浏览器里（IndexedDB），`index.html` 的列表里会多出这一行，点它可以换到左边的大头像。也可以**下载 .json**，放到别的网站上用：
+5. **保存到演示页**：存在这个浏览器里（IndexedDB），「演示」页的列表里会多出这一行，点它可以换到左边的大头像。也可以**下载 .json**，放到别的网站上用：
 
 ```html
 <script src="bot-avatar.js"></script>
@@ -21,7 +38,7 @@
 
 **头像包（pack）格式**：`{ format: 'bot-avatar-pack', version: 1, name, created, rig, layers: { back, face, hair, eyes, flat }, meta }`。`layers` 都是 WebP data URL（后发 / 脸 / 前发 / 眼睛 / 原图），`rig` 是自动拟合出来的参数，含义同下面的「调参」；`meta` 记录识别到的肤色、头发暗部色、对齐结果、眼睛的大小和颜色（`eyes`），以及提示。
 
-拆层是怎么做的（`src/avatar-maker.js`）：
+拆层是怎么做的（`packages/maker/src/avatar-maker.js`）：
 
 - 两张图先抠掉纯色背景（也接受透明 PNG），第二张自动对齐到第一张（缩放 + 平移）。
 - **肤色**取"去掉刘海后露出来的区域"里最多的颜色；容差按画面里其它颜色离肤色多近自动收紧。
@@ -40,15 +57,15 @@
 还没发到 npm，先从本地目录装（推到 GitHub 后也可以 `npm i github:<用户名>/bot-avatar`）：
 
 ```sh
-npm i ~/Code/Jaciezyt/bot-avatar
+npm i ~/Code/Jaciezyt/bot-avatar/packages/core ~/Code/Jaciezyt/bot-avatar/packages/vue   # 或 .../react
 ```
 
 **Vue 3**
 
 ```vue
 <script setup>
-import { BotAvatar } from 'bot-avatar/vue'
-import mika from './mika.json' // maker.html 下载的头像包
+import { BotAvatar } from 'bot-avatar-vue'
+import mika from './mika.json' // playground 下载的头像包
 </script>
 
 <template>
@@ -61,12 +78,12 @@ import mika from './mika.json' // maker.html 下载的头像包
 </template>
 ```
 
-想全局用就 `app.use(BotAvatarPlugin)`（`import { BotAvatarPlugin } from 'bot-avatar/vue'`）。
+想全局用就 `app.use(BotAvatarPlugin)`（`import { BotAvatarPlugin } from 'bot-avatar-vue'`）。
 
 **React 18 / 19**
 
 ```jsx
-import { BotAvatar } from 'bot-avatar/react'
+import { BotAvatar } from 'bot-avatar-react'
 import mika from './mika.json'
 
 <BotAvatar pack={mika} track="page" style={{ width: 200 }} onLoad={onReady} />
@@ -93,7 +110,7 @@ import mika from './mika.json'
 - **SSR（Nuxt / Next.js）**可以直接用：服务端只输出一个空的 `<bot-avatar>` 标签，到浏览器里才开始画。React 版带了 `'use client'`。
 - 头像包里的图片是 data URL，一个三四百 KB。`import` 进来会打进 JS 包里；头像多的话放到 `public/` 用 URL 加载更好。
 - 自带 TypeScript 类型（`AvatarPack`、`BotAvatarElement` 等）。
-- 不用框架：`import 'bot-avatar'`（或 `<script src="src/bot-avatar.js">`），然后直接写 `<bot-avatar pack="...">`。在 Vue 模板里直接写原生标签的话，要在 `vite.config` 里加 `isCustomElement: (tag) => tag === 'bot-avatar'`；用上面的 `<BotAvatar>` 组件就不需要。
+- 不用框架：`import 'bot-avatar'`（或 `<script src="packages/core/src/bot-avatar.js">`），然后直接写 `<bot-avatar pack="...">`。在 Vue 模板里直接写原生标签的话，要在 `vite.config` 里加 `isCustomElement: (tag) => tag === 'bot-avatar'`；用上面的 `<BotAvatar>` 组件就不需要。
 
 ## 行为
 
@@ -181,17 +198,17 @@ BotAvatar.expressions.sleepy = { lid: 0.35, bend: 0, cut: 0 }  // 自定义表�
               eyes="assets/rin_front_eyes.png"
               fallback="assets/rin_front.png"></bot-avatar>
 </a>
-<script src="src/bot-avatar.js"></script>
+<script src="packages/core/src/bot-avatar.js"></script>
 ```
 
 - `back`、`hair`、`eyes` 都是可选的；只给 `src="assets/rin_front_head.png"`（后发 + 脸合在一张）也能用，只是没有后发视差
-- `pack="my-avatar.json"`：用 `maker.html` 做出来的头像包（rig + 各层都在里面），或者先 `BotAvatar.define(id, pack)` 再写 `rig="id"`；重新 define 同一个 id 会实时更新已经显示的头像
+- `pack="my-avatar.json"`：用 playground 做出来的头像包（rig + 各层都在里面），或者先 `BotAvatar.define(id, pack)` 再写 `rig="id"`；重新 define 同一个 id 会实时更新已经显示的头像
 - `track="hover"`（默认）只在最近的 `[data-bot-zone]` 祖先内跟随；`track="page"` 整页跟随
 - `pose="yaw pitch"` 固定视线方向（调试用；这时不自动眨眼）
 - `expression="happy"` 保持表情，`blink="off"` 关掉待机眨眼；`el.play('nod')` 播动作（见上面「表情和动作」）
-- 图片需同源或带 CORS；`file://` 下请用 data URL（见 `src/rin-front-texture.js`）
+- 图片需同源或带 CORS；`file://` 下请用 data URL（见 `packages/core/src/rin-front-texture.js`）
 
-## 调参（`src/bot-avatar.js` 顶部的 `rigs.rin`）
+## 调参（`packages/core/src/bot-avatar.js` 顶部的 `rigs.rin`）
 
 | 参数 | 作用 |
 | --- | --- |
@@ -216,12 +233,12 @@ BotAvatar.expressions.sleepy = { lid: 0.35, bend: 0, cut: 0 }  // 自定义表�
 
 1. 用 `tools/agy-prompts/1-front-view.md` 让 agy 的 `image-generator` 出几张正脸（参考图是原图垫绿底），挑一张。
 2. 用 `tools/agy-prompts/2-remove-bangs.md` 让它在那张图上**只去掉刘海**（必须和原图逐像素对齐）。
-3. `tools/prep_front_layers.py <正脸.jpg> <去刘海.jpg> <项目目录>` 拆层、抠绿、生成 `src/rin-front-texture.js`，并打印眼睛位置等参数（需要 Pillow、NumPy、SciPy）。
+3. `tools/prep_front_layers.py <正脸.jpg> <去刘海.jpg> <项目目录>` 拆层、抠绿、生成 `packages/core/src/rin-front-texture.js`，并打印眼睛位置等参数（需要 Pillow、NumPy、SciPy）。
 4. 换了图的话按打印出来的数值更新 `rigs.rin`。
 
 这次用到的两张生成图在 `assets/generated/`。
 
-`rigs['rin-side']` + `src/rin-texture.js` 是最早基于原 ¾ 侧脸图的版本，留作对比；它只能往一侧转，效果不如正脸版。
+`rigs['rin-side']` + `packages/core/src/rin-texture.js` 是最早基于原 ¾ 侧脸图的版本，留作对比；它只能往一侧转，效果不如正脸版。
 
 ## 检查工具（`tools/`）
 
@@ -229,8 +246,8 @@ BotAvatar.expressions.sleepy = { lid: 0.35, bend: 0, cut: 0 }  // 自定义表�
 
 - `poses.html?y=-18,0,18&p=-12,0,8&s=300`：一次摆出多个固定姿势（`y` 左右、`p` 上下、`s` 尺寸），还能用 URL 临时改参数（`lw` / `ll` / `blur` / `straight` / `nolocks` / `noshell` 等，见文件里的脚本）。截图：
   `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --use-angle=metal --allow-file-access-from-files --virtual-time-budget=3000 --window-size=2000,460 --screenshot=out.png "file://$PWD/tools/poses.html?y=-18,-14,0,14,18&p=0&s=300"`
-- `node tools/drive.mjs <输出目录> "file://$PWD/index.html"`：模拟鼠标在列表和大头像上移动，逐步截图，并打印页面报错。
-- `node tools/film.mjs <输出目录> "file://$PWD/index.html"`：快速从左甩到右的连拍，附带每帧的头部 / 龙须角度（看甩动和回弹）。
+- `node tools/drive.mjs <输出目录> "http://127.0.0.1:5173/#/"`：模拟鼠标在列表和大头像上移动，逐步截图，并打印页面报错。
+- `node tools/film.mjs <输出目录> "http://127.0.0.1:5173/#/"`：快速从左甩到右的连拍，附带每帧的头部 / 龙须角度（看甩动和回弹）。
 - `tools/streak_scan.py <截图...>`：找远离实体像素的淡色细线（龙须被挤扁时会出现）。噪声不小，只适合粗筛，确认还是要放大看图。
 - `tools/maker-test.html?f=正脸.png&a=去刘海.png&y=-18,0,18&p=-12,0,8&s=220`：用两张图跑一遍拆层，摆出姿势网格 + 各层贴图（加 `&debug=1` 还会显示中间的遮罩）。需要 http（图片要同源），例如在上一级目录 `python3 -m http.server`。
 - `node tools/maker-run.mjs "<maker-test.html 的 URL>" out.png [pack.json]`：无头跑上面这页，截图并打印识别结果和 rig。

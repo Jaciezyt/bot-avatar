@@ -2,7 +2,7 @@
 // React wrapper for <bot-avatar> (React 18 and 19).
 //
 //   import { BotAvatar } from 'bot-avatar-react'
-//   import mika from './mika.json'            // a pack made with maker.html
+//   import mika from './mika.json'            // a pack made in the playground
 //
 //   <BotAvatar pack={mika} track="page" style={{ width: 200 }} onLoad={...} />
 //   <BotAvatar pack="/avatars/mika.json" />   // or a URL (fetched, cached)

@@ -40,6 +40,10 @@ export interface SavedAvatar {
   pack: AvatarPack;
   /** The two source pictures, kept so the avatar can be rebuilt with other settings. */
   sources?: { front: Blob; nofront: Blob };
+  /** The rig as fitted by the maker (before slider tweaks), the slider values and a hand-picked skin color. */
+  base?: Record<string, unknown>;
+  tweaks?: Record<string, number>;
+  skin?: [number, number, number] | null;
 }
 
 export interface AvatarStoreApi {

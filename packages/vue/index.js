@@ -1,7 +1,7 @@
 // Vue 3 wrapper for <bot-avatar>.
 //
 //   import { BotAvatar } from 'bot-avatar-vue'
-//   import mika from './mika.json'            // a pack made with maker.html
+//   import mika from './mika.json'            // a pack made in the playground
 //
 //   <BotAvatar :pack="mika" track="page" style="width: 200px" @load="..." />
 //   <BotAvatar pack="/avatars/mika.json" />   // or a URL (fetched, cached)
@@ -22,7 +22,7 @@ const isPack = (p) => !!p && typeof p === 'object';
 export const BotAvatar = defineComponent({
   name: 'BotAvatar',
   props: {
-    /** An avatar pack object (from maker.html / avatar-maker.js) or the URL of its .json. */
+    /** An avatar pack object (from the playground maker / bot-avatar-maker) or the URL of its .json. */
     pack: { type: [Object, String], default: undefined },
     /** A rig registered with BotAvatar.define(), when not using `pack`. */
     rig: { type: String, default: undefined },

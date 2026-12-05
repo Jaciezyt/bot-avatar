@@ -1,4 +1,4 @@
-// Saved avatars, kept in this browser (IndexedDB). Shared by maker.html and index.html.
+// Saved avatars, kept in this browser (IndexedDB). Shared by the playground's demo page and maker.
 // record = { id, name, created, pack, sources?: { front: Blob, nofront: Blob } }
 // Over file:// some browsers give every page its own storage (or none) — serve the folder
 // over http (or GitHub Pages) to share avatars between the pages.

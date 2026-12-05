@@ -24,7 +24,7 @@
  *   <bot-avatar rig="rin" back="back.png" src="face.png" hair="front_hair.png" eyes="eyes.png">
  *   </bot-avatar>
  *
- *   Or with an avatar pack (one JSON file with rig + layers, made by maker.html /
+ *   Or with an avatar pack (one JSON file with rig + layers, made by the playground maker /
  *   avatar-maker.js from any character):
  *   <bot-avatar pack="my-avatar.json"></bot-avatar>          (fetched; needs http)
  *   BotAvatar.define('mine', pack); <bot-avatar rig="mine">   (already in memory)
