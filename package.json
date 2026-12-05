@@ -3,13 +3,10 @@
   "private": true,
   "type": "module",
   "description": "A flat character avatar that turns its head and eyes toward the cursor (2.5D, WebGL): web component, Vue / React wrappers, an avatar maker and a playground.",
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ],
   "scripts": {
-    "dev": "npm run dev -w playground",
-    "build": "npm run build -w playground",
-    "typecheck": "npm run typecheck -w playground"
-  }
+    "dev": "pnpm --filter playground dev",
+    "build": "pnpm --filter playground build",
+    "typecheck": "pnpm --filter playground typecheck"
+  },
+  "packageManager": "pnpm@11.8.0"
 }

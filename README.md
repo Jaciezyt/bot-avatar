@@ -2,7 +2,7 @@
 
 仿 3D 的 Bot 头像跟随鼠标效果（复刻自对话列表里 Grok / X Bot 头像的转头动画）。自带 Rin 的头像，也可以用**任何角色**做一个（见下面的「用自己的角色做一个」）。
 
-## 仓库结构（npm workspaces）
+## 仓库结构（pnpm workspace）
 
 | 目录 | 包名 | 内容 |
 | --- | --- | --- |
@@ -13,17 +13,17 @@
 | `apps/playground` | — | Vite + Vue 3 + TS：演示页 + 做头像的页面（取代原来的 `index.html` / `maker.html`） |
 
 ```sh
-npm install
-npm run dev        # 打开 playground（http://127.0.0.1:5173）
-npm run build      # 构建到 apps/playground/dist（静态站，hash 路由，可放在任意子路径）
-npm run typecheck
+pnpm install
+pnpm dev        # 打开 playground（http://127.0.0.1:5173）
+pnpm build      # 构建到 apps/playground/dist（静态站，hash 路由，可放在任意子路径）
+pnpm typecheck
 ```
 
-playground 用的是 ES module，需要通过 http 打开（`npm run dev` 或 `vite preview`），不能直接双击 `file://`。`tools/` 里的检查页仍是普通 script，可以直接用 `file://`。
+playground 用的是 ES module，需要通过 http 打开（`pnpm dev` 或 `vite preview`），不能直接双击 `file://`。`tools/` 里的检查页仍是普通 script，可以直接用 `file://`。
 
 ## 用自己的角色做一个（playground 的「做一个」页）
 
-1. 运行 `npm run dev`，打开「做一个」页，复制**提示词 ①**，和角色图片一起发给能画图 / 改图的 AI（推荐 Gemini）。它会画一张 Q 版正脸：纯色背景、平涂、没有描边，脸是和 Rin 一样的 bot 风格（眼睛是两个实心椭圆，颜色取角色的瞳色，没有眼白和高光；没有嘴和鼻子；腮红可有可无）。
+1. 运行 `pnpm dev`，打开「做一个」页，复制**提示词 ①**，和角色图片一起发给能画图 / 改图的 AI（推荐 Gemini）。它会画一张 Q 版正脸：纯色背景、平涂、没有描边，脸是和 Rin 一样的 bot 风格（眼睛是两个实心椭圆，颜色取角色的瞳色，没有眼白和高光；没有嘴和鼻子；腮红可有可无）。
 2. 在**同一个对话里**接着发**提示词 ②**：让它只去掉刘海，其它保持逐像素不变。
 3. 把两张图拖进页面（也可以点选或粘贴）。拆层、算头型大约 2–3 秒，全在浏览器里完成，图片不会上传。
 4. 用滑块微调：立体感、刘海层次、转头幅度、眼睛大小、眼睛亮度、眼睛移动、龙须粗细 / 长度 / 甩动。脸和头发分错了就在图①上点一下真正的肤色重新拆。
@@ -54,10 +54,10 @@ playground 用的是 ES module，需要通过 http 打开（`npm run dev` 或 `v
 
 ## 在 Vue / React 里用
 
-还没发到 npm，先从本地目录装（推到 GitHub 后也可以 `npm i github:<用户名>/bot-avatar`）：
+还没发布到 registry，先从本地目录装（推到 GitHub 后也可以 `pnpm add github:<用户名>/bot-avatar`）：
 
 ```sh
-npm i ~/Code/Jaciezyt/bot-avatar/packages/core ~/Code/Jaciezyt/bot-avatar/packages/vue   # 或 .../react
+pnpm add ~/Code/Jaciezyt/bot-avatar/packages/core ~/Code/Jaciezyt/bot-avatar/packages/vue   # 或 .../react
 ```
 
 **Vue 3**

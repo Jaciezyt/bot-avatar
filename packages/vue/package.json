@@ -17,7 +17,7 @@
     "index.d.ts"
   ],
   "dependencies": {
-    "bot-avatar": "*"
+    "bot-avatar": "workspace:*"
   },
   "peerDependencies": {
     "vue": ">=3.3"
