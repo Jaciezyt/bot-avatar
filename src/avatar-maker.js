@@ -796,9 +796,34 @@
       const ok = new Set(comps.filter((c) => c.area > n * 0.0012).map((c) => c.id));
       front = mapMask(n, (i) => ok.has(lb[i]));
     }
+    // the darkest hair tone, painted under the face in the back layer
+    let hairIdx = [];
+    for (let i = 0; i < n; i++) if (A.a[i] > 0.99 && tA[i] > 0.95 && !face[i] && !earMask[i]) hairIdx.push(i);
+    let dark;
+    const mainHair = hairIdx.length > 100 ? dominantColor(A, (i) => A.a[i] > 0.99 && tA[i] > 0.95 && !face[i] && !earMask[i]) : null;
+    if (mainHair) {
+      const ml = lab(...mainHair.color);
+      const own = hairIdx.filter((i) => dE(PA, i, ml) < 30); // that hair color and its shades
+      if (own.length > 100) hairIdx = own;
+    }
+    if (hairIdx.length > 100) {
+      const lum = (i) => 0.299 * A.r[i] + 0.587 * A.g[i] + 0.114 * A.b[i];
+      hairIdx.sort((p, q) => lum(p) - lum(q));
+      const sel = hairIdx.slice(0, Math.max(1, Math.floor(hairIdx.length * 0.15)));
+      dark = [0, 1, 2].map((c) => median(sel.map((i) => [A.r, A.g, A.b][c][i])));
+    } else dark = skin.map((c) => c * 0.35);
+    // The darkest tone is shadow hair behind the rest (the head behind a lock, under the
+    // jaw): it belongs to the back layer even where it lies next to a lock. Growing the hair
+    // layer into it would make it swing along with the lock, with a copy left behind.
+    const darkLab = lab(...dark);
+    // (Only when the shadow tone is clearly apart from the main hair color: in dark hair the
+    // two blur together and the rule would take half the hair out of the front layer.)
+    const mainLab = mainHair ? lab(...mainHair.color) : null;
+    const hasShadow = mainLab && Math.hypot(mainLab[0] - darkLab[0], mainLab[1] - darkLab[1], mainLab[2] - darkLab[2]) > 18;
+    const shadowHair = mapMask(n, (i) => hasShadow && F.a[i] > 0.5 && !front[i] && dE(PF, i, darkLab) < 14);
     // grow into the hair around it (identical in F and A, so invisible at rest)
     const reach = Math.round(30 * (w / 1024));
-    let grown = mapMask(n, (i) => F.a[i] > 0.3 && tF[i] > 0.02 && (eyeZone[i] ? hairLike[i] : nearHair[i]));
+    let grown = mapMask(n, (i) => F.a[i] > 0.3 && tF[i] > 0.02 && !shadowHair[i] && (eyeZone[i] ? hairLike[i] : nearHair[i]));
     {
       const near = dilate(front, w, h, reach);
       grown = mapMask(n, (i) => grown[i] && near[i]);
@@ -833,22 +858,6 @@
     if (frontPx < n * 0.005) notes.push('几乎没找到前发（刘海）：第二张图可能没把刘海去掉，转头时就没有刘海的层次感。');
 
     await step('拆出后发、脸和眼睛');
-    // the darkest hair tone, painted under the face in the back layer
-    let hairIdx = [];
-    for (let i = 0; i < n; i++) if (A.a[i] > 0.99 && tA[i] > 0.95 && !face[i] && !earMask[i]) hairIdx.push(i);
-    let dark;
-    const mainHair = hairIdx.length > 100 ? dominantColor(A, (i) => A.a[i] > 0.99 && tA[i] > 0.95 && !face[i] && !earMask[i]) : null;
-    if (mainHair) {
-      const ml = lab(...mainHair.color);
-      const own = hairIdx.filter((i) => dE(PA, i, ml) < 30); // that hair color and its shades
-      if (own.length > 100) hairIdx = own;
-    }
-    if (hairIdx.length > 100) {
-      const lum = (i) => 0.299 * A.r[i] + 0.587 * A.g[i] + 0.114 * A.b[i];
-      hairIdx.sort((p, q) => lum(p) - lum(q));
-      const sel = hairIdx.slice(0, Math.max(1, Math.floor(hairIdx.length * 0.15)));
-      dark = [0, 1, 2].map((c) => median(sel.map((i) => [A.r, A.g, A.b][c][i])));
-    } else dark = skin.map((c) => c * 0.35);
 
     // Outline decontamination: the last pixels before the background carry its tint; take
     // the color of the nearest solid pixel of the same material instead (flat-colored art).
@@ -1271,6 +1280,8 @@
       debug.tA = show(tA);
       debug.tF = show(tF);
       debug.front0 = show(front0);
+      debug.front = show(front);
+      debug.wA = show(wA);
       debug.grown = show(grown);
       debug.face = show(face);
       debug.ears = show(earMask);
