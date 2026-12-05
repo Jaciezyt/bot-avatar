@@ -18,7 +18,8 @@
  *     "mask" (Rin: an eye-coverage mask over src) or "sprite" (packs: the eyes alone as
  *     their own layer, already painted out of the face — rig.eyes.mode = 'sprite'; with
  *     rig.eyes.at = [left u, right u, v] the sprite is also resized by rig.eyes.scale;
- *     rig.eyes.light brightens (> 1) or darkens (< 1) the sprite's color).
+ *     rig.eyes.light brightens (> 1) or darkens (< 1) the sprite's color;
+ *     rig.eyes.tint = [r, g, b] (0-255) paints the (flat-colored) eyes in that color instead).
  *
  * Usage
  *   <bot-avatar rig="rin" back="back.png" src="face.png" hair="front_hair.png" eyes="eyes.png">
@@ -560,6 +561,7 @@
     uniform vec2 uEyeShift;    // UV offset of the eyes
     uniform vec4 uEyeAt;       // sprite: left eye u, right eye u, eye v, size (scaled about each)
     uniform float uEyeLight;   // sprite: brightness factor of the eye color
+    uniform vec4 uEyeTint;     // sprite: rgb = a color that replaces the eye color when w > 0.5
     uniform vec3 uIris;
     uniform vec3 uSkin;
     uniform float uCutoff;
@@ -575,10 +577,15 @@
     varying vec2 vUV;
     varying float vShade;
 
+    // A sprite eye's color (premultiplied): brightness-scaled, or replaced by the tint.
+    vec3 spriteRgb(vec4 e) {
+      return uEyeTint.w > 0.5 ? uEyeTint.rgb * e.a : min(e.rgb * uEyeLight, vec3(e.a));
+    }
+
     // The drawn eye at t (premultiplied); a negative bias keeps a squashed lookup sharp.
     vec4 eyeTex(vec2 t, float bias) {
       vec4 e = texture2D(uEyes, t, bias);
-      return uEyeMode > 1.5 ? vec4(min(e.rgb * uEyeLight, vec3(e.a)), e.a) : vec4(uIris, 1.0) * e.r;
+      return uEyeMode > 1.5 ? vec4(spriteRgb(e), e.a) : vec4(uIris, 1.0) * e.r;
     }
 
     // Signed distance to an arc (iq): p from the circle's center, y up, symmetric about +y;
@@ -638,7 +645,7 @@
           e = formedEye(o + (p - o) / uEyeAt.w) * c.a;
         } else {
           e = texture2D(uEyes, o + (p - o) / uEyeAt.w) * c.a;
-          e.rgb = min(e.rgb * uEyeLight, vec3(e.a));
+          e.rgb = spriteRgb(e);
         }
         c.rgb = e.rgb + c.rgb * (1.0 - e.a);
       } else if (uEyeMode > 0.5) {
@@ -722,6 +729,7 @@
         uEyeShift: U('uEyeShift'),
         uEyeAt: U('uEyeAt'),
         uEyeLight: U('uEyeLight'),
+        uEyeTint: U('uEyeTint'),
         uIris: U('uIris'),
         uSkin: U('uSkin'),
         uMove: U('uMove'),
@@ -934,12 +942,13 @@
       gl.uniform1f(loc.uForm, form ? 1 : 0);
       if (form) {
         const light = eyeMode === 2 ? rig.eyes.light || 1 : 1;
-        const col = eyeMode === 2 ? geo.color : rig.eyes.iris.map((c) => c / 255);
+        const tint = eyeMode === 2 && rig.eyes.tint ? rig.eyes.tint.map((c) => c / 255) : null;
+        const col = tint || (eyeMode === 2 ? geo.color : rig.eyes.iris.map((c) => c / 255));
         const size = eyeMode === 2 && rig.eyes.at ? rig.eyes.scale || 1 : 1;
         gl.uniform3f(loc.uFormK, Math.max(0, fx.lid), clamp(fx.bend, [0, 1.3]), clamp(fx.cut, [0, 1.2]));
         gl.uniform4fv(loc.uEyeL, geo.L);
         gl.uniform4fv(loc.uEyeR, geo.R);
-        gl.uniform3fv(loc.uEyeCol, col.map((c) => Math.min(1, c * light)));
+        gl.uniform3fv(loc.uEyeCol, col.map((c) => Math.min(1, c * (tint ? 1 : light))));
         gl.uniform1f(loc.uPx, (1 + 2 * rig.overflow) / w / size);
       }
       if (eyes) {
@@ -948,6 +957,8 @@
           const at = rig.eyes.at;
           gl.uniform4f(loc.uEyeAt, at?.[0] ?? 0.5, at?.[1] ?? 0.5, at?.[2] ?? 0.5, at ? rig.eyes.scale || 1 : 1);
           gl.uniform1f(loc.uEyeLight, rig.eyes.light || 1);
+          const t = rig.eyes.tint;
+          gl.uniform4f(loc.uEyeTint, (t?.[0] ?? 0) / 255, (t?.[1] ?? 0) / 255, (t?.[2] ?? 0) / 255, t ? 1 : 0);
         }
         if (eyeMode === 1) {
           gl.uniform3fv(loc.uIris, rig.eyes.iris.map((c) => c / 255));

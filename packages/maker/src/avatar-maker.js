@@ -1187,6 +1187,7 @@
         eyeMeta.color = rgb.map(Math.round);
         eyeMeta.L = Math.round(c[0]);
         eyeMeta.light = r3(light);
+        eyeMeta.solid = solid; // false: whites / highlights, so a single replacement color would flatten them
       }
       eyeRig = {
         mode: 'sprite', perDeg: xr / 29, x: [-xr, xr], y: [-0.72 * xr, 0.63 * xr],

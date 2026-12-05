@@ -20,6 +20,7 @@ interface Current {
   fileVer: number;
 }
 
+
 const actions: [AvatarAction, string][] = [['blink', '眨眼'], ['nod', '点头'], ['shake', '摇头'], ['happy', '开心'], ['angry', '生气']];
 const layerNames: Record<string, string> = { back: '后发', face: '脸', hair: '前发', eyes: '眼睛' };
 
@@ -56,6 +57,8 @@ onBeforeUnmount(() => removeEventListener('paste', onPaste));
 // ---------- building ----------
 const current = shallowRef<Current | null>(null);
 const tweaks = reactive<Tweaks>({});
+/** Eye color picked by hand (null = the character's own pupil color, as detected). */
+const eyeTint = ref<RGB | null>(null);
 const name = ref('');
 const status = ref('');
 const statusError = ref(false);
@@ -67,8 +70,9 @@ let again = false;
 
 const setStatus = (msg: string, err = false) => ((status.value = msg), (statusError.value = err));
 
-function adopt(c: Current, t: Tweaks) {
+function adopt(c: Current, t: Tweaks, tint: RGB | null = null) {
   current.value = c;
+  eyeTint.value = tint ?? (c.base.eyes?.tint as RGB | undefined) ?? null;
   for (const k of Object.keys(tweaks)) delete tweaks[k];
   Object.assign(tweaks, t);
 }
@@ -98,6 +102,7 @@ async function build() {
         fileVer: ver,
       },
       keep ? { ...tweaks } : defaultTweaks(pack.rig),
+      keep ? eyeTint.value : null,
     );
     isSaved.value = false;
     setStatus(`完成（${((performance.now() - t0) / 1000).toFixed(1)} 秒）`);
@@ -112,11 +117,34 @@ async function build() {
 }
 
 // ---------- step 3: tweaks (live) ----------
-const visibleTweaks = computed(() => (current.value ? TWEAKS.filter((t) => !t.needs || t.needs(current.value!.base)) : []));
+// The eye color picker needs eyes that are one solid color (detected as meta.eyes.color).
+const canTint = computed(() => !!current.value && current.value.base.eyes?.mode === 'sprite' && !!current.value.pack.meta?.eyes && (current.value.pack.meta.eyes as { solid?: boolean }).solid !== false);
+const detectedEye = computed<RGB | null>(() => (current.value?.pack.meta?.eyes as { color?: RGB } | undefined)?.color ?? null);
+const eyeShown = computed<RGB>(() => {
+  if (eyeTint.value) return eyeTint.value;
+  const c = detectedEye.value ?? [0, 0, 0];
+  const l = (current.value?.base.eyes?.light as number | undefined) ?? 1; // the maker may have darkened it
+  return c.map((v) => Math.min(255, Math.round(v * l))) as RGB;
+});
+const toHex = (c: RGB) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+function setEyeColor(e: Event) {
+  const h = (e.target as HTMLInputElement).value;
+  eyeTint.value = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB;
+}
+// With a hand-picked color the brightness slider has nothing left to do.
+const visibleTweaks = computed(() =>
+  current.value ? TWEAKS.filter((t) => (!t.needs || t.needs(current.value!.base)) && !(t.key === 'eyeLight' && eyeTint.value)) : [],
+);
 /** What the preview shows: the built pack with the slider values applied to its rig. */
 const draft = computed<AvatarPack | null>(() => {
   const c = current.value;
-  return c ? { ...c.pack, rig: applyTweaks(c.base, tweaks) } : null;
+  if (!c) return null;
+  const rig = applyTweaks(c.base, tweaks);
+  if (rig.eyes) {
+    if (canTint.value && eyeTint.value) rig.eyes.tint = eyeTint.value;
+    else delete rig.eyes.tint;
+  }
+  return { ...c.pack, rig };
 });
 const layers = computed(() => Object.entries(layerNames).filter(([k]) => draft.value?.layers[k as 'face']).map(([k, label]) => ({ label, src: draft.value!.layers[k as 'face']! })));
 
@@ -170,6 +198,7 @@ async function save() {
       pack: exportPack(),
       base: c.base,
       tweaks: { ...tweaks },
+      eyeTint: eyeTint.value,
       skin: c.skin,
       sources: { front: files.front, nofront: files.nofront },
     } as SavedAvatar);
@@ -183,12 +212,12 @@ async function save() {
 }
 
 // ---------- saved avatars ----------
-function openRecord(rec: SavedAvatar & { base?: Rig; tweaks?: Tweaks; skin?: RGB | null }) {
+function openRecord(rec: SavedAvatar) {
   files.front = rec.sources?.front ?? null;
   files.nofront = rec.sources?.nofront ?? null;
   fileVer++;
   const base = rec.base || structuredClone(rec.pack.rig);
-  adopt({ id: rec.id, name: rec.name, base, pack: rec.pack, skin: rec.skin || null, fileVer }, { ...defaultTweaks(base), ...rec.tweaks });
+  adopt({ id: rec.id, name: rec.name, base, pack: rec.pack, skin: rec.skin || null, fileVer }, { ...defaultTweaks(base), ...rec.tweaks }, rec.eyeTint ?? null);
   name.value = rec.name;
   notes.value = [];
   isSaved.value = true;
@@ -266,6 +295,12 @@ const big = ref<InstanceType<typeof BotAvatar> | null>(null);
             <input :id="'tw-' + t.key" v-model.number="tweaks[t.key]" type="range" :min="t.min" :max="t.max" :step="t.step" />
             <output>{{ t.fmt(tweaks[t.key]) }}</output>
           </template>
+        </div>
+        <div v-if="canTint" class="skinrow eyerow">
+          <label for="eyeColor">眼睛颜色</label>
+          <input id="eyeColor" type="color" :value="toHex(eyeShown)" @input="setEyeColor" />
+          <span class="grow">{{ eyeTint ? '手动选的颜色' : '跟随角色的瞳色（自动识别）' }}</span>
+          <button v-if="eyeTint" type="button" class="link" id="autoEye" @click="eyeTint = null">改回自动</button>
         </div>
         <div class="skinrow">
           <span class="swatch" id="skinSwatch" title="识别到的肤色" :style="{ background: skinCss }"></span>
@@ -374,6 +409,9 @@ const big = ref<InstanceType<typeof BotAvatar> | null>(null);
 .tweaks output { color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
 .skinrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); flex: none; }
+.eyerow { margin-top: 14px; }
+.eyerow label { color: #cfcfcf; font-size: 14px; }
+.eyerow input[type="color"] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--line-strong); border-radius: 8px; background: none; cursor: pointer; }
 .skinrow .grow { flex: 1; color: var(--muted); font-size: 13px; min-width: 160px; }
 .embed summary { color: var(--muted); font-size: 13px; cursor: pointer; margin-top: 12px; width: max-content; }
 
