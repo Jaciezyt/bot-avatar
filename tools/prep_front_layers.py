@@ -112,6 +112,19 @@ for i, (ys_, xs_) in enumerate(comp):
         cut[rows, : int(cx_)] = 1
     else:
         cut[rows, int(cx_) :] = 1
+    # Above the ear the cut tapers away diagonally instead of ending in a flat edge, so the
+    # dark lock strip beside the temple fades into the head silhouette (back layer) rather
+    # than stopping with a visible horizontal step.
+    TAPER, SLOPE = 110, 0.7
+    for k in range(1, TAPER + 1):
+        y = rows.start - k
+        if y < 0:
+            break
+        dx = int(k * SLOPE)
+        if cx_ < (fx0 + fx1) / 2:
+            cut[y, : max(0, int(cx_) - dx)] = 1
+        else:
+            cut[y, int(cx_) + dx :] = 1
 front_alpha *= 1 - ndimage.gaussian_filter(cut, 2.0)
 # drop the near-invisible film (JPEG noise reading as a trace of hair): it never shows at
 # rest, but once the locks are reshaped/slid it can trail behind as a faint line
