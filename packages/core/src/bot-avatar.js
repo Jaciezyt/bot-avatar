@@ -132,8 +132,10 @@
       gazeYaw: [-40, 40],
       gazePitch: [-28, 28],
       eyes: {
-        iris: [134, 80, 112],
-        skin: [252, 242, 230],
+        // Their own layer (painted out of the face), like the maker's packs: moved, resized,
+        // reshaped and recolored in the shader. `at`: left eye u, right eye u, eye v.
+        mode: 'sprite',
+        at: [0.3702, 0.6336, 0.6521],
         perDeg: 0.0012, // eye shift (UV) per degree the head didn't turn
         x: [-0.035, 0.035], // shift limits (UV)
         y: [-0.025, 0.022],

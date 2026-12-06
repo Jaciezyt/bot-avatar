@@ -5,10 +5,10 @@ Inputs : F = front view (with bangs), A = same image with front hair removed (ag
 Outputs (into <project>/assets and <project>/src):
   rin_front_back.png   back layer: whole head silhouette (hair, bun); the face area is
                        painted with the dark hair tone, only its rim shows when layers slide
-  rin_front_face.png   face layer: skin, ears, eyes, blush (no hair)
+  rin_front_face.png   face layer: skin, ears, blush (no hair); the eyes painted out with skin
   rin_front_hair.png   front hair layer: bangs + locks in front of the face
   rin_front_head.png   back + face merged (single-layer variant, kept for comparison)
-  rin_front_eyes.png   R = eye coverage, G = where eyes may show (face skin), B = erase area
+  rin_front_eyes.png   the eyes alone (sprite: their color, alpha = coverage)
   rin_front.png        flat composite (no-WebGL fallback / reference)
   src/rin-front-texture.js  data URLs of the above (file:// friendly)
 Prints the measured geometry used by the rig.
@@ -144,6 +144,11 @@ IRIS = np.median(Ac[eyes2], axis=0)
 d = IRIS - SKIN
 cov = np.clip(((Ac - SKIN) @ d) / (d @ d), 0, 1) * ndimage.binary_dilation(eyes2, iterations=6)
 face = np.clip((Ac[..., 0] - Ac[..., 2] + 45) / 55, 0, 1) * Aa
+# The eyes are their own layer (sprite: moved, resized and reshaped by the renderer), so the
+# face layer gets them painted out with skin — grown by a few px, so their faint antialiased
+# rim doesn't stay behind as a ghost outline when they move (they sit on plain skin).
+erase = ndimage.gaussian_filter(ndimage.binary_dilation(cov > 0.02, iterations=3).astype(np.float32), 1.0)
+erase = np.maximum(np.clip(cov * 3, 0, 1), np.clip(erase * 1.5, 0, 1))
 
 # --- split A into back hair (+ bun) and the face (skin, ears, eyes, blush)
 tA = hairness(Ac)
@@ -173,6 +178,7 @@ face_alpha[face_alpha < 0.04] = 0
 face_alpha[~ndimage.binary_dilation(face_alpha >= 0.5, iterations=4)] = 0
 tf = np.minimum(tA, 0.95)[..., None]
 face_col = np.clip((Ac - tf * DARK) / (1 - tf), 0, 255)
+face_col = face_col * (1 - erase[..., None]) + SKIN * erase[..., None]
 
 # --- place content into a POT square with margin
 ys, xs = np.where(np.maximum(Fa, Aa) > 0.5)
@@ -222,15 +228,8 @@ outside = np.max([np.array(l)[..., 3] for l in (backl, facel, hair)], axis=0) < 
 rim = ndimage.binary_dilation(outside, iterations=3)
 backl, facel, hair = (bleed(l, rim, 250) for l in (backl, facel, hair))
 hair = bleed(hair, ~rim, 128)
-emask = np.zeros((H, W, 4), np.float32)
-emask[..., 0] = cov * 255
-emask[..., 1] = face * 255
-# B = where to paint the drawn eyes out: the eyes grown by a few px, so their faint
-# anti-aliased rim doesn't stay behind as a ghost outline when they move (they sit on skin).
-erase = ndimage.gaussian_filter(ndimage.binary_dilation(cov > 0.02, iterations=3).astype(np.float32), 1.0)
-emask[..., 2] = np.clip(erase * 1.5, 0, 1) * 255
-emask[..., 3] = 255
-eyes = place(emask, "RGBA")
+# the eyes: their flat color over their coverage (a drawn pixel is cov·IRIS + (1 − cov)·SKIN)
+eyes = rgba(np.broadcast_to(IRIS, Ac.shape).copy(), cov)
 
 assets = out_dir / "assets"
 assets.mkdir(parents=True, exist_ok=True)
