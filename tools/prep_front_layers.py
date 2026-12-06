@@ -166,6 +166,11 @@ print("back sliver px", int(_fill.sum()))
 # face: everything that isn't hair; unmix the hair/skin edge against the dark hair tone
 face_alpha = (1 - tA) * Aa
 face_alpha[face_alpha < 0.04] = 0
+# Some keyed pixels on the hair's outer outline come out skin-ish (unmixing noise at tiny alpha)
+# and would land in the face layer as faint specks there. At rest they sit on the hair's own
+# antialiased edge, but the face doesn't move with the back hair: on turning they show as a
+# light dotted line along the seam with the back-of-skull shell. Keep only the face's own.
+face_alpha[~ndimage.binary_dilation(face_alpha >= 0.5, iterations=4)] = 0
 tf = np.minimum(tA, 0.95)[..., None]
 face_col = np.clip((Ac - tf * DARK) / (1 - tf), 0, 255)
 
@@ -192,6 +197,31 @@ backl = rgba(back_col, back_alpha)
 facel = rgba(face_col, face_alpha)
 hair = rgba(front_col, front_alpha)
 flat = rgba(Fc, Fa)
+
+# The last pixels before the background have so little alpha that their color is noise from
+# the premultiplied bicubic resampling (mostly black), and the antialiased ones a little
+# further in are a shade darker than the hair inside. On a dark page that's invisible, but
+# the back-of-skull shell is drawn behind the outline when the head turns, and there they
+# show as a dark line along the seam. On the outer outline, every pixel that isn't fully
+# opaque takes the color of the nearest one that is (same layer); the face's inner edges
+# stay (they're unmixed against the dark hair behind them on purpose).
+# The front hair also gets it on all its other edges, for its weak pixels: where it lies over
+# skin they were unmixed (P − (1−t)·skin) / t with a small t, and wherever the drawn edge
+# isn't exactly hair + SKIN0 (the ear's light rim) that shoots off to white or near black.
+# Over the skin at rest they look right; once the hair slides (past the ear, onto back hair)
+# they're a bright line.
+def bleed(img, region, solid_from):
+    p = np.array(img).astype(np.float32)
+    solid = p[..., 3] >= solid_from
+    band = (p[..., 3] > 0) & ~solid & region
+    _, (iy, ix) = ndimage.distance_transform_edt(~solid, return_indices=True)
+    p[band, :3] = p[iy[band], ix[band], :3]
+    return Image.fromarray(p.astype(np.uint8), "RGBA")
+
+outside = np.max([np.array(l)[..., 3] for l in (backl, facel, hair)], axis=0) < 2
+rim = ndimage.binary_dilation(outside, iterations=3)
+backl, facel, hair = (bleed(l, rim, 250) for l in (backl, facel, hair))
+hair = bleed(hair, ~rim, 128)
 emask = np.zeros((H, W, 4), np.float32)
 emask[..., 0] = cov * 255
 emask[..., 1] = face * 255
