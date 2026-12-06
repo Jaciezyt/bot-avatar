@@ -101,8 +101,9 @@
       // half of the skull (an ellipsoid shell this deep), so the far side stays round.
       // It fades out toward the chin (taper, UV y range) — looking up must not show hair
       // under the chin.
-      // uv < 1 samples it slightly inward: the rim of the drawing is anti-aliased, and the
-      // fold would put that soft edge right next to the front's soft edge (a visible seam).
+      // In each direction the shell repeats the color right at the drawing's outline (measured
+      // from the back layer), so it continues the hair it folds out of. `uv` is the fallback
+      // when the layer can't be read back: a copy scaled this much toward the head's center.
       backShell: { depth: 0.34, taper: [0.62, 0.88], uv: 0.92 },
       // Side locks (front-hair layer, outside `x`): below `root` (UV y) they hang straight
       // down from the temple instead of following the cheek, fully from `full` on; they
@@ -404,6 +405,79 @@
     ];
   }
 
+  // The back shell's colors come from the drawing's outline. The shell folds out of it, so
+  // what shows on it should continue the hair right at the outline next to it on screen —
+  // sampling the drawing further inward the further back it goes (a scaled-down copy) shows
+  // the hair near the rim mirrored, and its strands never meet the front's at the seam.
+  // For each direction around the head (SHELL_MAP texels, angle as in buildBackMesh) this
+  // measures from the back layer: RGB = the color right at the outline (solid pixels in a thin
+  // band just inside it; the antialiased edge itself can be off-color, and further in, a
+  // narrow lock along the outline is missed), A = how deep the outline lies there (the head's
+  // relief plus the back layer's offset, which hasn't faded out yet where the outline lies
+  // inside the head ellipse; SHELL_Z0..SHELL_Z1 → 0..1). The fragment shader follows each
+  // shell pixel's line of sight to that depth and takes the color of the outline in the
+  // direction it gets there — under pitch the shell is shifted vertically against the front,
+  // so the direction the shell vertex itself lies in is not the one.
+  const SHELL_MAP = 1024;
+  const SHELL_Z0 = -0.25;
+  const SHELL_Z1 = 0.5;
+  // Defaults for rig.backShell.fade / flow (see shellColor): the outline's details blend into the
+  // hair color around them over `fade` (how far past the head ellipse on screen, in its radii),
+  // and slope down by `flow` (radii up per radius back).
+  const SHELL_FADE = 0.2;
+  const SHELL_FLOW = 1.5;
+  function measureShellMap(img, rig) {
+    const N = 1024;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = N;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(img, 0, 0, N, N);
+    const d = cx.getImageData(0, 0, N, N).data;
+    const at = (u, v) => {
+      const x = Math.floor(u * N);
+      const y = Math.floor(v * N);
+      return x >= 0 && y >= 0 && x < N && y < N ? (y * N + x) * 4 : -1;
+    };
+    const h = rig.head;
+    const W = SHELL_MAP;
+    const col = new Float32Array(W * 3);
+    const map = new Uint8Array(W * 4);
+    for (let j = 0; j < W; j++) {
+      const a = ((j + 0.5) / W) * 2 * Math.PI; // texel centers
+      const dx = Math.cos(a) * h.rx;
+      const dy = Math.sin(a) * h.ry;
+      const len = Math.hypot(dx, dy);
+      const px = 1 / N / len; // one pixel along this direction, in head-ellipse radii
+      // first way out from the middle of the head (the back layer is solid under the face);
+      // past the ellipse (a bun, big hair) the shell meets the head at its rim
+      let t = 0.3;
+      for (let i; t < 1 && (i = at(h.x + t * dx, h.y + t * dy)) >= 0 && d[i + 3] >= 128; ) t += 0.5 * px;
+      t = Math.min(t, 1);
+      // average the solid pixels 1.5–6 px inside (further in if there are none)
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let k = 1.5; k <= 24 && (n === 0 || k <= 6); k += 0.5) {
+        const i = at(h.x + (t - k * px) * dx, h.y + (t - k * px) * dy);
+        if (i < 0 || d[i + 3] < 250) continue;
+        r += d[i];
+        g += d[i + 1];
+        b += d[i + 2];
+        n++;
+      }
+      if (n) col.set([r / n, g / n, b / n], j * 3);
+      const u = h.x + t * dx;
+      const v = h.y + t * dy;
+      const z = reliefAt(rig, u, v) + (rig.backDepth ?? -0.08) * insideAt(rig, u, v);
+      map[j * 4 + 3] = Math.round(Math.min(1, Math.max(0, (z - SHELL_Z0) / (SHELL_Z1 - SHELL_Z0))) * 255);
+    }
+    for (let j = 0; j < W; j++)
+      for (let c = 0; c < 3; c++) {
+        // soften single-texel steps (1024 texels ≈ 2 px of the drawing each)
+        const s = col[((j + W - 1) % W) * 3 + c] + 2 * col[j * 3 + c] + col[((j + 1) % W) * 3 + c];
+        map[j * 4 + c] = Math.round(s / 4);
+      }
+    return map;
+  }
+
   // ---------------------------------------------------------------------------
   // Eye layer measurements (for the expressions)
   // ---------------------------------------------------------------------------
@@ -493,6 +567,8 @@
     uniform vec2 uAnchor;   // bottom of the head: squashing keeps it in place
     varying vec2 vUV;
     varying float vShade;
+    varying float vShadeIn; // back shell seen from the inside (see the end of main)
+    varying vec3 vView;     // back shell: the point turned with the head (before stretch / actions)
 
     // Smoothly push the short side(s) of [s.x, s.y] out by s.z / s.w; linear past the ends.
     float stretch(float x, vec4 s) {
@@ -533,6 +609,7 @@
       a.xy *= 1.0 - a.z / uCam;
       r.xy *= 1.0 - r.z / uCam;
       vec3 p = uRot * (a - uPivot);
+      vView = p + uPivot;
       if (wh > 0.0) {
         // The root turns with the head; below it the lock keeps hanging straight down
         // (gravity doesn't turn with the head), swung about the root by uSwing. The tilt
@@ -563,6 +640,12 @@
       vec3 n0 = uBackPass > 0.5 ? normalize(vec3(aNrm.xy, 0.001)) : aNrm;
       float d = max(dot(n2, uLight), 0.0) - max(dot(n0, uLight), 0.0);
       vShade = 1.0 + uShade * (d < 0.0 ? d : 0.3 * d);
+      // Where the drawing's outline lies inside the head ellipse, turning shows the back shell
+      // from the inside through the gap; it stands in for the front of the head there, so
+      // it's shaded with the front's normal (else it's darker than the outline next to it).
+      vec3 nf = vec3(aNrm.xy, -aNrm.z);
+      float df = max(dot(uRot * nf, uLight), 0.0) - max(dot(nf, uLight), 0.0);
+      vShadeIn = 1.0 + uShade * (df < 0.0 ? df : 0.3 * df);
     }`;
   const FS = `
     precision mediump float;
@@ -588,6 +671,56 @@
     uniform float uPx;         // eye-texture uv per screen pixel (antialiasing)
     varying vec2 vUV;
     varying float vShade;
+    varying float vShadeIn;
+    varying vec3 vView;
+    // Back shell colors from the outline (see measureShellMap); uShellOn 0 = use vUV instead.
+    uniform float uShellOn;
+    uniform sampler2D uShellMap;
+    uniform mat3 uShellR;    // the head rotation (uRot, at this shader's precision)
+    uniform vec4 uShellHead; // head ellipse in model space: center x, y, rx, ry
+    uniform float uShellCam; // camera distance
+    uniform vec2 uShellFx;   // how deep back the outline's details fade out, how much they droop
+
+    // The color of the outline that the back shell pixel at vView continues: follow the line
+    // of sight from the camera to the depth the outline lies at (it differs per direction, so
+    // twice), un-apply the rest-pose perspective pre-shrink, and take the direction from the
+    // head's center.
+    vec3 shellColor() {
+      vec3 piv = vec3(uShellHead.xy, 0.0);
+      vec3 cam = vec3(0.0, 0.0, uShellCam);
+      vec3 c0 = (cam - piv) * uShellR; // in the head's own frame (v * M = transpose(M) * v)
+      vec3 dv = (vView - cam) * uShellR;
+      vec3 a0 = (vView - piv) * uShellR + piv;
+      vec2 q = (a0.xy / (1.0 - a0.z / uShellCam) - uShellHead.xy) / uShellHead.zw;
+      for (int i = 0; i < 2; i++) {
+        // (bias: full detail; at the angle's wrap the lookup would otherwise pick the 1×1 mip)
+        float z = texture2D(uShellMap, vec2(atan(-q.y, q.x) / 6.2831853, 0.5), -16.0).a;
+        z = ${SHELL_Z0.toFixed(3)} + z * ${(SHELL_Z1 - SHELL_Z0).toFixed(3)};
+        vec2 xy = c0.xy + dv.xy * ((z - c0.z) / dv.z) + piv.xy;
+        q = (xy / (1.0 - z / uShellCam) - uShellHead.xy) / uShellHead.zw;
+      }
+      // Repeated unchanged all the way back, a lock at the outline turns into a hard-edged band
+      // straight across the back of the head. Hair falls: going back, take the outline a little
+      // higher up (on the sides; nothing changes on top), so its details slope down…
+      // "Back" = how far past the head's ellipse this pixel is on screen (in ellipse radii, on
+      // the outline's plane). Not the shell's own depth: through the gap where the drawing's
+      // outline lies inside the ellipse, the shell is seen from the inside, much deeper back.
+      float back = max(length(q) - 1.0, 0.0);
+      q.y += uShellFx.y * back;
+      // Mipmapped (small sizes), so look up with two parametrizations of the angle and use the
+      // one that doesn't wrap around near this pixel (the wrap would pick the 1×1 mip).
+      float u = atan(-q.y, q.x) / 6.2831853; // y down, like uv; −0.5 … 0.5
+      vec3 c1 = texture2D(uShellMap, vec2(u, 0.5)).rgb;
+      vec3 c2 = texture2D(uShellMap, vec2(fract(u), 0.5)).rgb;
+      vec3 c = abs(u) < 0.25 ? c1 : c2;
+      // …and fade into the hair color around them (±20°).
+      vec3 m = vec3(0.0);
+      for (int i = -2; i <= 2; i++) {
+        float w = 3.0 - abs(float(i));
+        m += w * texture2D(uShellMap, vec2(u + float(i) / 36.0, 0.5), -16.0).rgb;
+      }
+      return mix(c, m / 9.0, smoothstep(0.0, uShellFx.x, back));
+    }
 
     // A sprite eye's color (premultiplied): brightness-scaled, or replaced by the tint.
     vec3 spriteRgb(vec4 e) {
@@ -647,7 +780,9 @@
     }
 
     void main() {
-      vec4 c = texture2D(uTex, vUV);
+      // The back shell continues the outline next to it (see shellColor); solid — its edge is
+      // the mesh's. Without the map (layer pixels unreadable) it shows a scaled-down drawing.
+      vec4 c = uBackPass > 0.5 && uShellOn > 0.5 ? vec4(shellColor(), 1.0) : texture2D(uTex, vUV);
       if (uEyeMode > 1.5) {
         // Shifted (and resized) eyes over the face, only where there is face (premultiplied "over").
         vec2 p = vUV - uEyeShift;
@@ -674,7 +809,7 @@
       }
       if (uBackPass > 0.5) c *= uBackFade;
       if (c.a < uCutoff) discard;
-      c.rgb *= vShade;
+      c.rgb *= uBackPass > 0.5 && !gl_FrontFacing ? vShadeIn : vShade;
       gl_FragColor = c;
     }`;
 
@@ -693,6 +828,7 @@
       this.textures = new Map();
       this.eyeGeos = new Map();
       this.floatMaps = new Map();
+      this.shellMaps = new Map();
       this.active = new Set();
       this.frame = 0;
       this.last = 0;
@@ -757,6 +893,11 @@
         uEyeR: U('uEyeR'),
         uEyeCol: U('uEyeCol'),
         uPx: U('uPx'),
+        uShellOn: U('uShellOn'),
+        uShellR: U('uShellR'),
+        uShellHead: U('uShellHead'),
+        uShellCam: U('uShellCam'),
+        uShellFx: U('uShellFx'),
       };
       gl.enableVertexAttribArray(this.loc.aPos);
       gl.enableVertexAttribArray(this.loc.aUV);
@@ -767,6 +908,8 @@
       gl.uniform1i(U('uEyes'), 1);
       gl.uniform1i(U('uFloat'), 2);
       gl.uniform3f(U('uFloatK'), 0, 0, 1);
+      gl.uniform1i(U('uShellMap'), 3);
+      gl.uniform1f(U('uShellOn'), 0);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.enable(gl.SCISSOR_TEST);
@@ -848,6 +991,48 @@
       this.eyeGeos.delete(`1|${src}`);
       this.eyeGeos.delete(`2|${src}`);
       t.then((tex) => this.gl.deleteTexture(tex)).catch(() => {});
+      for (const [key, t2] of this.shellMaps)
+        if (key.endsWith(`|${src}`)) {
+          this.shellMaps.delete(key);
+          t2.then((tex) => tex && this.gl.deleteTexture(tex));
+        }
+    }
+
+    // The back shell's outline map for this back layer and head (see measureShellMap), as a
+    // mipmapped SHELL_MAP × 1 texture; null if the image can't be read back (then the shell
+    // falls back to a scaled-down lookup, rig.backShell.uv).
+    shellMap(src, rig) {
+      const key = `${JSON.stringify([rig.head, rig.bumps ?? null, rig.backDepth ?? null])}|${src}`;
+      let t = this.shellMaps.get(key);
+      if (t) return t;
+      t = new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const map = measureShellMap(img, rig);
+            const gl = this.gl;
+            const tex = gl.createTexture();
+            gl.activeTexture(gl.TEXTURE3);
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHELL_MAP, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, map);
+            gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); // angle wraps around
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.activeTexture(gl.TEXTURE0);
+            resolve(tex);
+          } catch {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+      this.shellMaps.set(key, t);
+      return t;
     }
 
     // Where the eyes are in an eye layer, for the expressions: per eye the center and half
@@ -1062,6 +1247,17 @@
           // tested against itself (the part folding toward the viewer wins), then cleared.
           const bm = this.mesh(av.rigName, true);
           bind(bm);
+          // measured for this head; a redefined rig falls back until its own map is in
+          const map = av.shellMap && av.shellMapFor === rig.head ? av.shellMap : null;
+          if (map) {
+            gl.activeTexture(gl.TEXTURE3);
+            gl.bindTexture(gl.TEXTURE_2D, map);
+            gl.uniformMatrix3fv(loc.uShellR, false, toColumnMajor(rot));
+            gl.uniform4f(loc.uShellHead, rig.head.x - 0.5, 0.5 - rig.head.y, rig.head.rx, rig.head.ry);
+            gl.uniform1f(loc.uShellCam, rig.camera ?? 4);
+            gl.uniform2f(loc.uShellFx, rig.backShell.fade ?? SHELL_FADE, rig.backShell.flow ?? SHELL_FLOW);
+          }
+          gl.uniform1f(loc.uShellOn, map ? 1 : 0);
           layer(av.backTex, 0, false);
           gl.uniform1f(loc.uBackPass, 1);
           gl.uniform3f(loc.uBackUV, rig.head.x, rig.head.y, rig.backShell.uv ?? 1);
@@ -1083,6 +1279,7 @@
           gl.depthMask(true);
           gl.clear(gl.DEPTH_BUFFER_BIT);
           gl.uniform1f(loc.uBackPass, 0);
+          gl.uniform1f(loc.uShellOn, 0);
           bind(m);
         }
         gl.disable(gl.DEPTH_TEST);
@@ -1391,6 +1588,8 @@
       this.eyeGeo = null;
       this.hairTex = null;
       this.floatTex = null;
+      this.shellMap = null;
+      this.shellMapFor = null;
       this.backTex = null;
       this.onEnter = (e) => this.lookAt(e.clientX, e.clientY);
       this.onMove = (e) => this.lookAt(e.clientX, e.clientY);
@@ -1524,11 +1723,15 @@
         ]);
         // where the eyes are, for the expressions (nothing to wait for the second time)
         const floatTex = this.config.hairFloat && tex[2] ? await r.floatMap(src, this.config.hairFloat[0]) : null;
+        const rig = this.config;
+        const shellMap = rig.backShell && tex[3] ? await r.shellMap(back, rig) : null;
         const eyeGeo = tex[1] && this.config.eyes ? await r.eyeGeometry(eyes, this.config.eyes.mode === 'sprite' ? 2 : 1) : null;
         if (token !== this.loading) return; // superseded by a newer load
         [this.tex, this.eyesTex, this.hairTex, this.backTex] = tex;
         this.eyeGeo = eyeGeo;
         this.floatTex = floatTex;
+        this.shellMap = shellMap;
+        this.shellMapFor = rig.head; // measured for this head; a redefined rig waits for its own
         [this.ex, this.ey] = this.eyeTarget();
         r.draw(this);
         if (this.busy()) r.wake(this); // actions asked for before the layers were there
