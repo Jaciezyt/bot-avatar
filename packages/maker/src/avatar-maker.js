@@ -639,20 +639,29 @@
     // shadow next to peach skin) needs a tight tolerance, a contrasty one can be loose.
     let tol = opts.skinTolerance;
     if (!tol) {
-      const groups = new Map();
-      let total = 0;
-      for (let i = 0; i < n; i++) {
-        if (A.a[i] < 0.99) continue;
-        const k = ((A.r[i] >> 4) << 8) | ((A.g[i] >> 4) << 4) | (A.b[i] >> 4);
-        const g = groups.get(k) || [0, 0, 0, 0];
-        g[0]++, (g[1] += A.r[i]), (g[2] += A.g[i]), (g[3] += A.b[i]);
-        groups.set(k, g);
-        total++;
-      }
+      const palette = (X, minShare = 0.01) => {
+        const groups = new Map();
+        let total = 0;
+        for (let i = 0; i < n; i++) {
+          if (X.a[i] < 0.99) continue;
+          const k = ((X.r[i] >> 4) << 8) | ((X.g[i] >> 4) << 4) | (X.b[i] >> 4);
+          const g = groups.get(k) || [0, 0, 0, 0];
+          g[0]++, (g[1] += X.r[i]), (g[2] += X.g[i]), (g[3] += X.b[i]);
+          groups.set(k, g);
+          total++;
+        }
+        return [...groups.values()].filter(([c]) => c >= total * minShare).map(([c, r, g, b]) => lab(r / c, g / c, b / c));
+      };
+      const dist = (c, o) => Math.hypot(c[0] - o[0], c[1] - o[1], c[2] - o[2]);
+      const palA = palette(A);
+      // ① may have a color ② doesn't (a white fringe over dark hair, next to pale skin): it counts
+      // too, or it would be taken for skin in ①.
+      // (Only light ones: darker ones in ① are the shade of the skin under the bangs, not hair.)
+      const seenA = palette(A, 0.001); // (anything that's really in ②, even a little of it: an accessory)
+      const palF = palette(F).filter((c) => c[0] > skinLabA[0] - 2 && !seenA.some((o) => dist(c, o) < 8));
       let dmin = Infinity;
-      for (const [c, r, g, b] of groups.values()) {
-        if (c < total * 0.01) continue;
-        const d = Math.hypot(...lab(r / c, g / c, b / c).map((v, j) => v - skinLabA[j]));
+      for (const c of palA.concat(palF)) {
+        const d = dist(c, skinLabA);
         if (d >= 6 && d < dmin) dmin = d;
       }
       tol = Math.min(22, Math.max(9, 0.6 * dmin));
@@ -772,6 +781,35 @@
         total++;
       }
       for (const [k, c] of cnt) if (c > total * 0.01) hairPal.push(lab(((k >> 8) & 15) * 16 + 8, ((k >> 4) & 15) * 16 + 8, (k & 15) * 16 + 8));
+    }
+    const seenAHair = [];
+    {
+      const cnt = new Map();
+      let total = 0;
+      for (let i = 0; i < n; i++) {
+        if (!(A.a[i] > 0.99 && tA[i] > 0.95 && !face[i] && !earMask[i])) continue;
+        const k = ((A.r[i] >> 4) << 8) | ((A.g[i] >> 4) << 4) | (A.b[i] >> 4);
+        cnt.set(k, (cnt.get(k) || 0) + 1);
+        total++;
+      }
+      for (const [k, c] of cnt) if (c > total * 0.001) seenAHair.push(lab(((k >> 8) & 15) * 16 + 8, ((k >> 4) & 15) * 16 + 8, (k & 15) * 16 + 8));
+    }
+    // ...and the hair colors only ① has (a white fringe over dark hair: ② shows the dark hair
+    // under it, so A alone never has the white)
+    {
+      const cnt = new Map();
+      let total = 0;
+      for (let i = 0; i < n; i++) {
+        if (!(F.a[i] > 0.99 && tF[i] > 0.95 && !face[i] && !earMask[i])) continue;
+        const k = ((F.r[i] >> 4) << 8) | ((F.g[i] >> 4) << 4) | (F.b[i] >> 4);
+        cnt.set(k, (cnt.get(k) || 0) + 1);
+        total++;
+      }
+      for (const [k, c] of cnt) {
+        if (c <= total * 0.01) continue;
+        const l = lab(((k >> 8) & 15) * 16 + 8, ((k >> 4) & 15) * 16 + 8, (k & 15) * 16 + 8);
+        if (!hairPal.some((q) => Math.hypot(q[0] - l[0], q[1] - l[1], q[2] - l[2]) < 8) && !seenAHair.some((q) => Math.hypot(q[0] - l[0], q[1] - l[1], q[2] - l[2]) < 8)) hairPal.push(l);
+      }
     }
     const hairLike = mapMask(n, (i) => F.a[i] > 0.5 && hairPal.some((c) => dE(PF, i, c) < 16));
     const nearHair = dilate(hairLike, w, h, 2);
