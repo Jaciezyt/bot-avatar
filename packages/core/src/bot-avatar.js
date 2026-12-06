@@ -987,7 +987,7 @@
           // Hidden at the drawn pose (the drawing is shown exactly as drawn there), so fade
           // it in over the first few degrees of turning.
           const turned = Math.acos(Math.min(1, Math.max(-1, (rot[0] + rot[4] + rot[8] - 1) / 2))) / DEG;
-          gl.uniform1f(loc.uBackFade, smoothstep(0, 4, turned));
+          gl.uniform1f(loc.uBackFade, smoothstep(0, 0.08, turned));
           gl.enable(gl.DEPTH_TEST);
           gl.depthMask(true);
           gl.depthFunc(gl.LESS);
