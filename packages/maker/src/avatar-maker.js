@@ -1236,10 +1236,11 @@
       eyeY = V((p.cy + q.cy) / 2);
       eyeL = U(p.cx);
       eyeR = U(q.cx);
-      // How far the eyes may wander inside the face: about Rin's range (±0.035 UV on a face
-      // ~0.6 wide). Small bot eyes still get to move that much; big detailed eyes are held to
-      // half their width beyond that.
-      const xr = Math.min(Math.max(0.45 * ew, 0.055 * D(fb.w)), 0.07 * D(fb.w));
+      // How far the eyes may wander inside the face: about Rin's range (±0.0175 UV on a face
+      // ~0.6 wide; twice that ran the far eye under the side hair when looking far left /
+      // right). Small bot eyes still get to move that much; big detailed eyes are held to a
+      // quarter of their width beyond that.
+      const xr = Math.min(Math.max(0.225 * ew, 0.0275 * D(fb.w)), 0.035 * D(fb.w));
       // Size: image models tend to draw the eyes smaller than asked. Grow them (about their
       // centers, in the renderer) to Rin's proportions: eye √(width·height) ≈ 0.19 of the face
       // width (fw, above). Never shrink, at most 1.4×, and leave eyes within 5% of that alone.

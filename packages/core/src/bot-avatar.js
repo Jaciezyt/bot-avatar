@@ -136,9 +136,11 @@
         // reshaped and recolored in the shader. `at`: left eye u, right eye u, eye v.
         mode: 'sprite',
         at: [0.3702, 0.6336, 0.6521],
-        perDeg: 0.0012, // eye shift (UV) per degree the head didn't turn
-        x: [-0.035, 0.035], // shift limits (UV)
-        y: [-0.025, 0.022],
+        perDeg: 0.0006, // eye shift (UV) per degree the head didn't turn
+        // Shift limits (UV). Twice this was too much: looking far left / right, the eye on the
+        // side turning away ran under the side hair.
+        x: [-0.0175, 0.0175],
+        y: [-0.0125, 0.011],
       },
       reach: 1.4,
       overflow: 0.1,
