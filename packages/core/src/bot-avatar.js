@@ -473,6 +473,8 @@
     uniform float uScale; // NDC per model unit
     uniform float uDz;    // layer offset toward the viewer (front hair +, back hair −)
     uniform vec3 uRamp;   // front hair: v0, v1, offset at and above v0 (v1 <= v0: no ramp)
+    uniform sampler2D uFloat; // front hair float map (R): 1 over the face, 0 over the hair mass
+    uniform vec3 uFloatK; // x: on (1), y/z: smoothstep range of the map, w unused
     uniform vec3 uSide;   // front hair: x0, x1 (UV distance from the middle), back-plane offset (x1 <= x0: off)
     uniform vec4 uHeadE;  // head ellipse in model space (cx, cy, rx, ry)
     uniform vec3 uLight;  // fixed light direction (model space)
@@ -510,6 +512,7 @@
       float inside = smoothstep(0.0, 0.4, 1.0 - dot(e, e)); // full offset except near the rim
       float dz = uDz;
       if (uHang > 0.5 && uRamp.y > uRamp.x) dz = mix(uRamp.z, uDz, smoothstep(uRamp.x, uRamp.y, aUV.y));
+      if (uHang > 0.5 && uFloatK.x > 0.5) dz = mix(uRamp.z, dz, smoothstep(uFloatK.y, uFloatK.z, texture2D(uFloat, aUV).r));
       if (uHang > 0.5 && uSide.y > uSide.x) dz = mix(dz, uSide.z, smoothstep(uSide.x, uSide.y, abs(aUV.x - 0.5)));
       vec3 a = aPos + vec3(0.0, 0.0, dz * inside);
       // Side locks: the hanging part lies in its root's depth plane, a vertical strand.
@@ -689,6 +692,7 @@
       this.meshes = new Map();
       this.textures = new Map();
       this.eyeGeos = new Map();
+      this.floatMaps = new Map();
       this.active = new Set();
       this.frame = 0;
       this.last = 0;
@@ -733,6 +737,7 @@
         uDz: U('uDz'),
         uRamp: U('uRamp'),
         uSide: U('uSide'),
+        uFloatK: U('uFloatK'),
         uHeadE: U('uHeadE'),
         uCutoff: U('uCutoff'),
         uEyeMode: U('uEyeMode'),
@@ -760,6 +765,8 @@
       gl.enableVertexAttribArray(this.loc.aRoot);
       gl.uniform1i(U('uTex'), 0);
       gl.uniform1i(U('uEyes'), 1);
+      gl.uniform1i(U('uFloat'), 2);
+      gl.uniform3f(U('uFloatK'), 0, 0, 1);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.enable(gl.SCISSOR_TEST);
@@ -866,6 +873,70 @@
       });
       this.eyeGeos.set(key, g);
       return g;
+    }
+
+    // Front hair float map: where the hair lies over the face (1) vs. over the hair mass (0),
+    // from the face layer's alpha blurred by `blur` (UV). Used for the front hair's depth:
+    // hair over hair stays in the back hair's plane (one continuous surface), only what hangs
+    // over the face floats. Small LUMINANCE texture; null if it can't be built.
+    floatMap(src, blur) {
+      const key = `${blur}|${src}`;
+      let t = this.floatMaps.get(key);
+      if (t) return t;
+      t = new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const N = 128;
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = N;
+            const cx = cv.getContext('2d', { willReadFrequently: true });
+            cx.drawImage(img, 0, 0, N, N);
+            const px = cx.getImageData(0, 0, N, N).data;
+            let a = new Float32Array(N * N);
+            for (let i = 0; i < N * N; i++) a[i] = px[i * 4 + 3] / 255;
+            // separable box blur ×3 ≈ gaussian
+            const r = Math.max(1, Math.round(blur * N));
+            const pass = (src2, horiz) => {
+              const out = new Float32Array(N * N);
+              for (let y = 0; y < N; y++)
+                for (let x = 0; x < N; x++) {
+                  let s2 = 0;
+                  for (let d = -r; d <= r; d++) {
+                    const xx = Math.min(N - 1, Math.max(0, (horiz ? x : y) + d));
+                    s2 += horiz ? src2[y * N + xx] : src2[xx * N + x];
+                  }
+                  out[y * N + x] = s2 / (2 * r + 1);
+                }
+              return out;
+            };
+            for (let k = 0; k < 3; k++) a = pass(pass(a, true), false);
+            const bytes = new Uint8Array(N * N);
+            for (let i = 0; i < N * N; i++) bytes[i] = Math.round(Math.min(1, a[i]) * 255);
+            const gl = this.gl;
+            const tex = gl.createTexture();
+            gl.activeTexture(gl.TEXTURE2);
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, N, N, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, bytes);
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            resolve(tex);
+          } catch {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+      this.floatMaps.set(key, t);
+      return t;
     }
 
     draw(av) {
@@ -1046,11 +1117,20 @@
         layer(av.hairTex, rig.hairDepth ?? 0.05, false);
         if (rig.hairRamp) gl.uniform3f(loc.uRamp, rig.hairRamp[0], rig.hairRamp[1], rig.backDepth ?? -0.08);
         if (rig.hairSide) gl.uniform3f(loc.uSide, rig.hairSide[0], rig.hairSide[1], rig.backDepth ?? -0.08);
+        const fm = rig.hairFloat && av.floatTex;
+        if (fm) {
+          gl.activeTexture(gl.TEXTURE2);
+          gl.bindTexture(gl.TEXTURE_2D, fm);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.uniform3f(loc.uFloatK, 1, rig.hairFloat[1], rig.hairFloat[2]);
+          if (!rig.hairRamp) gl.uniform3f(loc.uRamp, 1, 0, rig.backDepth ?? -0.08);
+        }
         gl.uniform1f(loc.uHang, 1);
         gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
         gl.uniform1f(loc.uHang, 0);
         gl.uniform3f(loc.uRamp, 0, 0, 0);
         gl.uniform3f(loc.uSide, 0, 0, 0);
+        gl.uniform3f(loc.uFloatK, 0, 0, 1);
       }
 
       // Viewport (0,0) is the bottom-left of the GL canvas.
@@ -1310,6 +1390,7 @@
       this.eyesTex = null;
       this.eyeGeo = null;
       this.hairTex = null;
+      this.floatTex = null;
       this.backTex = null;
       this.onEnter = (e) => this.lookAt(e.clientX, e.clientY);
       this.onMove = (e) => this.lookAt(e.clientX, e.clientY);
@@ -1442,10 +1523,12 @@
           optional(back), // no back layer → src is the whole head
         ]);
         // where the eyes are, for the expressions (nothing to wait for the second time)
+        const floatTex = this.config.hairFloat && tex[2] ? await r.floatMap(src, this.config.hairFloat[0]) : null;
         const eyeGeo = tex[1] && this.config.eyes ? await r.eyeGeometry(eyes, this.config.eyes.mode === 'sprite' ? 2 : 1) : null;
         if (token !== this.loading) return; // superseded by a newer load
         [this.tex, this.eyesTex, this.hairTex, this.backTex] = tex;
         this.eyeGeo = eyeGeo;
+        this.floatTex = floatTex;
         [this.ex, this.ey] = this.eyeTarget();
         r.draw(this);
         if (this.busy()) r.wake(this); // actions asked for before the layers were there
