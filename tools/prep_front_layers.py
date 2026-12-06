@@ -156,6 +156,13 @@ back_col = np.clip(Ac + (1 - tA)[..., None] * (DARK - SKIN), 0, 255)
 # inside the face it's plain shadow (no ghost of the eyes / blush, which aren't skin-colored)
 back_col = np.where((tA < 0.05)[..., None], DARK, back_col)
 back_alpha = Aa
+# The skin→hair AA fringe of A leaves a 1–2px light sliver inside the dark shadow, right where
+# the face meets the hair.  Hidden at rest, but once the front hair slides it shows as a thin
+# bright line (“not on one layer”).  Fill slivers lying between two dark areas.
+_dark = (np.abs(back_col - DARK).max(-1) < 14) & (Aa > 0.5)
+_fill = ndimage.binary_closing(_dark, iterations=2) & ~_dark & (Aa > 0.5)
+back_col = np.where(_fill[..., None], DARK, back_col)
+print("back sliver px", int(_fill.sum()))
 # face: everything that isn't hair; unmix the hair/skin edge against the dark hair tone
 face_alpha = (1 - tA) * Aa
 face_alpha[face_alpha < 0.04] = 0
