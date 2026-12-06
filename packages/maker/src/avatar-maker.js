@@ -29,6 +29,7 @@
   const WORK = 1024; // working resolution (long side)
   const OUT = 1024; // texture size
   const FILL = 0.84; // content size inside the texture (leaves room for turning)
+  const FACE_TARGET = 0.523; // face width / box width the drawing is zoomed to (Rin's, measured the same way)
   const EYE_TARGET = 0.195; // eye size √(w·h) / face width the eyes are grown to (Rin: 0.192)
 
   // ---------------------------------------------------------------------------
@@ -1210,6 +1211,22 @@
         bumps.push({ x: U(c.cx), y: V(c.cy), r: D(r), depth: D(0.4 * r), mode: 'max' });
       }
     }
+    // The face width, measured low on the cheeks (~0.94 of the full width) because the bbox may
+    // include ears that touch the face.
+    let fw = fb.w;
+    {
+      const y = Math.round(fb.y0 + 0.8 * fb.h);
+      let a = w, b = -1;
+      for (let x = 0; x < w; x++) if (face[y * w + x]) (a = Math.min(a, x)), (b = x);
+      if (b >= a) fw = Math.min(fb.w, (b - a + 1) / 0.94);
+    }
+    // Size in the box: the texture is fitted to the larger side of the whole drawing (FILL), so
+    // wide or tall hair leaves a smaller face than Rin's, and side by side in a list the faces
+    // don't match. Zoom the drawing (rig.zoom, done in the renderer) to Rin's face width; leave
+    // it within 4%, and never past the box (the drawing's larger side at most the box's width).
+    const faceUV = D(fw);
+    const want = FACE_TARGET / faceUV;
+    const zoom = Math.abs(want - 1) < 0.04 ? 1 : Math.min(Math.max(want, 0.8), 1 / FILL);
     // eyes
     let eyeRig = null, eyeY = null, eyeH = null, eyeL = null, eyeR = null, eyeMeta = null;
     if (pair) {
@@ -1225,17 +1242,7 @@
       const xr = Math.min(Math.max(0.45 * ew, 0.055 * D(fb.w)), 0.07 * D(fb.w));
       // Size: image models tend to draw the eyes smaller than asked. Grow them (about their
       // centers, in the renderer) to Rin's proportions: eye √(width·height) ≈ 0.19 of the face
-      // width. Never shrink, at most 1.4×, and leave eyes within 5% of that alone. The face
-      // width is measured low on the cheeks (~0.94 of the full width) because the bbox may
-      // include ears that touch the face.
-      let low = 0;
-      {
-        const y = Math.round(fb.y0 + 0.8 * fb.h);
-        let x0 = w, x1 = -1;
-        for (let x = 0; x < w; x++) if (face[y * w + x]) (x0 = Math.min(x0, x)), (x1 = x);
-        low = x1 - x0 + 1;
-      }
-      const fw = low > 0 ? Math.min(fb.w, low / 0.94) : fb.w;
+      // width (fw, above). Never shrink, at most 1.4×, and leave eyes within 5% of that alone.
       const ewF = (p.x1 - p.x0 + q.x1 - q.x0) / 2 / fw, ehF = (p.y1 - p.y0 + q.y1 - q.y0) / 2 / fw;
       const grow = EYE_TARGET / Math.sqrt(ewF * ehF);
       const scale = grow < 1.05 ? 1 : Math.min(grow, 1.4);
@@ -1344,8 +1351,10 @@
       eyes: eyeRig,
       reach: 1.4,
       overflow: 0.1,
+      zoom,
     });
     if (!rig.eyes) delete rig.eyes;
+    if (rig.zoom === 1) delete rig.zoom;
 
     if (opts.debug) {
       const show = (m, color = [255, 255, 255]) => {
@@ -1380,7 +1389,7 @@
       created: new Date().toISOString(),
       rig,
       layers,
-      meta: { skin: skin.map(Math.round), dark: dark.map(Math.round), skinTolerance: Math.round(tol * 10) / 10, alignment: al, eyes: eyeMeta, notes },
+      meta: { skin: skin.map(Math.round), dark: dark.map(Math.round), skinTolerance: Math.round(tol * 10) / 10, alignment: al, eyes: eyeMeta, face: { w: Math.round(faceUV * 1e3) / 1e3 }, notes },
       ...(opts.debug ? { debug } : {}),
     };
   }

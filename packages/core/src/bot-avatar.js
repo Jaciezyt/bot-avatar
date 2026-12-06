@@ -370,6 +370,13 @@
     return mul(mul(ry(yawDeg * DEG), rx((pitchDeg - rig.rest.pitch) * DEG)), ry(-rig.rest.yaw * DEG));
   }
 
+  // How big the drawing is in the element's box: `zoom` scales it about the box's center (a
+  // drawing whose wide hair leaves a smaller face than another's can be brought to the same
+  // face size). The canvas reaches `overflow` past the box on each side (so turning never
+  // clips), grown along with the zoom.
+  const zoomOf = (rig) => rig.zoom ?? 1;
+  const bleedOf = (rig) => Math.max(rig.overflow, (0.5 + rig.overflow) * zoomOf(rig) - 0.5);
+
   const toColumnMajor = (m) => new Float32Array([m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]);
 
   // A drawing only has the front of the head, so after rotating, the side that should
@@ -1187,7 +1194,7 @@
       gl.uniform3f(loc.uPivot, rig.head.x - 0.5, 0.5 - rig.head.y, 0);
       gl.uniform4f(loc.uHeadE, rig.head.x - 0.5, 0.5 - rig.head.y, rig.head.rx, rig.head.ry);
       gl.uniform1f(loc.uCam, rig.camera ?? 4);
-      gl.uniform1f(loc.uScale, 2 / (1 + 2 * rig.overflow));
+      gl.uniform1f(loc.uScale, (2 * zoomOf(rig)) / (1 + 2 * bleedOf(rig)));
       const L = rig.light ?? [-0.35, 0.55, 0.76];
       const ll = Math.hypot(...L);
       gl.uniform3f(loc.uLight, L[0] / ll, L[1] / ll, L[2] / ll);
@@ -1215,7 +1222,7 @@
         gl.uniform4fv(loc.uEyeL, geo.L);
         gl.uniform4fv(loc.uEyeR, geo.R);
         gl.uniform3fv(loc.uEyeCol, col.map((c) => Math.min(1, c * (tint ? 1 : light))));
-        gl.uniform1f(loc.uPx, (1 + 2 * rig.overflow) / w / size);
+        gl.uniform1f(loc.uPx, (1 + 2 * bleedOf(rig)) / w / size / zoomOf(rig));
       }
       if (eyes) {
         gl.uniform2f(loc.uEyeShift, av.ex, av.ey);
@@ -1639,7 +1646,7 @@
         this.lockYaw = this.yaw;
         this.vLock = 0;
       }
-      this.style.setProperty('--bot-avatar-bleed', `${(r.overflow * 100).toFixed(2)}%`);
+      this.style.setProperty('--bot-avatar-bleed', `${(bleedOf(r) * 100).toFixed(2)}%`);
       this.resize();
       const loaded = this.load();
       if (!keepPose) this.applyPose();
@@ -1741,14 +1748,14 @@
         // No WebGL (or a tainted image): show the flat drawing instead.
         this.canvas.remove();
         const flat = this.getAttribute('fallback') || pk?.flat || src;
-        this.style.background = `center / contain no-repeat url("${flat}")`;
+        this.style.background = `center / ${(zoomOf(this.config) * 100).toFixed(1)}% no-repeat url("${flat}")`;
       }
     }
 
     resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
       const box = this.getBoundingClientRect();
-      const side = Math.round(box.width * (1 + 2 * this.config.overflow) * dpr);
+      const side = Math.round(box.width * (1 + 2 * bleedOf(this.config)) * dpr);
       if (side && side !== this.canvas.width) {
         this.canvas.width = this.canvas.height = side;
         renderer?.draw(this);
@@ -1787,8 +1794,9 @@
       if (this.hasAttribute('pose')) return;
       const r = this.config;
       const box = this.getBoundingClientRect();
-      const dx = px - (box.left + box.width * r.head.x);
-      const dy = py - (box.top + box.height * r.head.y);
+      const z = zoomOf(r);
+      const dx = px - (box.left + box.width * (0.5 + (r.head.x - 0.5) * z));
+      const dy = py - (box.top + box.height * (0.5 + (r.head.y - 0.5) * z));
       const d = Math.hypot(dx, dy, box.width * r.reach);
       const nx = dx / d;
       const ny = dy / d;
