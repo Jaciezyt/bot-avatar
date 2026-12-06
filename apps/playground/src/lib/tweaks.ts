@@ -42,6 +42,12 @@ export const TWEAKS: Tweak[] = [
       if (v === 1) delete r.zoom;
       else r.zoom = v;
     } },
+  { key: 'faceWidth', label: '脸宽', min: 0.9, max: 1.3, step: 0.01, def: (b) => b.faceWidth ?? 1, fmt: pct,
+    apply(r, v) {
+      // stretched sideways about the middle: the face gets wider, the side hair moves out
+      if (v === 1) delete r.faceWidth;
+      else r.faceWidth = v;
+    } },
   { key: 'eyeSize', label: '眼睛大小', min: 0.7, max: 1.6, step: 0.05, def: (b) => b.eyes?.scale ?? 1, fmt: pct,
     needs: (b) => !!b.eyes?.at,
     apply: (r, v) => (r.eyes.scale = v) },

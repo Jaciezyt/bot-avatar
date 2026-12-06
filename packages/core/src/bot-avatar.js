@@ -375,7 +375,33 @@
   // face size). The canvas reaches `overflow` past the box on each side (so turning never
   // clips), grown along with the zoom.
   const zoomOf = (rig) => rig.zoom ?? 1;
-  const bleedOf = (rig) => Math.max(rig.overflow, (0.5 + rig.overflow) * zoomOf(rig) - 0.5);
+  const bleedOf = (rig) => {
+    const w = widenOf(rig);
+    const out = w && w.k > 0 ? widenX(w, 1) - 1 : 0; // how far widening moves the sides out
+    return Math.max(rig.overflow, (0.5 + rig.overflow + out) * zoomOf(rig) - 0.5);
+  };
+
+  // rig.faceWidth: the drawing stretched sideways about the head's center — by the full factor
+  // over the middle (eyes, cheeks), easing back to 1 between WIDEN × head.rx out, so the face
+  // gets wider and the hair at the sides moves out with it without getting thicker. A model-
+  // space x (from the head's center) maps to widenX(); the vertex shader's widen() is the same.
+  const WIDEN = [0.6, 1.1];
+  function widenOf(rig) {
+    const s = rig.faceWidth ?? 1;
+    return s === 1 ? null : { k: s - 1, a: WIDEN[0] * rig.head.rx, b: WIDEN[1] * rig.head.rx };
+  }
+  function widenX(w, x) {
+    const d = Math.abs(x);
+    const t = Math.min(1, Math.max(0, (d - w.a) / (w.b - w.a)));
+    // ∫₀^d (1 − smoothstep(a, b, ·)): the extra stretch, full inside a, none past b
+    return x + Math.sign(x) * w.k * (Math.min(d, w.a) + (w.b - w.a) * (t - t ** 3 + t ** 4 / 2));
+  }
+  const widenSlope = (w, x) => 1 + w.k * (1 - smoothstep(w.a, w.b, Math.abs(x)));
+  function unwidenX(w, y) {
+    let x = y / (1 + w.k); // exact in the middle; Newton converges monotonically from there
+    for (let i = 0; i < 6; i++) x -= (widenX(w, x) - y) / widenSlope(w, x);
+    return x;
+  }
 
   const toColumnMajor = (m) => new Float32Array([m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]);
 
@@ -446,24 +472,29 @@
       return x >= 0 && y >= 0 && x < N && y < N ? (y * N + x) * 4 : -1;
     };
     const h = rig.head;
+    // Directions are taken on screen: with rig.faceWidth, x from the head's center is widened
+    // (the head's half width becomes rxw), and a point there shows the drawing at unwidenX().
+    const w = widenOf(rig);
+    const rxw = w ? widenX(w, h.rx) : h.rx;
+    const uOf = w ? (x) => h.x + unwidenX(w, x) : (x) => h.x + x;
     const W = SHELL_MAP;
     const col = new Float32Array(W * 3);
     const map = new Uint8Array(W * 4);
     for (let j = 0; j < W; j++) {
       const a = ((j + 0.5) / W) * 2 * Math.PI; // texel centers
-      const dx = Math.cos(a) * h.rx;
+      const dx = Math.cos(a) * rxw;
       const dy = Math.sin(a) * h.ry;
       const len = Math.hypot(dx, dy);
       const px = 1 / N / len; // one pixel along this direction, in head-ellipse radii
       // first way out from the middle of the head (the back layer is solid under the face);
       // past the ellipse (a bun, big hair) the shell meets the head at its rim
       let t = 0.3;
-      for (let i; t < 1 && (i = at(h.x + t * dx, h.y + t * dy)) >= 0 && d[i + 3] >= 128; ) t += 0.5 * px;
+      for (let i; t < 1 && (i = at(uOf(t * dx), h.y + t * dy)) >= 0 && d[i + 3] >= 128; ) t += 0.5 * px;
       t = Math.min(t, 1);
       // average the solid pixels 1.5–6 px inside (further in if there are none)
       let r = 0, g = 0, b = 0, n = 0;
       for (let k = 1.5; k <= 24 && (n === 0 || k <= 6); k += 0.5) {
-        const i = at(h.x + (t - k * px) * dx, h.y + (t - k * px) * dy);
+        const i = at(uOf((t - k * px) * dx), h.y + (t - k * px) * dy);
         if (i < 0 || d[i + 3] < 250) continue;
         r += d[i];
         g += d[i + 1];
@@ -471,7 +502,7 @@
         n++;
       }
       if (n) col.set([r / n, g / n, b / n], j * 3);
-      const u = h.x + t * dx;
+      const u = uOf(t * dx);
       const v = h.y + t * dy;
       const z = reliefAt(rig, u, v) + (rig.backDepth ?? -0.08) * insideAt(rig, u, v);
       map[j * 4 + 3] = Math.round(Math.min(1, Math.max(0, (z - SHELL_Z0) / (SHELL_Z1 - SHELL_Z0))) * 255);
@@ -572,6 +603,7 @@
     uniform vec3 uRoll;     // head tilt in the picture plane: cos, sin, angle (radians, + = counter-clockwise)
     uniform vec4 uBody;     // offset x, y (model units) and scale x, y about uAnchor
     uniform vec2 uAnchor;   // bottom of the head: squashing keeps it in place
+    uniform vec4 uWiden;    // rig.faceWidth: factor − 1 (0 = off), where it eases out (from, to), center x
     varying vec2 vUV;
     varying float vShade;
     varying float vShadeIn; // back shell seen from the inside (see the end of main)
@@ -585,6 +617,15 @@
       float wl = tl <= 1.0 ? max(tl, 0.0) * max(tl, 0.0) : 2.0 * tl - 1.0;
       float wr = tr <= 1.0 ? max(tr, 0.0) * max(tr, 0.0) : 2.0 * tr - 1.0;
       return x - s.z * wl + s.w * wr;
+    }
+
+    // Wider face (see widenX): x stretched about the center, fully up to uWiden.y from it,
+    // easing back to unstretched by uWiden.z.
+    float widen(float x) {
+      float d = abs(x - uWiden.w);
+      float t = clamp((d - uWiden.y) / (uWiden.z - uWiden.y), 0.0, 1.0);
+      float g = min(d, uWiden.y) + (uWiden.z - uWiden.y) * (t - t * t * t + 0.5 * t * t * t * t);
+      return x + sign(x - uWiden.w) * uWiden.x * g;
     }
 
     void main() {
@@ -611,6 +652,14 @@
       }
       vec3 r = aRoot; // depth already includes the front-hair offset
       a.z = mix(a.z, r.z, wh);
+      vec3 nrm = aNrm;
+      if (uWiden.x != 0.0) {
+        a.x = widen(a.x);
+        r.x = widen(r.x);
+        // stretched sideways → flatter in x
+        float k = 1.0 + uWiden.x * (1.0 - smoothstep(uWiden.y, uWiden.z, abs(aPos.x - uWiden.w)));
+        nrm = normalize(vec3(aNrm.x / k, aNrm.yz));
+      }
       // Pre-shrink by the perspective factor at rest, so the unrotated pose projects to
       // exactly the drawing (no fish-eye bulge, layers at different depths stay aligned).
       a.xy *= 1.0 - a.z / uCam;
@@ -642,15 +691,15 @@
       // Only the *change* in lighting is applied, so the rest pose is exactly the drawing:
       // the side turning toward the light brightens a touch, the side turning away dims.
       // Brightening is damped: the skin is already near white and would just wash out.
-      vec3 n2 = uRot * aNrm;
+      vec3 n2 = uRot * nrm;
       // The back shell only ever shows texels from near the outline, drawn as lit at the rim.
-      vec3 n0 = uBackPass > 0.5 ? normalize(vec3(aNrm.xy, 0.001)) : aNrm;
+      vec3 n0 = uBackPass > 0.5 ? normalize(vec3(nrm.xy, 0.001)) : nrm;
       float d = max(dot(n2, uLight), 0.0) - max(dot(n0, uLight), 0.0);
       vShade = 1.0 + uShade * (d < 0.0 ? d : 0.3 * d);
       // Where the drawing's outline lies inside the head ellipse, turning shows the back shell
       // from the inside through the gap; it stands in for the front of the head there, so
       // it's shaded with the front's normal (else it's darker than the outline next to it).
-      vec3 nf = vec3(aNrm.xy, -aNrm.z);
+      vec3 nf = vec3(nrm.xy, -nrm.z);
       float df = max(dot(uRot * nf, uLight), 0.0) - max(dot(nf, uLight), 0.0);
       vShadeIn = 1.0 + uShade * (df < 0.0 ? df : 0.3 * df);
     }`;
@@ -662,6 +711,7 @@
     uniform float uEyeMode;    // 0 = no eyes, 1 = coverage mask (flat-colored eyes), 2 = eye sprite
     uniform vec2 uEyeShift;    // UV offset of the eyes
     uniform vec4 uEyeAt;       // sprite: left eye u, right eye u, eye v, size (scaled about each)
+    uniform vec2 uEyeWide;     // sprite: rig.faceWidth's stretch at the left / right eye (undone: they keep their shape)
     uniform float uEyeLight;   // sprite: brightness factor of the eye color
     uniform vec4 uEyeTint;     // sprite: rgb = a color that replaces the eye color when w > 0.5
     uniform vec3 uIris;
@@ -793,12 +843,14 @@
       if (uEyeMode > 1.5) {
         // Shifted (and resized) eyes over the face, only where there is face (premultiplied "over").
         vec2 p = vUV - uEyeShift;
-        vec2 o = vec2(p.x < 0.5 * (uEyeAt.x + uEyeAt.y) ? uEyeAt.x : uEyeAt.y, uEyeAt.z);
+        bool left = p.x < 0.5 * (uEyeAt.x + uEyeAt.y);
+        vec2 o = vec2(left ? uEyeAt.x : uEyeAt.y, uEyeAt.z);
+        vec2 t = o + (p - o) * vec2(left ? uEyeWide.x : uEyeWide.y, 1.0) / uEyeAt.w;
         vec4 e;
         if (uForm > 0.5) {
-          e = formedEye(o + (p - o) / uEyeAt.w) * c.a;
+          e = formedEye(t) * c.a;
         } else {
-          e = texture2D(uEyes, o + (p - o) / uEyeAt.w) * c.a;
+          e = texture2D(uEyes, t) * c.a;
           e.rgb = spriteRgb(e);
         }
         c.rgb = e.rgb + c.rgb * (1.0 - e.a);
@@ -882,10 +934,12 @@
         uSide: U('uSide'),
         uFloatK: U('uFloatK'),
         uHeadE: U('uHeadE'),
+        uWiden: U('uWiden'),
         uCutoff: U('uCutoff'),
         uEyeMode: U('uEyeMode'),
         uEyeShift: U('uEyeShift'),
         uEyeAt: U('uEyeAt'),
+        uEyeWide: U('uEyeWide'),
         uEyeLight: U('uEyeLight'),
         uEyeTint: U('uEyeTint'),
         uIris: U('uIris'),
@@ -1009,7 +1063,7 @@
     // mipmapped SHELL_MAP × 1 texture; null if the image can't be read back (then the shell
     // falls back to a scaled-down lookup, rig.backShell.uv).
     shellMap(src, rig) {
-      const key = `${JSON.stringify([rig.head, rig.bumps ?? null, rig.backDepth ?? null])}|${src}`;
+      const key = `${JSON.stringify([rig.head, rig.bumps ?? null, rig.backDepth ?? null, rig.faceWidth ?? 1])}|${src}`;
       let t = this.shellMaps.get(key);
       if (t) return t;
       t = new Promise((resolve) => {
@@ -1193,6 +1247,8 @@
       gl.uniform4fv(loc.uSY, sy);
       gl.uniform3f(loc.uPivot, rig.head.x - 0.5, 0.5 - rig.head.y, 0);
       gl.uniform4f(loc.uHeadE, rig.head.x - 0.5, 0.5 - rig.head.y, rig.head.rx, rig.head.ry);
+      const wide = widenOf(rig);
+      gl.uniform4f(loc.uWiden, wide ? wide.k : 0, wide ? wide.a : 0, wide ? wide.b : 1, rig.head.x - 0.5);
       gl.uniform1f(loc.uCam, rig.camera ?? 4);
       gl.uniform1f(loc.uScale, (2 * zoomOf(rig)) / (1 + 2 * bleedOf(rig)));
       const L = rig.light ?? [-0.35, 0.55, 0.76];
@@ -1229,6 +1285,8 @@
         if (eyeMode === 2) {
           const at = rig.eyes.at;
           gl.uniform4f(loc.uEyeAt, at?.[0] ?? 0.5, at?.[1] ?? 0.5, at?.[2] ?? 0.5, at ? rig.eyes.scale || 1 : 1);
+          const slope = (u) => (wide ? widenSlope(wide, u - rig.head.x) : 1);
+          gl.uniform2f(loc.uEyeWide, slope(at?.[0] ?? 0.5), slope(at?.[1] ?? 0.5));
           gl.uniform1f(loc.uEyeLight, rig.eyes.light || 1);
           const t = rig.eyes.tint;
           gl.uniform4f(loc.uEyeTint, (t?.[0] ?? 0) / 255, (t?.[1] ?? 0) / 255, (t?.[2] ?? 0) / 255, t ? 1 : 0);
@@ -1260,7 +1318,9 @@
             gl.activeTexture(gl.TEXTURE3);
             gl.bindTexture(gl.TEXTURE_2D, map);
             gl.uniformMatrix3fv(loc.uShellR, false, toColumnMajor(rot));
-            gl.uniform4f(loc.uShellHead, rig.head.x - 0.5, 0.5 - rig.head.y, rig.head.rx, rig.head.ry);
+            // (on screen: with rig.faceWidth the head is wider, see measureShellMap)
+            const rxw = wide ? widenX(wide, rig.head.rx) : rig.head.rx;
+            gl.uniform4f(loc.uShellHead, rig.head.x - 0.5, 0.5 - rig.head.y, rxw, rig.head.ry);
             gl.uniform1f(loc.uShellCam, rig.camera ?? 4);
             gl.uniform2f(loc.uShellFx, rig.backShell.fade ?? SHELL_FADE, rig.backShell.flow ?? SHELL_FLOW);
           }
