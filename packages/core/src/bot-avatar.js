@@ -271,10 +271,17 @@
   // hair's plane down to v0 and floats out to hairDepth by v1: where bangs and back hair are
   // one mass of hair (the crown, the hairband) they move together, and only the loose
   // tips slide over the face.
-  function hairDzAt(rig, v) {
-    const d = rig.hairDepth ?? 0.05;
+  // rig.hairSide [x0, x1] (UV distance from the middle) does the same sideways: toward the
+  // head's side the front hair settles into the back hair's plane, so the two layers' hair
+  // texture doesn't visibly slide apart where they meet.
+  function hairDzAt(rig, v, u = 0.5) {
+    const b = rig.backDepth ?? -0.08;
+    let d = rig.hairDepth ?? 0.05;
     const r = rig.hairRamp;
-    return r ? (rig.backDepth ?? -0.08) + (d - (rig.backDepth ?? -0.08)) * smoothstep(r[0], r[1], v) : d;
+    if (r) d = b + (d - b) * smoothstep(r[0], r[1], v);
+    const sd = rig.hairSide;
+    if (sd) d = b + (d - b) * (1 - smoothstep(sd[0], sd[1], Math.abs(u - 0.5)));
+    return d;
   }
 
   // How much a point of the front hair hangs freely (0 = stuck to the head, 1 = hangs).
@@ -301,7 +308,7 @@
     let rootZ = null;
     if (rig.locks) {
       const L = rig.locks;
-      const zAt = (u) => reliefAt(rig, u, L.root) + hairDzAt(rig, L.root) * insideAt(rig, u, L.root);
+      const zAt = (u) => reliefAt(rig, u, L.root) + hairDzAt(rig, L.root, u) * insideAt(rig, u, L.root);
       const s = L.rootBlur ?? 0;
       const taps = s > 0 ? Array.from({ length: 25 }, (_, t) => ((t - 12) / 12) * 3 * s) : [0];
       const w = taps.map((d) => (s > 0 ? Math.exp(-0.5 * (d / s) ** 2) : 1));
@@ -466,6 +473,7 @@
     uniform float uScale; // NDC per model unit
     uniform float uDz;    // layer offset toward the viewer (front hair +, back hair −)
     uniform vec3 uRamp;   // front hair: v0, v1, offset at and above v0 (v1 <= v0: no ramp)
+    uniform vec3 uSide;   // front hair: x0, x1 (UV distance from the middle), back-plane offset (x1 <= x0: off)
     uniform vec4 uHeadE;  // head ellipse in model space (cx, cy, rx, ry)
     uniform vec3 uLight;  // fixed light direction (model space)
     uniform float uShade; // strength of the turn shading
@@ -502,6 +510,7 @@
       float inside = smoothstep(0.0, 0.4, 1.0 - dot(e, e)); // full offset except near the rim
       float dz = uDz;
       if (uHang > 0.5 && uRamp.y > uRamp.x) dz = mix(uRamp.z, uDz, smoothstep(uRamp.x, uRamp.y, aUV.y));
+      if (uHang > 0.5 && uSide.y > uSide.x) dz = mix(dz, uSide.z, smoothstep(uSide.x, uSide.y, abs(aUV.x - 0.5)));
       vec3 a = aPos + vec3(0.0, 0.0, dz * inside);
       // Side locks: the hanging part lies in its root's depth plane, a vertical strand.
       float wh = aHang * uHang;
@@ -723,6 +732,7 @@
         uScale: U('uScale'),
         uDz: U('uDz'),
         uRamp: U('uRamp'),
+        uSide: U('uSide'),
         uHeadE: U('uHeadE'),
         uCutoff: U('uCutoff'),
         uEyeMode: U('uEyeMode'),
@@ -1035,10 +1045,12 @@
         gl.disable(gl.DEPTH_TEST);
         layer(av.hairTex, rig.hairDepth ?? 0.05, false);
         if (rig.hairRamp) gl.uniform3f(loc.uRamp, rig.hairRamp[0], rig.hairRamp[1], rig.backDepth ?? -0.08);
+        if (rig.hairSide) gl.uniform3f(loc.uSide, rig.hairSide[0], rig.hairSide[1], rig.backDepth ?? -0.08);
         gl.uniform1f(loc.uHang, 1);
         gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
         gl.uniform1f(loc.uHang, 0);
         gl.uniform3f(loc.uRamp, 0, 0, 0);
+        gl.uniform3f(loc.uSide, 0, 0, 0);
       }
 
       // Viewport (0,0) is the bottom-left of the GL canvas.
