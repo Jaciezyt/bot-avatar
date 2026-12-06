@@ -4,9 +4,11 @@ import { BotAvatar, type AvatarAction, type AvatarExpression } from 'bot-avatar-
 import type { AvatarPack } from 'bot-avatar';
 import { rinProps } from '../lib/rin';
 import { saved, ago } from '../lib/saved';
+// The example pack (made with the maker): fetched by URL, not bundled into the page's JS.
+import nadeshiko from '../../../../avatars/nadeshiko.json?url';
 
 const hero = ref<InstanceType<typeof BotAvatar> | null>(null);
-const heroPack = ref<AvatarPack | null>(null); // null = Rin
+const heroPack = ref<AvatarPack | string | null>(null); // null = Rin; a string is a pack URL
 const heroKey = ref(0);
 const expression = ref<AvatarExpression>('neutral');
 
@@ -15,7 +17,7 @@ const expressions: [AvatarExpression, string][] = [['neutral', '平静'], ['happ
 
 const heroProps = computed(() => (heroPack.value ? { pack: heroPack.value } : rinProps));
 
-function show(pack: AvatarPack | null) {
+function show(pack: AvatarPack | string | null) {
   if (heroPack.value === pack) return;
   heroPack.value = pack;
   heroKey.value++; // a fresh element starts with the right textures
@@ -67,8 +69,8 @@ function show(pack: AvatarPack | null) {
         </div>
       </a>
 
-      <a class="row" href="#" @click.prevent>
-        <div class="avatar" style="background: linear-gradient(135deg, #f7a8b8, #e5677f)">抚</div>
+      <a class="row" href="#" data-bot-zone @click.prevent="show(nadeshiko)">
+        <BotAvatar :pack="nadeshiko" />
         <div class="meta">
           <div class="line"><span class="name">抚子</span><span class="time">1 小时</span></div>
           <div class="line"><span class="preview">明天的咖喱锅我来准备！🍛</span></div>
