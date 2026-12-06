@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const [URL_, PNG, PACK] = process.argv.slice(2);
-const PORT = 9335;
+const PORT = 9300 + Math.floor(Math.random() * 600); // not fixed: a leftover Chrome on it would answer with stale pages
 const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
   '--headless=new', '--use-angle=metal', '--hide-scrollbars', `--remote-debugging-port=${PORT}`,
   `--user-data-dir=${mkdtempSync(join(tmpdir(), 'maker-run-'))}`, '--window-size=1400,900', 'about:blank',
