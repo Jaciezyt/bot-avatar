@@ -53,8 +53,11 @@ export interface SavedAvatar {
   /** The rig as fitted by the maker (before slider tweaks), the slider values and a hand-picked skin color. */
   base?: Record<string, unknown>;
   tweaks?: Record<string, number>;
-  /** Eye color picked by hand (RGB 0-255); null/absent = the detected pupil color. */
-  eyeTint?: [number, number, number] | null;
+  /**
+   * Eye color picked by hand (RGB 0-255): one for both eyes, or one per eye [left, right] (as on
+   * the picture; null = that eye's own color). null/absent = the detected pupil color.
+   */
+  eyeTint?: [number, number, number] | [[number, number, number] | null, [number, number, number] | null] | null;
   skin?: [number, number, number] | null;
 }
 

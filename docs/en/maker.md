@@ -65,7 +65,7 @@ More about a few of them:
 - **Head size.** The whole picture is scaled so its longer side fills 84% of the frame, so a character with big, wide hair ends up with a small face (Nadeshiko comes out about 8% smaller than Rin). The maker therefore enlarges the picture to match Rin's face width (about 0.523 of the frame width), using the face width measured at the cheeks divided by 0.94. It does nothing if the difference is under 4%, and the range is 0.8 to 1.19. The slider adjusts it from there.
 - **Face width.** It is not set automatically and defaults to 100%. The slider stretches the face sideways, which makes it rounder and cuter. The hair on both sides moves outward without getting thicker, and the eyes keep their shape. The Nadeshiko example uses 105%.
 - **Eye size.** AI-drawn eyes are often smaller than requested. If the eyes' size, √(width × height), is more than 5% under Rin's ratio (about 0.19 of the face width), they are enlarged to it automatically (up to 1.4×, around their own centers). This happens when rendering and does not change the picture. The slider adjusts it further.
-- **Eye brightness.** If the eye color is too light and does not contrast enough with the skin (brightness L\* above min(52, skin L\* - 35)), it is darkened to that value automatically. It is never brightened automatically. Use the slider for the rest.
+- **Eye brightness.** If the eye color is too light and does not contrast enough with the skin (brightness L\* above min(52, skin L\* - 35)), it is darkened to that value automatically. It is never brightened automatically. Use the slider for the rest. Eyes of two colors are checked and darkened one by one; the slider shows the brighter one and scales both by the same factor.
 - **Eye movement.** The default range is half of what it once was, because eyes that move too far run under the side hair at the far left or right. Lower it for a character whose eyes sit close to the side hair.
 
 ## Picking the skin color
@@ -75,6 +75,8 @@ Splitting starts from a skin color found automatically: the most common color in
 ## Eye color
 
 The default is the detected pupil color, already darkened if it was too light. You can pick a color by hand, which paints the solid eyes in that color everywhere (open, the closed line, ^ ^, angry), with no need to split again. Once a color is picked, the Eye brightness slider has no effect and is hidden. Realistic eyes with whites and highlights are not offered a color picker, because a single color would flatten them.
+
+Eyes of two colors (heterochromia, each eye one solid color) are recognized: the swatch is split in two halves showing each eye's color, and the Left eye and Right eye buttons pick them one at a time (left and right as on the picture). If you pick only one, the other keeps its detected color, and the Eye brightness slider stays for that eye. A character whose eyes share one color can get two as well: click Pick per eye. Back to automatic returns to the detected colors.
 
 ## Saving and exporting
 
@@ -104,7 +106,7 @@ The default is the detected pupil color, already darkened if it was too light. Y
 
 - `layers` are WebP data URLs: back hair, face, front hair, eyes, and the original flat picture. Only `face` is required.
 - `rig` holds the automatically fitted parameters, with the meanings given in [Rig reference](rig.md).
-- `meta` records the detected skin color, the dark hair color, the alignment result, the size and color of the eyes (`eyes`), and notes for the user.
+- `meta` records the detected skin color, the dark hair color, the alignment result, the size and color of the eyes (`eyes`; for eyes of two colors `color`, `L` and `light` are pairs `[left eye, right eye]`), and notes for the user.
 
 ## How the maker splits layers
 

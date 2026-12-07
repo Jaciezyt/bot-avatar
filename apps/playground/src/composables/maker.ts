@@ -10,6 +10,9 @@ import { t, type MsgKey } from '../i18n';
 import { makerText } from '../i18n/maker';
 
 export type RGB = [number, number, number];
+/** A hand-picked eye color: one for both eyes, or one per eye [left, right] (as on the picture; null = its own). */
+export type EyeTint = RGB | [RGB | null, RGB | null];
+const isPair = (t: EyeTint): t is [RGB | null, RGB | null] => typeof t[0] !== 'number';
 export type Slot = 'front' | 'nofront' | 'recolor';
 
 interface Current {
@@ -66,7 +69,7 @@ export function createMaker() {
   const current = shallowRef<Current | null>(null);
   const tweaks = reactive<Tweaks>({});
   /** Eye color picked by hand (null = the character's own pupil color, as detected). */
-  const eyeTint = ref<RGB | null>(null);
+  const eyeTint = ref<EyeTint | null>(null);
   const name = ref('');
   const status = ref<Status>({});
   const notes = ref<string[]>([]);
@@ -80,9 +83,9 @@ export function createMaker() {
   const saveStatusText = computed(() => show(saveStatus.value));
   const notesText = computed(() => notes.value.map(makerText));
 
-  function adopt(c: Current, tw: Tweaks, tint: RGB | null = null) {
+  function adopt(c: Current, tw: Tweaks, tint: EyeTint | null = null) {
     current.value = c;
-    eyeTint.value = tint ?? (c.base.eyes?.tint as RGB | undefined) ?? null;
+    eyeTint.value = tint ?? (c.base.eyes?.tint as EyeTint | undefined) ?? null;
     for (const k of Object.keys(tweaks)) delete tweaks[k];
     Object.assign(tweaks, tw);
   }
@@ -123,7 +126,8 @@ export function createMaker() {
   }
 
   // ---------- fine-tuning (live) ----------
-  // The eye color picker needs eyes that are one solid color (detected as meta.eyes.color).
+  // The eye color picker needs solid-colored eyes (detected as meta.eyes.color: one color, or
+  // one per eye [left, right] for eyes of two colors).
   const canTint = computed(
     () =>
       !!current.value &&
@@ -131,19 +135,47 @@ export function createMaker() {
       !!current.value.pack.meta?.eyes &&
       (current.value.pack.meta.eyes as { solid?: boolean }).solid !== false,
   );
-  const detectedEye = computed<RGB | null>(() => (current.value?.pack.meta?.eyes as { color?: RGB } | undefined)?.color ?? null);
-  const eyeShown = computed<RGB>(() => {
-    if (eyeTint.value) return eyeTint.value;
-    const c = detectedEye.value ?? [0, 0, 0];
-    const l = (current.value?.base.eyes?.light as number | undefined) ?? 1; // the maker may have darkened it
-    return c.map((v) => Math.min(255, Math.round(v * l))) as RGB;
+  const detectedEyes = computed<[RGB, RGB] | null>(() => {
+    const c = (current.value?.pack.meta?.eyes as { color?: RGB | [RGB, RGB] } | undefined)?.color;
+    return !c ? null : typeof c[0] === 'number' ? [c as RGB, c as RGB] : (c as [RGB, RGB]);
   });
-  function setEyeHex(h: string) {
-    eyeTint.value = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB;
+  /** The character's eyes have two colors (detected), so each eye gets its own picker. */
+  const twoEyes = computed(() => {
+    const c = (current.value?.pack.meta?.eyes as { color?: unknown[] } | undefined)?.color;
+    return !!c && typeof c[0] !== 'number';
+  });
+  /** One picker per eye: the eyes have two colors, or they were split by hand. */
+  const eyeSplit = computed(() => twoEyes.value || (!!eyeTint.value && isPair(eyeTint.value)));
+  // per eye [left, right]: the hand-picked color, else the detected one (as the maker may have darkened it)
+  const eyeTints = computed<[RGB | null, RGB | null]>(() => {
+    const t = eyeTint.value;
+    return !t ? [null, null] : isPair(t) ? t : [t, t];
+  });
+  const eyeShown = computed<[RGB, RGB]>(() => {
+    const d = detectedEyes.value ?? [[0, 0, 0], [0, 0, 0]];
+    const l = current.value?.base.eyes?.light as number | [number, number] | undefined;
+    const ls = Array.isArray(l) ? l : [l ?? 1, l ?? 1];
+    return [0, 1].map((k) => eyeTints.value[k] ?? (d[k].map((v) => Math.min(255, Math.round(v * ls[k]))) as RGB)) as [RGB, RGB];
+  });
+  /** Some eye's color was picked by hand. */
+  const eyePicked = computed(() => eyeTints.value.some((c) => c));
+  /** "Back to automatic" has something to undo: a picked color, or eyes split by hand. */
+  const eyeCanReset = computed(() => eyePicked.value || (eyeSplit.value && !twoEyes.value));
+  /** Pick a color: for both eyes, or for one (0 = left, 1 = right, as on the picture). */
+  function setEyeHex(h: string, eye?: 0 | 1) {
+    const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB;
+    if (eye === undefined) return void (eyeTint.value = c);
+    const pair = [...eyeTints.value] as [RGB | null, RGB | null];
+    pair[eye] = c;
+    eyeTint.value = pair;
   }
-  // With a hand-picked color the brightness slider has nothing left to do.
+  /** Give each eye its own picker (both start from the color they have now). */
+  function splitEyes() {
+    eyeTint.value = [...eyeTints.value] as [RGB | null, RGB | null];
+  }
+  // With a hand-picked color (for both eyes) the brightness slider has nothing left to do.
   const visibleTweaks = computed(() =>
-    current.value ? TWEAKS.filter((tw) => (!tw.needs || tw.needs(current.value!.base)) && !(tw.key === 'eyeLight' && eyeTint.value)) : [],
+    current.value ? TWEAKS.filter((tw) => (!tw.needs || tw.needs(current.value!.base)) && !(tw.key === 'eyeLight' && eyeTints.value.every((c) => c))) : [],
   );
   /** What the preview shows: the built pack with the slider values applied to its rig. */
   const draft = computed<AvatarPack | null>(() => {
@@ -151,7 +183,8 @@ export function createMaker() {
     if (!c) return null;
     const rig = applyTweaks(c.base, tweaks);
     if (rig.eyes) {
-      if (canTint.value && eyeTint.value) rig.eyes.tint = eyeTint.value;
+      const t = eyeTint.value;
+      if (canTint.value && t && eyePicked.value) rig.eyes.tint = t;
       else delete rig.eyes.tint;
     }
     return { ...c.pack, rig };
@@ -229,7 +262,7 @@ export function createMaker() {
     fileVer++;
     builtVer.value = ++srcVer.value; // the saved avatar was built from these
     const base = rec.base || structuredClone(rec.pack.rig);
-    adopt({ id: rec.id, name: rec.name, base, pack: rec.pack, skin: (rec.skin as RGB) || null, fileVer }, { ...defaultTweaks(base), ...rec.tweaks }, (rec.eyeTint as RGB) ?? null);
+    adopt({ id: rec.id, name: rec.name, base, pack: rec.pack, skin: (rec.skin as RGB) || null, fileVer }, { ...defaultTweaks(base), ...rec.tweaks }, (rec.eyeTint as EyeTint) ?? null);
     name.value = rec.name;
     notes.value = [];
     isSaved.value = true;
@@ -255,7 +288,7 @@ export function createMaker() {
 
   return {
     files, canBuild, stale, setFile, build, building, statusText, status, notesText,
-    current, tweaks, visibleTweaks, eyeTint, canTint, eyeShown, setEyeHex, draft, layers,
+    current, tweaks, visibleTweaks, eyeTint, canTint, eyeShown, eyeSplit, twoEyes, eyePicked, eyeCanReset, setEyeHex, splitEyes, draft, layers,
     picking, skinCss, pickedSkin, autoSkin,
     name, isSaved, saveStatus, saveStatusText, displayName, fileName, embedCode, download, save,
     openRecord, remove, importFile,

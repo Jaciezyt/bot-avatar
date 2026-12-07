@@ -1459,17 +1459,26 @@
       // lightened automatically: scaling a dark color up turns it muddy (dark brown → red-brown)
       // and dark eyes can be the character's; the maker's slider does that by hand. Only for
       // solid eyes: detailed ones (whites, highlights) are left alone.
+      // Eyes of two colors (heterochromia) are measured, darkened and recolorable each on its
+      // own: then meta.eyes.color / L / light and rig.eyes.light are pairs [left, right].
       let light = 1;
       {
-        const rs = [], gs = [], bs = [];
-        for (let i = 0; i < n; i++) if (eyeCore[i] && A.a[i] > 0.99) rs.push(A.r[i]), gs.push(A.g[i]), bs.push(A.b[i]);
-        const rgb = [median(rs), median(gs), median(bs)];
-        const c = lab(...rgb);
-        let same = 0;
-        for (let k = 0; k < rs.length; k++) if (Math.hypot(...lab(rs[k], gs[k], bs[k]).map((v, j) => v - c[j])) < 12) same++;
-        const solid = rs.length > 0 && same / rs.length > 0.8;
+        const all = [[], [], []], side = [[[], [], []], [[], [], []]];
+        const mid = (p.cx + q.cx) / 2;
+        for (let i = 0; i < n; i++)
+          if (eyeCore[i] && A.a[i] > 0.99)
+            for (const [k, v] of [A.r[i], A.g[i], A.b[i]].entries()) all[k].push(v), side[i % w < mid ? 0 : 1][k].push(v);
+        // the median color, and whether the eye is one solid color (> 80% within ΔE 12 of it)
+        const measure = ([rs, gs, bs]) => {
+          const rgb = [median(rs), median(gs), median(bs)];
+          const c = lab(...rgb);
+          let same = 0;
+          for (let k = 0; k < rs.length; k++) if (Math.hypot(...lab(rs[k], gs[k], bs[k]).map((v, j) => v - c[j])) < 12) same++;
+          return { rgb, c, solid: rs.length > 0 && same / rs.length > 0.8 };
+        };
         const hi = Math.min(52, skinLabA[0] - 35);
-        if (solid && c[0] > hi + 2) {
+        const darken = ({ rgb, c, solid }) => {
+          if (!solid || c[0] <= hi + 2) return 1;
           const L = (k) => lab(...rgb.map((v) => v * k))[0];
           let a = 0.2, b = 1;
           for (let it = 0; it < 30; it++) {
@@ -1477,12 +1486,25 @@
             if (L(m) < hi) a = m;
             else b = m;
           }
-          light = (a + b) / 2;
+          return (a + b) / 2;
+        };
+        const both = measure(all);
+        const each = both.solid ? null : side.map(measure);
+        // two colors: each eye solid, but not both together, and the two clearly apart
+        if (each && each.every((e) => e.solid) && Math.hypot(...each[0].c.map((v, j) => v - each[1].c[j])) > 12) {
+          const ls = each.map(darken);
+          if (ls.some((l) => l !== 1)) light = ls;
+          eyeMeta.color = each.map((e) => e.rgb.map(Math.round));
+          eyeMeta.L = each.map((e) => Math.round(e.c[0]));
+          eyeMeta.light = ls.map(r3);
+          eyeMeta.solid = true;
+        } else {
+          light = darken(both);
+          eyeMeta.color = both.rgb.map(Math.round);
+          eyeMeta.L = Math.round(both.c[0]);
+          eyeMeta.light = r3(light);
+          eyeMeta.solid = both.solid; // false: whites / highlights, so a single replacement color would flatten them
         }
-        eyeMeta.color = rgb.map(Math.round);
-        eyeMeta.L = Math.round(c[0]);
-        eyeMeta.light = r3(light);
-        eyeMeta.solid = solid; // false: whites / highlights, so a single replacement color would flatten them
       }
       eyeRig = {
         mode: 'sprite', perDeg: xr / 29, x: [-xr, xr], y: [-0.72 * xr, 0.63 * xr],

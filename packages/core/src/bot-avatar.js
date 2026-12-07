@@ -19,7 +19,9 @@
  *     of the face — rig.eyes.mode = 'sprite'; with
  *     rig.eyes.at = [left u, right u, v] the sprite is also resized by rig.eyes.scale;
  *     rig.eyes.light brightens (> 1) or darkens (< 1) the sprite's color;
- *     rig.eyes.tint = [r, g, b] (0-255) paints the (flat-colored) eyes in that color instead),
+ *     rig.eyes.tint = [r, g, b] (0-255) paints the (flat-colored) eyes in that color instead;
+ *     for eyes of two colors both also take a pair [left eye, right eye] (as on the picture),
+ *     a null tint leaving that eye its own color),
  *     or "mask" (an eye-coverage mask over src; only rigs['rin-side'] still uses it).
  *
  * Usage
@@ -528,8 +530,8 @@
   // Eye layer measurements (for the expressions)
   // ---------------------------------------------------------------------------
   // Each eye's center and half size (uv) — the bounding box of the coverage (mask: R) or
-  // alpha (sprite), split into left / right at the middle — and the eyes' own color (sprite:
-  // the average of their inner parts, unpremultiplied).
+  // alpha (sprite), split into left / right at the middle — and each eye's own color (sprite:
+  // the average of its inner part, unpremultiplied; the two differ for eyes of two colors).
   function measureEyes(img, mode) {
     const N = 256;
     const cv = document.createElement('canvas');
@@ -561,10 +563,10 @@
     if (B.some((b) => b.x1 < 0)) return null;
     const box = (b) => [(b.x0 + b.x1 + 1) / 2 / N, (b.y0 + b.y1 + 1) / 2 / N, (b.x1 - b.x0 + 1) / 2 / N, (b.y1 - b.y0 + 1) / 2 / N];
     const [L, R] = B.map(box);
-    const color = [0, 0, 0];
-    let m = 0;
-    if (mode === 2)
-      for (const [u, v, hu, hv] of [L, R])
+    const colors = [L, R].map(([u, v, hu, hv]) => {
+      const color = [0, 0, 0];
+      let m = 0;
+      if (mode === 2)
         for (let y = Math.floor((v - hv) * N); y <= (v + hv) * N; y++)
           for (let x = Math.floor((u - hu) * N); x <= (u + hu) * N; x++) {
             const k = (y * N + x) * 4;
@@ -573,7 +575,21 @@
             for (let c = 0; c < 3; c++) color[c] += d[k + c] / 255;
             m++;
           }
-    return { L, R, color: m ? color.map((c) => c / m) : [0.3, 0.3, 0.35] };
+      return m ? color.map((c) => c / m) : [0.3, 0.3, 0.35];
+    });
+    return { L, R, colors };
+  }
+
+  // rig.eyes.light / tint: one value for both eyes, or a pair [left eye, right eye] (as on the
+  // picture) for eyes of two colors. → [left, right]; light 1 = as drawn, tint null = own color.
+  function eyeLights(eyes) {
+    const l = eyes.light;
+    return (Array.isArray(l) ? l : [l, l]).map((v) => v || 1);
+  }
+  function eyeTints(eyes) {
+    const t = eyes.tint;
+    if (!t) return [null, null];
+    return typeof t[0] === 'number' ? [t, t] : [t[0] || null, t[1] || null];
   }
 
   // ---------------------------------------------------------------------------
@@ -720,8 +736,9 @@
     uniform vec2 uEyeShift;    // UV offset of the eyes
     uniform vec4 uEyeAt;       // sprite: left eye u, right eye u, eye v, size (scaled about each)
     uniform vec2 uEyeWide;     // sprite: rig.faceWidth's stretch at the left / right eye (undone: they keep their shape)
-    uniform float uEyeLight;   // sprite: brightness factor of the eye color
-    uniform vec4 uEyeTint;     // sprite: rgb = a color that replaces the eye color when w > 0.5
+    uniform vec2 uEyeLight;    // sprite: brightness factor of the eye color (left eye, right eye)
+    uniform vec4 uEyeTintL;    // sprite: rgb = a color that replaces the left eye's color when w > 0.5
+    uniform vec4 uEyeTintR;    // ...and the right eye's
     uniform vec3 uIris;
     uniform vec3 uSkin;
     uniform float uCutoff;
@@ -732,7 +749,8 @@
     uniform vec3 uFormK;       // lid (1 open → 0 closed), bend (closed line → ^ arc), cut (angry slant)
     uniform vec4 uEyeL;        // left / right eye in the eye texture: center (uv), half size (uv)
     uniform vec4 uEyeR;
-    uniform vec3 uEyeCol;      // the eye color (for the closed / ^ strokes)
+    uniform vec3 uEyeColL;     // the left eye's color (for the closed / ^ strokes)
+    uniform vec3 uEyeColR;     // ...and the right eye's
     uniform float uPx;         // eye-texture uv per screen pixel (antialiasing)
     varying vec2 vUV;
     varying float vShade;
@@ -788,14 +806,15 @@
     }
 
     // A sprite eye's color (premultiplied): brightness-scaled, or replaced by the tint.
-    vec3 spriteRgb(vec4 e) {
-      return uEyeTint.w > 0.5 ? uEyeTint.rgb * e.a : min(e.rgb * uEyeLight, vec3(e.a));
+    vec3 spriteRgb(vec4 e, bool right) {
+      vec4 tint = right ? uEyeTintR : uEyeTintL;
+      return tint.w > 0.5 ? tint.rgb * e.a : min(e.rgb * (right ? uEyeLight.y : uEyeLight.x), vec3(e.a));
     }
 
     // The drawn eye at t (premultiplied); a negative bias keeps a squashed lookup sharp.
-    vec4 eyeTex(vec2 t, float bias) {
+    vec4 eyeTex(vec2 t, float bias, bool right) {
       vec4 e = texture2D(uEyes, t, bias);
-      return uEyeMode > 1.5 ? vec4(spriteRgb(e), e.a) : vec4(uIris, 1.0) * e.r;
+      return uEyeMode > 1.5 ? vec4(spriteRgb(e, right), e.a) : vec4(uIris, 1.0) * e.r;
     }
 
     // Signed distance to an arc (iq): p from the circle's center, y up, symmetric about +y;
@@ -814,7 +833,7 @@
       if (lid > 0.04) {
         // Lids: the drawn eye squashed toward its center.
         vec2 ts = vec2(t.x, g.y + (t.y - g.y) / lid);
-        e = eyeTex(ts, log2(lid));
+        e = eyeTex(ts, log2(lid), right);
         if (cut > 0.0) {
           // Angry: the upper lid comes down at a slant, lowest at the inner corner.
           vec2 n = (ts - g.xy) / g.zw;
@@ -839,7 +858,7 @@
           d = sdArc(a - vec2(0.0, 0.5 * S - R), vec2(hw / R, (R - S) / R), R, th);
         }
         float cov = 1.0 - smoothstep(-0.6 * uPx, 0.6 * uPx, d);
-        e += vec4(uEyeCol, 1.0) * max(cov - e.a, 0.0);
+        e += vec4(right ? uEyeColR : uEyeColL, 1.0) * max(cov - e.a, 0.0);
       }
       return e;
     }
@@ -859,7 +878,7 @@
           e = formedEye(t) * c.a;
         } else {
           e = texture2D(uEyes, t) * c.a;
-          e.rgb = spriteRgb(e);
+          e.rgb = spriteRgb(e, !left);
         }
         c.rgb = e.rgb + c.rgb * (1.0 - e.a);
       } else if (uEyeMode > 0.5) {
@@ -949,7 +968,8 @@
         uEyeAt: U('uEyeAt'),
         uEyeWide: U('uEyeWide'),
         uEyeLight: U('uEyeLight'),
-        uEyeTint: U('uEyeTint'),
+        uEyeTintL: U('uEyeTintL'),
+        uEyeTintR: U('uEyeTintR'),
         uIris: U('uIris'),
         uSkin: U('uSkin'),
         uMove: U('uMove'),
@@ -960,7 +980,8 @@
         uFormK: U('uFormK'),
         uEyeL: U('uEyeL'),
         uEyeR: U('uEyeR'),
-        uEyeCol: U('uEyeCol'),
+        uEyeColL: U('uEyeColL'),
+        uEyeColR: U('uEyeColR'),
         uPx: U('uPx'),
         uShellOn: U('uShellOn'),
         uShellR: U('uShellR'),
@@ -1277,15 +1298,18 @@
       const geo = eyes && av.eyeGeo;
       const form = !!geo && (fx.lid < 0.999 || fx.bend > 0.001 || fx.cut > 0.001);
       gl.uniform1f(loc.uForm, form ? 1 : 0);
+      const lights = eyeMode === 2 ? eyeLights(rig.eyes) : [1, 1];
+      const tints = eyeMode === 2 ? eyeTints(rig.eyes) : [null, null];
       if (form) {
-        const light = eyeMode === 2 ? rig.eyes.light || 1 : 1;
-        const tint = eyeMode === 2 && rig.eyes.tint ? rig.eyes.tint.map((c) => c / 255) : null;
-        const col = tint || (eyeMode === 2 ? geo.color : rig.eyes.iris.map((c) => c / 255));
+        // per eye: the tint, else its own color (sprite) or the iris color (mask), scaled by light
+        const col = (k) =>
+          tints[k] ? tints[k].map((c) => c / 255) : (eyeMode === 2 ? geo.colors[k] : rig.eyes.iris.map((c) => c / 255)).map((c) => Math.min(1, c * lights[k]));
         const size = eyeMode === 2 && rig.eyes.at ? rig.eyes.scale || 1 : 1;
         gl.uniform3f(loc.uFormK, Math.max(0, fx.lid), clamp(fx.bend, [0, 1.3]), clamp(fx.cut, [0, 1.2]));
         gl.uniform4fv(loc.uEyeL, geo.L);
         gl.uniform4fv(loc.uEyeR, geo.R);
-        gl.uniform3fv(loc.uEyeCol, col.map((c) => Math.min(1, c * (tint ? 1 : light))));
+        gl.uniform3fv(loc.uEyeColL, col(0));
+        gl.uniform3fv(loc.uEyeColR, col(1));
         gl.uniform1f(loc.uPx, (1 + 2 * bleedOf(rig)) / w / size / zoomOf(rig));
       }
       if (eyes) {
@@ -1295,9 +1319,11 @@
           gl.uniform4f(loc.uEyeAt, at?.[0] ?? 0.5, at?.[1] ?? 0.5, at?.[2] ?? 0.5, at ? rig.eyes.scale || 1 : 1);
           const slope = (u) => (wide ? widenSlope(wide, u - rig.head.x) : 1);
           gl.uniform2f(loc.uEyeWide, slope(at?.[0] ?? 0.5), slope(at?.[1] ?? 0.5));
-          gl.uniform1f(loc.uEyeLight, rig.eyes.light || 1);
-          const t = rig.eyes.tint;
-          gl.uniform4f(loc.uEyeTint, (t?.[0] ?? 0) / 255, (t?.[1] ?? 0) / 255, (t?.[2] ?? 0) / 255, t ? 1 : 0);
+          gl.uniform2f(loc.uEyeLight, lights[0], lights[1]);
+          for (const [k, u] of [[0, loc.uEyeTintL], [1, loc.uEyeTintR]]) {
+            const t = tints[k];
+            gl.uniform4f(u, (t?.[0] ?? 0) / 255, (t?.[1] ?? 0) / 255, (t?.[2] ?? 0) / 255, t ? 1 : 0);
+          }
         }
         if (eyeMode === 1) {
           gl.uniform3fv(loc.uIris, rig.eyes.iris.map((c) => c / 255));

@@ -81,8 +81,8 @@ The feel of the swing is in `LOCK_SPRING`. The strip of hair outside the ear is 
 | `eyes.x`, `eyes.y` | The limits of the shift (UV). The default range is halved from before. |
 | `eyes.at` | Sprite mode: `[left eye u, right eye u, eye v]`. |
 | `eyes.scale` | Sprite mode: scale around each eye's own center. |
-| `eyes.light` | Sprite mode: brightness multiplier of the eye color (above 1 is lighter). |
-| `eyes.tint` | `[r, g, b]` (0 to 255): paint the flat-colored eyes in this color, so every state (open, closed line, ^ ^, angry) follows. Not set by default, in which case the detected pupil color (`meta.eyes.color`, already darkened by `light`) is used. |
+| `eyes.light` | Sprite mode: brightness multiplier of the eye color (above 1 is lighter). For eyes of two colors it can be a pair `[left eye, right eye]` (left and right as on the picture), one per eye. |
+| `eyes.tint` | `[r, g, b]` (0 to 255): paint the flat-colored eyes in this color, so every state (open, closed line, ^ ^, angry) follows. It can also be a pair `[left eye, right eye]` (left and right as on the picture), one color per eye; `null` on one side keeps that eye's own color. Not set by default, in which case the detected pupil color (`meta.eyes.color`, already darkened by `light`) is used. |
 | `eyes.iris`, `eyes.skin` | Mask mode only: the flat eye color and the face color around the eyes. |
 
 ## Springs

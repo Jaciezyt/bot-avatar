@@ -18,6 +18,8 @@ export interface Tweak {
 }
 
 const pct = (v: number) => Math.round(v * 100) + '%';
+/** rig.eyes.light: one value, or one per eye → the brighter one. */
+const lightMax = (l: number | number[] | undefined) => (Array.isArray(l) ? Math.max(...l) : (l ?? 1));
 
 export const TWEAKS: Tweak[] = [
   { key: 'depth', min: 0.6, max: 1.4, step: 0.05, def: () => 1, fmt: pct,
@@ -51,10 +53,14 @@ export const TWEAKS: Tweak[] = [
   { key: 'eyeSize', min: 0.7, max: 1.6, step: 0.05, def: (b) => b.eyes?.scale ?? 1, fmt: pct,
     needs: (b) => !!b.eyes?.at,
     apply: (r, v) => (r.eyes.scale = v) },
-  { key: 'eyeLight', min: 0.3, max: 1.8, step: 0.05, def: (b) => b.eyes?.light ?? 1, fmt: pct,
+  // Eyes of two colors may have one brightness each ([left, right]): the slider shows the
+  // brighter one and scales both.
+  { key: 'eyeLight', min: 0.3, max: 1.8, step: 0.05, def: (b) => lightMax(b.eyes?.light), fmt: pct,
     needs: (b) => b.eyes?.mode === 'sprite',
-    apply(r, v) {
-      if (v === 1) delete r.eyes.light;
+    apply(r, v, b) {
+      const l = b.eyes.light;
+      if (Array.isArray(l)) r.eyes.light = l.map((x: number) => (x * v) / lightMax(l));
+      else if (v === 1) delete r.eyes.light;
       else r.eyes.light = v;
     } },
   { key: 'eyes', min: 0, max: 1.6, step: 0.1, def: () => 1, fmt: pct, needs: (b) => !!b.eyes,

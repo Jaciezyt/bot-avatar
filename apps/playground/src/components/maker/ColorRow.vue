@@ -2,14 +2,19 @@
 /**
  * One row of the Maker's color card, the same for every color: a label, a swatch, what the
  * color is (detected or picked by hand), then the buttons (default slot). Optional hint below.
+ * Two colors (eyes of two colors: left, right) split the swatch down the middle.
  */
-defineProps<{ label: string; color: string; status: string; swatchId?: string; statusId?: string }>();
+import { computed } from 'vue';
+
+const props = defineProps<{ label: string; color: string | [string, string]; status: string; swatchId?: string; statusId?: string }>();
+const bg = computed(() => (typeof props.color === 'string' ? props.color : `linear-gradient(90deg, ${props.color[0]} 50%, ${props.color[1]} 50%)`));
+const named = computed(() => (typeof props.color === 'string' ? props.color : props.color.join(' / ')));
 </script>
 
 <template>
   <div class="row">
     <span class="label">{{ label }}</span>
-    <span :id="swatchId" class="swatch" :style="{ background: color }" role="img" :aria-label="`${label}: ${color}`" />
+    <span :id="swatchId" class="swatch" :style="{ background: bg }" role="img" :aria-label="`${label}: ${named}`" />
     <span :id="statusId" class="status">{{ status }}</span>
     <span class="actions"><slot /></span>
     <p v-if="$slots.hint" class="hint"><slot name="hint" /></p>
