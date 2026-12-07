@@ -683,9 +683,10 @@
     const face = fillHoles(close(mapMask(n, (i) => lbS[i] === faceId), w, h, 6), w, h);
     const fb = bbox(face, w, h);
     const fcx = (fb.x0 + fb.x1) / 2;
-    let fcy = 0, fArea = 0;
-    for (let i = 0; i < n; i++) if (face[i]) (fcy += (i / w) | 0), fArea++;
+    let fcy = 0, fmx = 0, fArea = 0;
+    for (let i = 0; i < n; i++) if (face[i]) (fcy += (i / w) | 0), (fmx += i % w), fArea++;
     fcy /= fArea;
+    fmx /= fArea;
     // ears: compact, plainly skin-colored blobs right beside the face (not hair strands that
     // happen to be close to the skin tone)
     const compDE = new Float64Array(compsS.length + 1);
@@ -702,8 +703,9 @@
     }
     const earMask = mapMask(n, (i) => lbS[i] && ears.some((e) => e.id === lbS[i]));
 
-    // eyes: a symmetric pair of non-skin blobs inside the face, as big and as dark as possible
-    const findEyes = (feat) => {
+    // eyes: a symmetric pair of non-skin blobs inside the face, as big and as dark as possible,
+    // centered on the face (on cx)
+    const findEyes = (feat, cx = fcx) => {
       const { lab: lbF, comps: compsF } = label(feat, w, h);
       const fde = new Float64Array(compsF.length + 1);
       for (let i = 0; i < n; i++) if (lbF[i]) fde[lbF[i]] += dE(PA, i, skinLabA);
@@ -714,17 +716,24 @@
           const [p, q] = cand[i].cx < cand[j].cx ? [cand[i], cand[j]] : [cand[j], cand[i]];
           const ratio = Math.max(p.area, q.area) / Math.min(p.area, q.area);
           if (ratio > 2.2 || Math.abs(p.cy - q.cy) > 0.06 * fb.w) continue;
-          if (Math.abs((p.cx + q.cx) / 2 - fcx) > 0.08 * fb.w || q.cx - p.cx < 0.2 * fb.w) continue;
+          if (Math.abs((p.cx + q.cx) / 2 - cx) > 0.08 * fb.w || q.cx - p.cx < 0.2 * fb.w) continue;
           const score = (p.area + q.area) * (fde[p.id] / p.area + fde[q.id] / q.area);
           if (!pair || score > pair.score) pair = { score, eyes: [p, q] };
         }
       return { pair, lbF };
     };
-    let { pair, lbF } = findEyes(mapMask(n, (i) => face[i] && !skinMaskA[i] && A.a[i] > 0.5));
+    const featLoose = () => mapMask(n, (i) => face[i] && !skinMaskA[i] && A.a[i] > 0.5);
     // Picture ② sometimes keeps faint see-through traces of the removed bangs; one that
     // touches an eye merges with it into one odd blob. Retry with clearly-not-skin pixels
     // only and thin bits opened away (the eye's soft rim comes back with eyeZone below).
-    if (!pair) ({ pair, lbF } = findEyes(open(mapMask(n, (i) => face[i] && tA[i] > 0.9 && A.a[i] > 0.5), w, h, 1)));
+    const featStrict = () => open(mapMask(n, (i) => face[i] && tA[i] > 0.9 && A.a[i] > 0.5), w, h, 1);
+    let { pair, lbF } = findEyes(featLoose());
+    if (!pair) ({ pair, lbF } = findEyes(featStrict()));
+    // An ear that ② uncovered right against the face is skin too and merges into the face mask:
+    // its bounding box then reaches out to the ear and its middle (fcx) is off to that side, so
+    // the eyes look off-center. Retry around the face's center of mass, which an ear barely moves.
+    if (!pair) ({ pair, lbF } = findEyes(featLoose(), fmx));
+    if (!pair) ({ pair, lbF } = findEyes(featStrict(), fmx));
     if (!pair) notes.push('没认出眼睛，头像只会转头、眼睛不会单独动。');
 
     // eye sprites, and where to paint them out of the face
