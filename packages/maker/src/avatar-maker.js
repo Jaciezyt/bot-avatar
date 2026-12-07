@@ -4,7 +4,8 @@
  *   F  front view of the character's head (chibi, flat colors, solid background)
  *   A  the same picture with the front hair (bangs, locks in front of the face) removed
  *   R  optional: F with the front hair recolored (magenta, its strokes dark purple). It only
- *      settles which shadow-colored strokes next to a lock belong to the lock.
+ *      settles, next to a lock, what belongs to the lock: shadow-colored strokes it recolored,
+ *      but not hair it left alone (which A may have removed along with the lock).
  *      (see avatar-prompts.js for how all three are asked for)
  *
  *   const pack = await AvatarMaker.build(fileF, fileA, { name: 'Mika', recolor: fileR });
@@ -952,7 +953,7 @@
       let inF = 0, hit = 0;
       for (let i = 0; i < n; i++) if (front0[i] && F.a[i] > 0.99) inF++, (hit += rec[i]);
       const cover = inF ? hit / inF : 0;
-      recolorInfo = { iou: Math.round(alR.iou * 1000) / 1000, cover: Math.round(cover * 1000) / 1000, added: 0 };
+      recolorInfo = { iou: Math.round(alR.iou * 1000) / 1000, cover: Math.round(cover * 1000) / 1000, added: 0, removed: 0 };
       if (cover < 0.6) notes.push('第三张图里的前发没有改色，没有用它（提示词 ③ 要在第一张图上把前发改成品红）。');
       else recolored = rec;
     }
@@ -964,8 +965,8 @@
     // with lock on both sides) is the lock's own. Wider shadow beside a lock is left alone,
     // unless picture ③ recolored it along with the lock: then it's the lock's too (touching
     // the lock, and below the top of the face: above it ③ tends to recolor the whole top of
-    // the head, which ② keeps). ③ only adds; where it leaves a stroke alone, the shape rule
-    // still holds (a hole that should have been a stroke looks worse than the other way round).
+    // the head, which ② keeps). Where ③ left a stroke in its own color, the next step takes
+    // it out again.
     if (hasShadow) {
       const shade = (i) => F.a[i] > 0.99 && !front[i] && !underJaw[i] && !face[i] && !eyeZone[i] && dE(PF, i, darkLab) < 14;
       const closed = close(front, w, h, Math.round(10 * (w / 1024)));
@@ -985,10 +986,35 @@
       if (recolorInfo) for (let i = 0; i < n; i++) if (strokes[i] && byR[i] && !byShape(i)) recolorInfo.added++;
       front = mapMask(n, (i) => front[i] || strokes[i]);
     }
+    // ③ also says which hair next to a lock is NOT front hair: what it left in its own color. ②
+    // often takes a strand of the back hair along with a lock (it's then "changed" = front);
+    // such a strand goes back to the back layer, from F, and the hair layer doesn't grow into
+    // back hair ③ left alone either (it would swing with the lock and leave its copy behind).
+    // Below the top of the face only (see above), and only solid pieces: ③'s recolor doesn't
+    // follow F's edges pixel for pixel.
+    const backR = new Uint8Array(n), notLock = new Uint8Array(n);
+    if (recolored) {
+      for (let i = 0; i < n; i++) backR[i] = R.a[i] > 0.5 && !recolored[i] && F.a[i] > 0.99 && tF[i] > 0.5 && !face[i] && i / w >= fb.y0 ? 1 : 0;
+      const cand = mapMask(n, (i) => backR[i] && front[i]);
+      const r = Math.max(2, Math.round(2 * (w / 1024)));
+      const { lab: lb, comps } = label(open(cand, w, h, r), w, h);
+      const keep = new Set(comps.filter((c) => c.area > n * 0.0003).map((c) => c.id));
+      if (keep.size) {
+        // (grown back over the thin tips the opening shaved off)
+        const near = dilate(mapMask(n, (i) => keep.has(lb[i])), w, h, Math.round(10 * (w / 1024)));
+        for (let i = 0; i < n; i++) if (cand[i] && near[i]) notLock[i] = 1;
+        // + its antialiased outline (left in the hair layer, it's a thin line that swings away)
+        const rim = dilate(notLock, w, h, 3);
+        for (let i = 0; i < n; i++) if (rim[i] && !notLock[i] && F.a[i] > 0.02 && !recolored[i] && !face[i]) notLock[i] = backR[i] = 1;
+        for (let i = 0; i < n; i++) if (notLock[i] && front[i]) recolorInfo.removed++;
+        front = mapMask(n, (i) => front[i] && !notLock[i]);
+        front0 = mapMask(n, (i) => front0[i] && !notLock[i]);
+      }
+    }
     const shadowHair = mapMask(n, (i) => hasShadow && F.a[i] > 0.5 && !front[i] && dE(PF, i, darkLab) < 14);
     // grow into the hair around it (identical in F and A, so invisible at rest)
     const reach = Math.round(30 * (w / 1024));
-    let grown = mapMask(n, (i) => F.a[i] > 0.3 && tF[i] > 0.02 && !shadowHair[i] && !underJaw[i] && (eyeZone[i] ? hairLike[i] : nearHair[i]));
+    let grown = mapMask(n, (i) => F.a[i] > 0.3 && tF[i] > 0.02 && !shadowHair[i] && !underJaw[i] && !backR[i] && (eyeZone[i] ? hairLike[i] : nearHair[i]));
     {
       const near = dilate(front, w, h, reach);
       grown = mapMask(n, (i) => grown[i] && near[i]);
@@ -1000,7 +1026,8 @@
     // Soften the edge where the grown region cuts through hair, but not where the hair ends
     // against the background (F's own antialiasing is already there): feathering that too
     // would fade thin lock tips out of this layer, leaving them behind in the back layer.
-    const feather = blur(Float32Array.from(grown, (g, i) => (g || F.a[i] < 0.3 ? 1 : 0)), w, h, 2);
+    // (Nor where ③ draws the line: the back layer has F's hair right there, see below.)
+    const feather = blur(Float32Array.from(grown, (g, i) => (g || F.a[i] < 0.3 || backR[i] ? 1 : 0)), w, h, 2);
     const frontA = new Float32Array(n);
     for (let i = 0; i < n; i++) frontA[i] = grown[i] ? tF[i] * clamp01(feather[i] * 2 - 0.5) * F.a[i] : 0;
     // The strip of hair outside each ear is head silhouette, not lock: keep it in the back
@@ -1063,9 +1090,11 @@
     // there and A doesn't is front hair by definition. At rest the hair layer covers it.
     {
       const hairNear = dilate(mapMask(n, (i) => frontA[i] > 0), w, h, Math.round(16 * (w / 1024)));
-      for (let i = 0; i < n; i++) if (hairNear[i] && A.a[i] < 0.5 && !underJaw[i]) wA[i] = 1;
+      for (let i = 0; i < n; i++) if (hairNear[i] && A.a[i] < 0.5 && !underJaw[i] && !notLock[i]) wA[i] = 1;
       for (let i = 0; i < n; i++) if (underJaw[i]) wA[i] = 0;
     }
+    // What ③ gave back to the back hair is F's, right up to the lock's edge.
+    for (let i = 0; i < n; i++) if (notLock[i]) wA[i] = 0;
     // Likewise the face: F's own pixels wherever F shows plain skin, A's under the bangs.
     const skinF = dominantColor(F, (i) => face[i] && F.a[i] > 0.99 && tF[i] < 0.05);
     const sameSkin = skinF && Math.hypot(...lab(...skinF.color).map((v, j) => v - skinLabA[j])) < 4;

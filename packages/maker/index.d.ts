@@ -13,9 +13,10 @@ export interface MakerOptions {
   /** Called with a short (Chinese) progress message at every step. */
   onProgress?: (message: string) => void;
   /**
-   * Optional picture ③: picture ① with the front hair recolored (prompt ③). It decides which
-   * shadow-colored strokes next to a side lock belong to the lock. Ignored, with a note, when it
-   * doesn't line up with picture ① or doesn't have the front hair recolored.
+   * Optional picture ③: picture ① with the front hair recolored (prompt ③). Next to a side lock
+   * it decides what belongs to the lock: shadow-colored strokes it recolored do, hair it left in
+   * its own color doesn't (even if picture ② removed it). Ignored, with a note, when it doesn't
+   * line up with picture ① or doesn't have the front hair recolored.
    */
   recolor?: MakerSource;
 }
