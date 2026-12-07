@@ -30,6 +30,8 @@ export const BotAvatar = defineComponent({
     track: { type: String, default: undefined },
     /** Freeze the gaze: [yaw, pitch] in degrees or "yaw pitch". */
     pose: { type: [String, Array], default: undefined },
+    /** Where it looks while not following the pointer: [yaw, pitch] in degrees or "yaw pitch". */
+    idle: { type: [String, Array], default: undefined },
     /** Held expression: 'neutral' (default) | 'happy' | 'angry'. */
     expression: { type: String, default: undefined },
     /** 'off': no idle blinking. */
@@ -72,7 +74,7 @@ export const BotAvatar = defineComponent({
       if (rig) attrs['^rig'] = rig;
       if (typeof props.pack === 'string') attrs['^pack'] = props.pack;
       for (const k of ATTRS) if (props[k] != null) attrs['^' + k] = props[k];
-      if (props.pose != null) attrs['^pose'] = Array.isArray(props.pose) ? props.pose.join(' ') : props.pose;
+      for (const k of ['pose', 'idle']) if (props[k] != null) attrs['^' + k] = Array.isArray(props[k]) ? props[k].join(' ') : props[k];
       return h('bot-avatar', attrs);
     };
   },

@@ -63,6 +63,11 @@ export interface BotAvatarElement extends HTMLElement {
   track: AvatarTrack | null;
   /** "yaw pitch" in degrees (set an array [yaw, pitch] or a string); null = follow the pointer. */
   pose: string | null;
+  /**
+   * Where it looks while not following the pointer: "yaw pitch" in degrees (set an array or a
+   * string). yaw > 0 = the viewer's right, pitch < 0 = up. null = the rig's idle pose ("12 -9").
+   */
+  idle: string | null;
   src: string | null;
   eyes: string | null;
   hair: string | null;

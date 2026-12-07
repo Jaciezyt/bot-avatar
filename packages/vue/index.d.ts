@@ -12,6 +12,8 @@ export interface BotAvatarProps {
   track?: AvatarTrack;
   /** Freeze the gaze: [yaw, pitch] in degrees or "yaw pitch". */
   pose?: [number, number] | string;
+  /** Where it looks while not following the pointer: [yaw, pitch] in degrees or "yaw pitch" (default: the rig's, "12 -9"). */
+  idle?: [number, number] | string;
   /** Held expression: 'neutral' (default) | 'happy' | 'angry'. Play actions with ref → play(). */
   expression?: AvatarExpression | (string & {});
   /** 'off': no idle blinking. */

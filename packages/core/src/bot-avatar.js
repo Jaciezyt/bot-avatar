@@ -45,6 +45,9 @@
  *                                [data-bot-zone] ancestor (e.g. a chat row), else idle;
  *            "page"            – follow the pointer anywhere in the window.
  *   pose     "yaw pitch" gaze in degrees – freeze the look direction (static/debug).
+ *   idle     "yaw pitch" in degrees – where it looks while not following the pointer
+ *            (overrides rig.idle; Rin and the maker's packs use "12 -9", a little up-right).
+ *            yaw > 0 looks to the viewer's right, pitch < 0 looks up.
  *   expression  held expression: "neutral" (default), "happy" (^ ^ eyes), "angry" (slanted
  *            lids). Switching goes through a blink. More in BotAvatar.expressions.
  *   blink    "off" – no idle blinking (it also doesn't blink with `pose` or reduced motion).
@@ -54,7 +57,7 @@
  *   (BotAvatar.clips; add your own). The eye shapes (closed line, ^ arcs, angry slant) are
  *   drawn by the shader from the eye layer, so every pack gets them without new images.
  *
- *   Every attribute is also a property (el.pack = 'x.json', el.pose = [10, -5]).
+ *   Every attribute is also a property (el.pack = 'x.json', el.pose = [10, -5], el.idle = [0, 0]).
  *   BotAvatar.undefine(id) frees a pack registered with define(). Vue / React wrappers:
  *   vue/index.js, react/index.js (import from 'bot-avatar/vue' / 'bot-avatar/react').
  *   Importing this file on a server (SSR) is a no-op.
@@ -1634,7 +1637,7 @@
     }
 
     static get observedAttributes() {
-      return ['pose', 'src', 'eyes', 'hair', 'back', 'rig', 'pack', 'track', 'expression', 'blink'];
+      return ['pose', 'idle', 'src', 'eyes', 'hair', 'back', 'rig', 'pack', 'track', 'expression', 'blink'];
     }
 
     constructor() {
@@ -1647,6 +1650,7 @@
       this.yaw = this.pitch = this.vy = this.vp = 0;
       this.ex = this.ey = this.vex = this.vey = 0;
       this.lockYaw = this.vLock = 0; // the side locks trail the head yaw
+      this.following = false; // looking at the pointer (else resting at the idle pose)
       // expression + playing actions (one clip per layer, see LAYERS) → this.fx, the current
       // value of every channel
       this.expr = EXPRESSIONS.neutral;
@@ -1702,7 +1706,8 @@
       if (!this.isConnected) return;
       const r = this.config;
       if (!keepPose) {
-        const idle = r.idle ?? r.rest;
+        const idle = this.idlePose();
+        this.following = false;
         this.gy = idle.yaw;
         this.gp = idle.pitch;
         [this.yaw, this.pitch] = this.headTarget();
@@ -1740,6 +1745,7 @@
         this.bindTracking();
       }
       if (name === 'pose') this.applyPose();
+      if (name === 'idle' && !this.following) this.rest(); // turn to the new idle pose
       if (name === 'expression') this.setExpression(this.getAttribute('expression'));
       if (name === 'blink' || name === 'pose') this.scheduleBlink();
     }
@@ -1856,6 +1862,7 @@
     // face looks straight at you when the pointer sits on it and fully away when far.
     lookAt(px, py) {
       if (this.hasAttribute('pose')) return;
+      this.following = true;
       const r = this.config;
       const box = this.getBoundingClientRect();
       const z = zoomOf(r);
@@ -1870,9 +1877,22 @@
     }
 
     rest() {
+      this.following = false;
       if (this.hasAttribute('pose')) return;
-      const idle = this.config.idle ?? this.config.rest;
+      const idle = this.idlePose();
       this.setGaze(idle.yaw, idle.pitch);
+    }
+
+    // Where it looks while not following the pointer: the `idle` attribute ("yaw pitch",
+    // degrees), else the rig's idle pose. The head turns as far as headYaw / headPitch
+    // allow and the eyes cover the rest, like when it follows the pointer.
+    idlePose() {
+      const a = this.getAttribute('idle');
+      if (a) {
+        const [y, p] = a.trim().split(/[\s,]+/).map(Number);
+        if (Number.isFinite(y)) return { yaw: y, pitch: Number.isFinite(p) ? p : 0 };
+      }
+      return this.config.idle ?? this.config.rest;
     }
 
     setGaze(yaw, pitch) {
@@ -2051,7 +2071,7 @@
 
   // Every attribute is also a string property (el.rig = 'mine', el.pose = [10, -5]), so
   // frameworks that prefer setting properties (React 19, Vue) just work. null removes it.
-  const REFLECTED = ['rig', 'pack', 'track', 'pose', 'src', 'eyes', 'hair', 'back', 'fallback', 'expression', 'blink'];
+  const REFLECTED = ['rig', 'pack', 'track', 'pose', 'idle', 'src', 'eyes', 'hair', 'back', 'fallback', 'expression', 'blink'];
   for (const name of REFLECTED)
     Object.defineProperty(BotAvatar.prototype, name, {
       configurable: true,
