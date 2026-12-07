@@ -25,14 +25,12 @@ const en: Messages = {
   },
   home: {
     hero: {
-      badge: 'Web Component · Vue · React',
       title1: 'Bot avatars that',
       title2: 'look back at you',
       lead: 'Turn one flat, front-facing drawing into a 2.5D avatar that turns its head, blinks and makes faces. It is a web component, so it works in Vue, React or plain HTML.',
       start: 'Get started',
       make: 'Make an avatar',
       hint: 'Move your mouse around. Click her for an action.',
-      rowSub: 'Watching you right now',
     },
     play: {
       eyebrow: 'Playground',

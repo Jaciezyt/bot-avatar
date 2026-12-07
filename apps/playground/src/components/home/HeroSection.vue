@@ -3,9 +3,7 @@ import { ref } from 'vue';
 import type { AvatarAction } from 'bot-avatar';
 import { BotAvatar } from 'bot-avatar-vue';
 import AvatarStage from '../avatar/AvatarStage.vue';
-import ChatRow from '../avatar/ChatRow.vue';
 import UiButton from '../ui/UiButton.vue';
-import UiBadge from '../ui/UiBadge.vue';
 import CodePill from '../ui/CodePill.vue';
 import { rinProps } from '../../lib/rin';
 import { t } from '../../i18n';
@@ -21,7 +19,6 @@ const poke = () => big.value?.play(cycle[next++ % cycle.length]);
   <section class="hero">
     <div class="container grid">
       <div class="copy">
-        <UiBadge tone="brand">{{ t('home.hero.badge') }}</UiBadge>
         <h1>
           {{ t('home.hero.title1') }}<br />
           <span class="grad">{{ t('home.hero.title2') }}</span>
@@ -43,11 +40,6 @@ const poke = () => big.value?.play(cycle[next++ % cycle.length]);
             <p class="hint">{{ t('home.hero.hint') }}</p>
           </template>
         </AvatarStage>
-        <div class="float">
-          <ChatRow name="Rin Bot" :text="t('home.hero.rowSub')" verified size="sm" :zone="false">
-            <template #avatar><BotAvatar v-bind="rinProps" track="page" /></template>
-          </ChatRow>
-        </div>
       </div>
     </div>
   </section>
@@ -71,23 +63,13 @@ h1 { font-size: clamp(38px, 5.6vw, 64px); font-weight: 780; letter-spacing: -0.0
 .ctas { display: flex; flex-wrap: wrap; gap: 10px; }
 .copy :deep(.pill) { width: max-content; max-width: 100%; }
 
-.visual { position: relative; min-width: 0; }
+.visual { min-width: 0; }
 .poke { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
 .poke :deep(bot-avatar) { width: min(270px, 58vw); }
 .hint { color: var(--text-3); font-size: 13px; text-align: center; }
-.float {
-  position: absolute; left: -36px; bottom: 64px; width: 260px; padding: 4px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
-}
-.float :deep(.row) { padding: 8px 10px; }
-.float :deep(.row:hover) { background: none; }
 
-@media (max-width: 980px) {
-  .float { left: 12px; bottom: 56px; width: 236px; }
-}
 @media (max-width: 860px) {
   .hero { padding: 40px 0 32px; }
   .grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
-  .float { display: none; }
 }
 </style>

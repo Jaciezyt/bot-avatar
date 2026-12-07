@@ -24,14 +24,12 @@ const zh = {
   },
   home: {
     hero: {
-      badge: 'Web Component · Vue · React',
       title1: '会看着你的',
       title2: 'bot 头像',
       lead: '只要一张正面的平涂角色图，就能做出会转头、会眨眼、有表情的 2.5D 头像。它是一个 Web Component，在 Vue、React 和纯 HTML 里都能用。',
       start: '快速上手',
       make: '做一个头像',
       hint: '移动鼠标试试，点她一下会有动作',
-      rowSub: '正看着你呢',
     },
     play: {
       eyebrow: '组件演示',
