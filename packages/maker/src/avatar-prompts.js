@@ -7,11 +7,13 @@ window.AVATAR_PROMPTS = {
   front: `Redraw the character from the attached image as a minimal chibi "bot" head avatar, seen straight from the FRONT.
 
 Character
-- Keep who they are: same hair color, hairstyle and bangs (including small details like an ahoge or tufts sticking out), same skin tone, same hair accessories (ribbons, clips, hats, animal ears).
-- Long hair hangs down only at the LEFT and RIGHT sides of the head, as two separate parts with nothing between them under the chin. The back of the hair and its darker inner side stay hidden behind the head: they never show under the chin, however long the character's hair is.
+- Keep who they are: same hair color, hairstyle (without its long back hair, see the next point) and bangs (including small details like an ahoge or tufts sticking out), same skin tone, same hair accessories (ribbons, clips, hats, animal ears).
+- No long back hair (important): the long hair that hangs down BEHIND the head (the back of long straight hair, the back curtain of a hime cut, hair falling past the shoulders) is not drawn at all, however long it is in the original, and does not peek out at the sides of the head either. The hair covers only the top and the two sides of the head and stops there: it does not wrap around the jaw or the chin. Only the side locks hanging down IN FRONT, right beside the cheeks, and ponytails, twin tails or braids hang lower.
+- The side locks on the left and right hang down as two separate parts with nothing between them under the chin: below the chin, from the left side lock to the right one, the chin's outline borders the background directly. The back of the hair and its darker inner side stay hidden behind the head: no dark band or crescent of hair hugs the chin from below.
 - Head only: no neck, no body, no hands. Nothing in front of the face (no glasses, masks or hands).
 
 Face (important: very minimal, like a bot / app icon avatar, NOT a detailed anime face)
+- Face shape: wide, soft and round like a mochi, with full round cheeks and a broad, rounded chin, about as wide as it is tall. NOT a narrow face and NOT a pointed or V-shaped chin, even if the original character has one.
 - Eyes: two simple solid vertical ovals, each filled with ONE flat color: the character's own eye color as a clear, medium-dark tone, a bit darker than in the original picture and clearly darker than the skin so the eyes stand out. Keep its hue and keep it clearly colored (turquoise eyes → medium teal blue, blue eyes → medium blue, purple eyes → medium plum, green eyes → medium green, amber or brown eyes → medium-dark warm brown). Not near-black, not grayish or slate, and not a light pastel either.
 - No white of the eye, no pupil, no iris rings, no highlight or shine dots, no eyelashes, no eyelid lines, no eyebrows.
 - The eyes are BIG and plump, bigger than you would normally draw them: each one about 1/6 of the face width wide and about 1/4 of the face width tall (an upright oval like a jelly bean, not a thin slit or a small dot). Exactly the same size, height and color (unless the character's two eyes really are different colors), about half the face width apart (center to center), at about the vertical middle of the face, fully visible below the bangs.
@@ -26,11 +28,12 @@ Pose
 Style (important: the image will be cut into layers automatically)
 - Flat cel colors like a sticker: flat color fills, at most one flat darker shadow tone in the hair, no outlines or line art, no gradients, no texture, no glow, no shading on the face (also no shadow under the bangs: the skin between and below the bangs is the same flat skin color).
 - Chibi "mochi" proportions: a big, wide, soft, round head with the face in its lower half.
+- Hair is drawn in solid locks with simple tips. No thin single strands, wisps or flyaway hairs: every strand is at least about 2% of the canvas width wide (apart from its pointed tip). No strand curves away from the rest of the hair with a thin sliver of background between them.
 
 Framing
 - Only the head, centered, about 80% of the canvas width, nothing cropped: the whole hairstyle and all accessories visible.
-- Hair length: chibi hair is short. Hair hanging down at the sides of the head (side hair, side locks, curls, tails) ends at most about one third of a head height below the chin, even if the character's hair is much longer: shorten it and keep the style recognizable. Every hair tip must end inside the canvas, with a clear green margin of at least 5% on all four sides. Nothing may touch or run off the edge.
-- Under the chin: only background. Between the hair on the left and the hair on the right, the lower edge of the chin meets the background directly. No back hair (not even its darker inner side), neck, collar or shadow shows under the chin.
+- Hair length: chibi hair is short. Side locks, curls and tails hanging down at the sides of the face end at most about one third of a head height below the chin, even if the character's hair is much longer: shorten them and keep the style recognizable. Long back hair is not drawn at all (see "No long back hair" above). Every hair tip must end inside the canvas, with a clear background margin of at least 5% on all four sides. Nothing may touch or run off the edge.
+- Under the chin: only background. Between the hair on the left and the hair on the right, the lower edge of the chin meets the background directly. No back hair (not even its darker inner side, and no dark band or crescent of hair hugging the chin), neck, collar or shadow shows under the chin.
 - Background: one solid, flat, pure green #00FF00 everywhere. If the character has green hair, eyes or accessories, use pure magenta #FF00FF instead. No shadow, no gradient, no checkerboard, no text, no border, no frame.
 - Square 1:1, at least 1024×1024 pixels.`,
 
