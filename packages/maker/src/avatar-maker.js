@@ -1015,7 +1015,31 @@
     // "same" can still be a couple of ΔE apart: shift A's skin onto F's so the parts taken
     // from A (under the bangs, where the eyes were) don't show as a faint patch
     const skinShift = sameSkin ? skinF.color.map((c, k) => c - skin[k]) : [0, 0, 0];
-    const faceAll = mapMask(n, (i) => face[i] || earMask[i]);
+    // Hair clips and other small accessories pinned on the bangs: ② keeps them (they aren't
+    // hair), now partly over the uncovered forehead, so they aren't front hair and the back
+    // layer would carry them: turning, they'd slide under the face and get cut off. In ① they
+    // sit on top of the bangs, so they go into the front hair layer; the face goes on as skin
+    // under them and the back layer gets the hair around them.
+    const clip = new Uint8Array(n);
+    {
+      const nearFace = dilate(mapMask(n, (i) => face[i] || earMask[i]), w, h, 3);
+      const onBangs = dilate(front, w, h, 3);
+      const cand = mapMask(n, (i) => F.a[i] > 0.99 && A.a[i] > 0.99 && diff[i] < 30 && tF[i] > 0.5 && tA[i] > 0.5 && !hairLike[i] && !face[i]);
+      const { lab: lb, comps } = label(cand, w, h);
+      const byFace = new Uint8Array(comps.length + 1), byBangs = new Uint8Array(comps.length + 1);
+      for (let i = 0; i < n; i++) if (lb[i]) (byFace[lb[i]] |= nearFace[i]), (byBangs[lb[i]] |= onBangs[i]);
+      // small, above the bottom of the eyes (not an earring), touching both the face and the bangs
+      const keep = new Set(comps.filter((c) => c.area > n * 0.0003 && c.area < n * 0.01 && c.cy < ghostY && byFace[c.id] && byBangs[c.id]).map((c) => c.id));
+      if (keep.size) {
+        // with what it encloses (a star's inside may be close to the hair color) and its soft edge
+        const m = dilate(fillHoles(mapMask(n, (i) => keep.has(lb[i])), w, h), w, h, 1);
+        for (let i = 0; i < n; i++) clip[i] = m[i] && F.a[i] > 0.02 ? 1 : 0;
+      }
+    }
+    // the part of it over the face: where the face's outline, rounded over the clip, runs
+    const faceRound = close(mapMask(n, (i) => face[i] || earMask[i]), w, h, Math.round(0.06 * fb.w));
+    const clipFace = mapMask(n, (i) => clip[i] && faceRound[i]);
+    const faceAll = mapMask(n, (i) => face[i] || earMask[i] || clipFace[i]);
     const faceIn = erode(faceAll, w, h, 1);
     const faceNear = dilate(faceAll, w, h, 2);
     // Under the removed bangs (F has hair there) and above the bottom of the eyes, A should be
@@ -1179,6 +1203,30 @@
           faceL.g[i] = chans[1][k] / bwt[k];
           faceL.b[i] = chans[2][k] / bwt[k];
         }
+    }
+    // the clips (see above): on top, exactly as in ①; skin under them on the face; the hair
+    // around them in the back layer
+    if (clip.some((v) => v)) {
+      const { near } = edt(mapMask(n, (i) => !clip[i] && !faceIn[i] && back.a[i] > 0.5), w, h);
+      for (let i = 0; i < n; i++) {
+        if (!clip[i]) continue;
+        hair.a[i] = F.a[i];
+        hair.r[i] = F.r[i];
+        hair.g[i] = F.g[i];
+        hair.b[i] = F.b[i];
+        if (clipFace[i]) {
+          faceL.a[i] = 1;
+          faceL.r[i] = skin[0] + skinShift[0];
+          faceL.g[i] = skin[1] + skinShift[1];
+          faceL.b[i] = skin[2] + skinShift[2];
+        }
+        if (!faceIn[i]) {
+          const j = near[i];
+          back.r[i] = back.r[j];
+          back.g[i] = back.g[j];
+          back.b[i] = back.b[j];
+        }
+      }
     }
 
     await step('生成贴图');
@@ -1411,6 +1459,7 @@
       debug.face = show(face);
       debug.ears = show(mapMask(n, (i) => earMask[i] || earInMask[i]));
       debug.eyes = show(eyeCore);
+      debug.clip = show(clip);
     }
 
     return {
