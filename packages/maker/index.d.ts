@@ -14,9 +14,10 @@ export interface MakerOptions {
   onProgress?: (message: string) => void;
   /**
    * Optional picture ③: picture ① with the front hair recolored (prompt ③). Next to a side lock
-   * it decides what belongs to the lock: shadow-colored strokes it recolored do, hair it left in
-   * its own color doesn't (even if picture ② removed it). Ignored, with a note, when it doesn't
-   * line up with picture ① or doesn't have the front hair recolored.
+   * it decides what belongs to the lock: what it recolored does (shadow-colored strokes, hair
+   * picture ② kept), hair it left in its own color doesn't (even if picture ② removed it).
+   * Ignored, with a note, when it doesn't line up with picture ① or doesn't have the front hair
+   * recolored.
    */
   recolor?: MakerSource;
 }

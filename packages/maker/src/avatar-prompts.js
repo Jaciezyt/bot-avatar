@@ -59,8 +59,8 @@ Everything else stays pixel-identical
   // Optional, also in the same chat, with picture ① attached again. The splitter can't tell a
   // dark stroke on a lock from the dark back hair showing between strands (② fills the removed
   // lock with that same tone); in this picture the model marks which is which. It also shows
-  // back hair that ② took away along with a lock. It only has to recolor: asking it to keep the
-  // front hair alone on the background made it keep all the hair.
+  // back hair that ② took away along with a lock, and lock hair ② left. It only has to recolor:
+  // asking it to keep the front hair alone on the background made it keep all the hair.
   recolor: `Make one more picture from the FIRST image you drew (the one WITH the bangs, attached again here), with exactly ONE change: recolor the front hair, which is the hair you removed in the second picture.
 
 Recolor

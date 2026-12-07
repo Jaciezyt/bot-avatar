@@ -4,8 +4,8 @@
  *   F  front view of the character's head (chibi, flat colors, solid background)
  *   A  the same picture with the front hair (bangs, locks in front of the face) removed
  *   R  optional: F with the front hair recolored (magenta, its strokes dark purple). It only
- *      settles, next to a lock, what belongs to the lock: shadow-colored strokes it recolored,
- *      but not hair it left alone (which A may have removed along with the lock).
+ *      settles, next to a lock, what belongs to the lock: what it recolored (shadow-colored
+ *      strokes, hair A kept), not what it left alone (which A may have removed with the lock).
  *      (see avatar-prompts.js for how all three are asked for)
  *
  *   const pack = await AvatarMaker.build(fileF, fileA, { name: 'Mika', recolor: fileR });
@@ -953,7 +953,7 @@
       let inF = 0, hit = 0;
       for (let i = 0; i < n; i++) if (front0[i] && F.a[i] > 0.99) inF++, (hit += rec[i]);
       const cover = inF ? hit / inF : 0;
-      recolorInfo = { iou: Math.round(alR.iou * 1000) / 1000, cover: Math.round(cover * 1000) / 1000, added: 0, removed: 0 };
+      recolorInfo = { iou: Math.round(alR.iou * 1000) / 1000, cover: Math.round(cover * 1000) / 1000, added: 0, kept: 0, removed: 0 };
       if (cover < 0.6) notes.push('第三张图里的前发没有改色，没有用它（提示词 ③ 要在第一张图上把前发改成品红）。');
       else recolored = rec;
     }
@@ -985,6 +985,33 @@
       const strokes = mapMask(n, (i) => shade(i) && (byShape(i) || byR[i]));
       if (recolorInfo) for (let i = 0; i < n; i++) if (strokes[i] && byR[i] && !byShape(i)) recolorInfo.added++;
       front = mapMask(n, (i) => front[i] || strokes[i]);
+    }
+    // ③ also shows lock hair that ② kept: beside the face, ② sometimes takes the outer part of a
+    // lock for the head's outline and leaves it, so only the rest of the lock swings and the bangs
+    // layer has a piece missing. Hair ③ recolored, touching the lock, below the top of the face
+    // and beside it, joins the lock (solid pieces only, as below). Behind it the back layer gets
+    // what ② should have drawn there, the hair's shadow tone; with the hair left in the back
+    // layer, a copy of it would stay behind when the lock swings. Not above the face (face
+    // further down the same column): that's the hairline, which doesn't move apart from the back
+    // hair when turning, and taking it would only cut the hair layer off along the top of the face.
+    const keptLock = new Uint8Array(n);
+    if (recolored) {
+      const faceLow = new Int32Array(w).fill(-1);
+      for (let i = 0; i < n; i++) if (face[i]) faceLow[i % w] = Math.max(faceLow[i % w], (i / w) | 0);
+      const cand = mapMask(n, (i) => recolored[i] && !front[i] && F.a[i] > 0.99 && A.a[i] > 0.5 && tF[i] > 0.5 && !face[i] && !underJaw[i] && !eyeZone[i] && i / w >= fb.y0 && (i / w | 0) > faceLow[i % w]);
+      const r = Math.max(2, Math.round(2 * (w / 1024)));
+      const { lab: lb, comps } = label(open(cand, w, h, r), w, h);
+      const nextTo = dilate(front, w, h, r + 2);
+      const touch = new Uint8Array(comps.length + 1);
+      for (let i = 0; i < n; i++) if (lb[i] && nextTo[i]) touch[lb[i]] = 1;
+      const keep = new Set(comps.filter((c) => c.area > n * 0.0003 && touch[c.id]).map((c) => c.id));
+      if (keep.size) {
+        // (grown back over the thin tips the opening shaved off)
+        const near = dilate(mapMask(n, (i) => keep.has(lb[i])), w, h, Math.round(10 * (w / 1024)));
+        for (let i = 0; i < n; i++) if (cand[i] && near[i]) keptLock[i] = 1;
+        for (let i = 0; i < n; i++) if (keptLock[i]) recolorInfo.kept++;
+        front = mapMask(n, (i) => front[i] || keptLock[i]);
+      }
     }
     // ③ also says which hair next to a lock is NOT front hair: what it left in its own color. ②
     // often takes a strand of the back hair along with a lock (it's then "changed" = front);
@@ -1192,6 +1219,12 @@
         back.r[i] = (pf * (F.r[i] + sf * (c[0] - skin[0])) + pa * (A.r[i] + (1 - t) * (c[0] - skin[0]))) / back.a[i];
         back.g[i] = (pf * (F.g[i] + sf * (c[1] - skin[1])) + pa * (A.g[i] + (1 - t) * (c[1] - skin[1]))) / back.a[i];
         back.b[i] = (pf * (F.b[i] + sf * (c[2] - skin[2])) + pa * (A.b[i] + (1 - t) * (c[2] - skin[2]))) / back.a[i];
+      }
+      // behind the lock hair ② kept (keptLock above): the shadow tone ② should have drawn there
+      if (keptLock[i]) {
+        back.r[i] = dark[0];
+        back.g[i] = dark[1];
+        back.b[i] = dark[2];
       }
       // face: face + ears; the soft border unmixed against the dark hair behind it — except
       // where the face meets the background (the chin): the keying already took the
