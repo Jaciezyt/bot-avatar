@@ -1037,6 +1037,12 @@
         front = mapMask(n, (i) => front[i] && !notLock[i]);
         front0 = mapMask(n, (i) => front0[i] && !notLock[i]);
       }
+      // The hair ③ left alone includes its antialiased outline against the background: the ring
+      // below would otherwise crawl along that 1-2 px edge and leave a thin line in the hair layer
+      // that swings away with the lock.
+      const nearB = dilate(backR, w, h, 3);
+      for (let i = 0; i < n; i++)
+        if (nearB[i] && !backR[i] && F.a[i] > 0.02 && F.a[i] <= 0.99 && !recolored[i] && !front[i] && !face[i] && i / w >= fb.y0) backR[i] = 1;
     }
     const shadowHair = mapMask(n, (i) => hasShadow && F.a[i] > 0.5 && !front[i] && dE(PF, i, darkLab) < 14);
     // grow into the hair around it (identical in F and A, so invisible at rest)
