@@ -20,8 +20,3 @@ export async function removeSaved(id: string) {
 }
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-
-export function ago(iso: string) {
-  const m = Math.round((Date.now() - +new Date(iso)) / 60000);
-  return m < 1 ? '刚刚' : m < 60 ? `${m} 分钟` : m < 1440 ? `${Math.round(m / 60)} 小时` : `${Math.round(m / 1440)} 天`;
-}

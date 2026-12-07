@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref, watch, onBeforeUnmount } from 'vue';
+import Icon from '../ui/Icon.vue';
+import { t } from '../../i18n';
 
+/** A picture slot: click to choose, drop a file in, or paste. Can also pick a color off the picture. */
 const props = defineProps<{ file: Blob | null; tag: string; title: string; picking?: boolean }>();
 const emit = defineEmits<{ file: [Blob]; color: [[number, number, number]] }>();
 
@@ -64,26 +67,35 @@ function onClick(e: MouseEvent) {
     <input ref="input" type="file" accept="image/*" hidden @change="onChange" />
     <img v-show="file" ref="img" :src="url || undefined" alt="" />
     <span class="tag">{{ tag }}</span>
-    <span class="label"><b>{{ title }}</b><small>点击选择 · 拖进来 · 粘贴</small></span>
+    <span class="label">
+      <span class="ic"><Icon name="upload" :size="18" /></span>
+      <b>{{ title }}</b>
+      <small>{{ t('maker.step2.drop') }}</small>
+    </span>
   </label>
 </template>
 
 <style scoped>
 .drop {
-  position: relative; aspect-ratio: 1; border: 1.5px dashed var(--line-strong); border-radius: 16px;
-  display: grid; place-items: center; text-align: center; cursor: pointer; overflow: hidden; color: var(--muted);
-  font-size: 14px; background: #070707; transition: border-color 120ms ease, background-color 120ms ease;
+  position: relative; aspect-ratio: 1; border: 1.5px dashed var(--border-strong); border-radius: var(--radius-lg);
+  display: grid; place-items: center; text-align: center; cursor: pointer; overflow: hidden; color: var(--text-3);
+  font-size: 14px; background: var(--bg-soft); transition: border-color 0.15s, background-color 0.15s;
 }
-.drop:hover, .drop.over { border-color: var(--muted); background: #0e0e0e; }
-.drop.filled { border-style: solid; }
+.drop:hover, .drop.over { border-color: var(--brand); background: var(--brand-soft); }
+.drop.filled { border-style: solid; border-color: var(--border); background: var(--surface); }
 .drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .drop.filled .label { display: none; }
-.drop .label b { display: block; color: var(--text); font-weight: 600; margin-bottom: 4px; }
-.drop .label small { font-size: 12px; }
-.drop .tag {
-  position: absolute; left: 8px; top: 8px; font-size: 12px; background: rgba(0, 0, 0, 0.7); color: var(--text);
+.label { display: grid; justify-items: center; gap: 4px; padding: 12px; }
+.ic {
+  width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; margin-bottom: 6px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+}
+.label b { color: var(--text); font-weight: 600; font-size: 14px; }
+.label small { font-size: 12px; }
+.tag {
+  position: absolute; left: 8px; top: 8px; font-size: 12px; background: rgba(0, 0, 0, 0.65); color: #fff;
   padding: 2px 8px; border-radius: 999px; display: none;
 }
 .drop.filled .tag { display: block; }
-.drop.picking { cursor: crosshair; border-color: var(--accent); }
+.drop.picking { cursor: crosshair; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 </style>
