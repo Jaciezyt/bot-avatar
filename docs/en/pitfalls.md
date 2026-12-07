@@ -1,0 +1,264 @@
+# Pitfalls and lessons
+
+This is the log of what went wrong, from building Rin to the general-purpose maker, and why things are the way they are now. Read it all before changing the prompts (`packages/maker/src/avatar-prompts.js`) or the layer-splitting code (`packages/maker/src/avatar-maker.js`).
+
+All numbers are measured: the pictures were generated with Gemini (agy's `image-generator`), and sizes are given as ratios of the face width. Each prompt version was only tried on 3 to 7 pictures, so treat the numbers as trends.
+
+The page covers prompts, feedback on the look, the renderer, expressions and actions, layer splitting, engineering and test tooling, and ends with the problems that are still open.
+
+## Prompt notes
+
+### Every requirement is something the splitter needs
+
+Don't delete a requirement casually. Each one is load-bearing.
+
+| Requirement in the prompt | What the splitter uses it for, and what happens without it |
+| --- | --- |
+| A pure background `#00FF00`; `#FF00FF` when the character has green on them | Keying out the background. An impure background (shadows, gradients, borders, checkerboards) can't be keyed out cleanly. For characters with green eyes the model switches to magenta by itself, which works. |
+| Flat colors, no outlines, no gradients, **no shadows on the face** | Face and hair are separated by distance from the skin color. Outlines and gradients get taken for hair, or turn into a layer of noise. |
+| **No shadows under the bangs either** | One v3 picture drew a darker skin color in the gaps of the bangs. Those pixels sit between skin and hair and were assigned to the two layers at random, leaving flecks on the forehead when turning. |
+| Front view, left-right symmetrical, two equally large and equally high eyes | The eyes are recognized as a symmetrical pair of blobs, and the skull is also fitted assuming symmetry. |
+| Only the head: no neck, body or hands; nothing in front of the face (glasses, hands, mask) | The face is one region of skin color, and anything hidden can't be filled in. |
+| Head fills 80% of the picture, nothing cropped | Turning needs room to draw outward, and hair that is cropped shows a straight edge when turning. |
+| Written in English | More reliable with image models. |
+
+### The bot face (a style chosen by the user)
+
+- The eyes are **two solid vertical ellipses**, keeping the hue of the character's pupil color, medium to dark (see "Eye color" below).
+- **No** whites, pupils, iris rings, highlights, eyelashes, eyelid lines or eyebrows. Eyes that are too fine "don't fit the bot style", and when the eye layer moves as a whole, detailed eyes also look pasted on more easily.
+- **No mouth or nose.** A mouth is "optional, but unnecessary", so it is simply omitted.
+- Blush is optional: two small pale pink ellipses below and outside the eyes.
+
+### Eye size: give concrete ratios, because the AI always draws them small
+
+| Prompt wording | Measured eye width / face width |
+| --- | --- |
+| "fairly small" (the first bot prompt, which was wrong) | 0.08–0.12 |
+| "BIG, about 1/7 of the face width, about twice as tall as wide" | 0.11–0.13 |
+| **"Bigger than you usually draw them, about 1/6 wide and 1/4 tall of the face width"** (current) | 0.12–0.155, mostly around 0.14 |
+| Rin (reference) | 0.141 (height 0.262) |
+
+- The first version's eyes were small mainly because the prompt asked for "small eyes". After changing to "BIG" plus 1/7 they were still on the small side: the AI draws a little under whatever ratio it is given.
+- Give **concrete ratios in both directions**, and say outright "bigger than you usually draw them".
+- Even so it is not guaranteed, so the splitter has a fallback: if the eyes' √(width × height) is more than 5% below Rin's ratio (0.19 of the face width), they are enlarged around their own centers (up to 1.4×). The Maker page also has an Eye size slider for adjusting by hand.
+
+### Eye color: keep the pupil's hue, medium to dark, clearly apart from the skin
+
+In the table, brightness is L\* (0 black to 100 white), and a higher chroma C means a more vivid color.
+
+| Prompt wording | Measured | How it looked |
+| --- | --- | --- |
+| "A dark version of the pupil color, slightly darkened", with the example "blue eyes → deep slate blue" | Nadeshiko L\* 35 / C 17, the pink-haired cat-ear girl L\* 44 / C 19 | Dark grey-blue. Nadeshiko's original was a bright cyan-blue, so "too dark" |
+| "Keep the hue, vivid color, medium to dark, not near black, not grey, not pastel" | L\* 48–64, C 27–58 | Vivid, but some were too light (light sky blue L\* 64); the boy's amber was almost invisible on tan skin |
+| Add "slightly darker than the original, **clearly darker than the skin**", with an example for amber / brown eyes (current) | Both Nadeshiko pictures teal-blue L\* 48, the boy medium brown L\* 37 | Good |
+| Rin (reference) | L\* 41 / C 29 | |
+
+- Examples get copied: write "deep slate blue" and it draws slate blue. Write the example color as the one you actually want.
+- Saying only "keep the pupil color" is not enough: light pupils (cyan, light blue, amber) get drawn as light as the original, looking pastel on pale skin and vanishing on dark skin. Say "clearly darker than the skin".
+- The splitter has a fallback too, but it only darkens: when the eye brightness is above min(52, skin L\* − 35), it scales it down to that value (`rig.eyes.light`).
+- **It does not brighten automatically.** Brightening eyes that were too dark was tried: dark grey-blue was still grey after brightening, dark brown became a reddish muddy brown, and black eyes may be exactly what the character has. For eyes that are too dark, use the Eye brightness slider by hand.
+- Realistic detailed eyes (with whites and highlights) are not adjusted. Only solid eyes are.
+
+### Skin color: give a value and say what it must not be
+
+- The first version said only "the rest of the face is one flat skin color" with no value, and got peach (252,212,180), which looked "a bit yellow".
+- The current wording is "close to `#FBF2E6` (almost white with a hint of warmth), **NOT yellow, orange, peach or tan**", which produces (247–249, 235–239, 216–221).
+- **Always say "characters with medium or dark skin keep their own skin color"**, otherwise dark-skinned characters get whitewashed. With that wording, the test boy stayed tan.
+
+### Name the character's features you want kept
+
+- Models "simplify" ahoge and flyaway strands away as unnecessary detail. With the 1/6 prompt, 2 of 3 Nadeshiko pictures lost the ahoge. After adding "including small details such as the ahoge and flyaway strands", both pictures kept it.
+- Hair color occasionally drifts (1 of 7 Nadeshiko pictures became orange-pink). The prompt can't prevent this, so redraw.
+
+### Picture ② (front hair removed)
+
+- Send it **in the same chat**, so the model edits the picture it just drew and the two line up. The splitter aligns slight scale and shift automatically (measured IoU 0.95–0.998), but it can't align a redrawn picture.
+- Ask for "change only one thing, everything else pixel for pixel", and list what must not change: canvas, position, size, hair outline, ears, eyes, blush, accessories, colors, background.
+- Be clear about the extent of the removal, **including the side locks that hang beside the cheeks**.
+- **It must be removed cleanly.** Sometimes the model only fades the bangs, leaving semi-transparent strands on the forehead, dark edge lines of the strands, and nearly unchanged tips (denia's second picture). So say explicitly "no semi-transparent traces, outlines or tips may remain".
+- **Check both sides too:** hair that covers the face edge, cheek or blush has its overlapping part removed, so the whole face outline and both blushes show. Hair outside the face outline stays. In denia's second picture, the left hair still covered the blush and the right lock still covered the face edge.
+- **Name the side locks, and remove them over their full length** (denia: the spiral locks and the long left hair were not removed). The splitter treats "hair removed in picture ②" as the locks that swing, and what is not removed stays on the back-hair layer and only turns with the head. We once tried making the splitter automatically treat "side hair that hangs below the chin and did not change" as locks, which changed all 11 long-haired characters, and the user decided to revert it and rely on the prompt alone. The prompt now says to remove every side lock, curl and spiral on both sides from root to tip, including the parts that hang below the chin and outside the face outline, while the big masses of hair behind the head that form its outline are kept.
+- Fill the revealed part of the head with the hair's darkest shadow color.
+- **"Don't add anything to the revealed forehead."** This is preventive: a large area of forehead is empty, and the model might fill in eyebrows or other features (it hasn't happened yet).
+- Even so, picture ② often has small changes:
+  - The skin color differs from picture ① by 2–3 ΔE. It can't be seen by eye, but after splitting it becomes faint patches on the face and oval marks left where the eyes moved away. The splitter now aligns the skin color of picture ② to picture ①.
+  - Slight changes in the hair all over, or jagged dark color filled in behind the locks. The back-hair layer now uses picture ① directly outside the front-hair area.
+  - The hair outline changed: it shows when turning, and the only fix is to redraw picture ②.
+
+### Checklist after getting the pictures (the Maker page has a short version)
+
+1. Picture ①: front view, solid background, no outlines, the eyes are solid ellipses, no mouth, the head is not cropped, no shadow under the bangs, and the character's features (ahoge, accessories) are still there.
+2. Picture ②: only the bangs and side locks are missing, everything else looks exactly the same, and nothing has been added to the forehead.
+3. After splitting, look at the layer thumbnails, then **drag to a turned angle and look at the big picture.** Looking only at the front or at thumbnails misses problems.
+
+### Don't hard-code a character in the prompts
+
+The prompts from the Rin stage (`tools/agy-prompts/`) contain specific color values such as `#56739C` and `#FDF3E8`, which only suit Rin. The general version gives only descriptive requirements. The one fixed color is the light skin reference `#FBF2E6`, and it explicitly leaves an exception for dark skin.
+
+## Feedback on the look
+
+User feedback in chronological order:
+
+| Feedback | Cause | What is done now |
+| --- | --- | --- |
+| The original three-quarter picture deforms as soon as it turns: "does that look human?" | The original has one angle, and turning too far or stretching the outline pulls the features out of shape | Switched to a 2.5D front view: the AI generates a front picture, the head only turns ±18°, and the eyes cover the rest of the gaze |
+| Square face, flat chin | The face lay on the edge of the ellipsoid and didn't turn | Added the "face plate" bump so the face moves forward as a whole; `outlineFill` set to 0 |
+| Paper-like, flat head | Only one layer | Back hair / face / front hair as layers for parallax, plus turn shading and slight perspective |
+| The back of the head looks flat from the side | The original has no back half of the head | The back shell: the back-hair layer is drawn again on a half-ellipsoid shell and folds out from the far side when turning |
+| White bumps on the ears and chin | Removing the green fringe copied skin color into fine strands of hair | Fringe removal classifies by material and takes colors only from solid pixels of the same kind |
+| Side locks should hang naturally → curled too far forward → a bit thick | The tips in the generated picture curl in toward the chin | Each column hangs vertically from its root; straightening push of 0.055 (more and the tips flare out); width 0.72, length 1.12; a slower spring for the swing |
+| Eyes too realistic, the mouth is unnecessary | none | The bot-style prompt |
+| Face a bit yellow, eyes a bit small | See "Eye size" and "Skin color" above | The prompt gives ratios and color values, and the splitter enlarges the eyes automatically |
+| Nadeshiko's eye color is too dark | The prompt asked for "dark, darkened" and the example said slate (grey-blue), see "Eye color" above | The prompt now says keep the hue, medium to dark, clearly darker than the skin; colors that are too light are darkened automatically; an Eye brightness slider |
+| denia: one eye was not recognized, and the face didn't look like one layer | Picture ② didn't remove the bangs cleanly (semi-transparent strands and tips remained), and the left hair covered the blush, see "Picture ②" above | Retry with a stricter condition when eye detection fails; bang remnants painted over with skin color (eyebrows kept); leftover tips on the face go to the front-hair layer; blush cut by hair is put back on the face; the prompt was strengthened |
+| Nadeshiko's face is smaller than Rin's | The splitter scales the whole picture so its longer side fills 84% of the frame. Nadeshiko's hair flares wide at the sides, so the whole picture shrank, and her face is only 0.477 of the frame (Rin 0.523) | `rig.zoom`: scales the picture up to Rin's face-width ratio (1.096 for Nadeshiko), with the Head size slider to adjust. See "Layer splitting" below |
+| "It should be called head size, I meant the width of the face": Rin's face looks wider (rounder, cuter) | The previous item was really the size of the whole head. Normalized by the distance between the eyes, the two faces' width-to-height ratios differ by only 2%, and Rin's visible cheek is about 5% wider. It looks like much more because Rin's jaw is wider and rounder, her side hair sits outside the ears so the whole cheek shows, whereas Nadeshiko's side hair slants across the face edge | `rig.faceWidth` and the Face width slider: stretch the middle sideways and move the hair at both sides outward. The measured difference didn't match the eye's impression, so the splitter doesn't set it automatically, and the Nadeshiko example is hand-picked at 105% (115% was tried first: "too wide") |
+| The eyes move too far, and covered by hair when looking far left / right | The head turns at most 18° while the gaze goes to 40°, so the remaining 22° is all done by the eyes (Rin 0.026 UV, limit 0.035). On the side that turns away, the eye is already close to the side hair because of the turn, and moving further out sends it under the hair (most obvious on Nadeshiko) | The default range is halved: shift per degree and the limits in every direction are ×0.5 (Rin, the maker, the Nadeshiko example). ×0.6 still let Nadeshiko's eye touch the hair, and ×0.4 showed it fully. Saved avatars are unchanged, and can be reduced with the Eye movement slider |
+
+**Lessons about process**
+
+- Reporting "done" after looking only at thumbnails got rejected. Every round now checks full-size turned poses, and provides before-and-after comparisons.
+- Before changing anything, back up to `~/Desktop/rin-bot-tracker-backups/<date>_<change>/`.
+
+## The renderer
+
+The renderer lives in `packages/core/src/bot-avatar.js`.
+
+### Perspective, outline and parallax
+
+- **Perspective made the rest pose differ from the original drawing:** vertices are pre-scaled by depth to cancel the perspective, so facing forward matches the drawing pixel for pixel.
+- **The outline ghosted when turning:** at the outline, front and back layers are really the same strand of hair, so parallax has to fade to 0 at the outline.
+- **Bangs didn't line up with the back hair and head accessories** (denia): the whole front-hair layer floated at +0.05 in front of the face and the back hair at −0.06, so the same mass of hair (top of the head, the hairband, the highlight band) slid apart between the two layers when turning. → `rig.hairRamp [v0, v1]`: above v0 the front-hair layer lies in the same plane as the back hair, and it only floats out fully at v1, so only the lower half of the bangs slides across the face. The splitter sets v0 / v1 to 42% / 75% of the face height. The cost is less bang parallax (Nadeshiko's bangs cover less of the face when turning right). Rin doesn't set this parameter and is unaffected.
+- **Front and back hair "not in one layer" at the sides:** front hair (`hairDepth`) and back hair (`backDepth`) have different depths, so their hair textures slide apart when turning, most visibly where they meet. `rig.hairSide: [x0, x1]` lets the front hair settle further into the back hair's plane the closer it is to the side of the head (off by default; try `&side=0.28,0.36` in the poses page). A similar experimental parameter is `rig.hairFloat`, also off by default.
+
+### The back shell
+
+- **The back shell had a seam:** the antialiasing and green fringe on the drawing's edge was folded out. → Sample inward (`uv 0.92`) and fade in with the turn.
+- **A small "jump" from the shell fading in:** the shell (`uBackFade`) used to fade in slowly over 0–4°, and was semi-transparent during that time. Dark semi-transparent crescents showed up at the edge of the side hair, and grey patches in the V-shaped gap of the ahoge, so there was a "jump" as soon as the head turned. → It now fades in within 0–0.08° (pixels at 0° facing forward are unchanged), so there is no semi-transparent stage at small angles.
+- **Strands on the shell didn't match the front when turning** (Rin turning left or right: an extra band appeared on the side, containing another set of dark strands, and a light line on the seam): the shell sampled everything scaled down by `uv 0.92`, so the further back it went the further inward it sampled, and what folded out was a **mirror image** of the ring of strands just inside the outline, colliding head-on with the strands in front at the seam. → The shell no longer pastes the drawing. It extends the color at the outline outward: on load, the outline of the back-hair layer is measured outward from the head center in every direction, recording the outline's color and depth in that direction (`measureShellMap`, a 1024×1 texture). `uv` is only a fallback when pixels can't be read. The rest pose is pixel-identical (the shell isn't shown at 0°).
+- **Still misaligned when looking down or up** (the first version took colors by the shell vertex's own direction, which was fine for turning left and right): when pitching, points on the shell (z < 0) and the outline at the front (z > 0) move up and down in opposite directions on screen, so the color of a given direction sits higher or lower on the shell than on the front, and the dark side lock was shifted vertically across the seam. → In the fragment shader, trace back along the line of sight (camera to this pixel) to the depth where the outline lies, remove the rest pose's perspective pre-scale, and take the color by that point's direction relative to the head center. The outline depth differs in every direction, so it iterates twice. The outline depth has to include the back-hair layer's `backDepth` offset: part of Rin's outline lies inside the head ellipse, where the offset has not faded to 0 yet. A debugging trick: draw each layer as colored stripes of 5° by "which direction was sampled". If the stripes line up on both sides of the seam, the geometry is right.
+- **Geometry right, but the lock's start was still lower:** the shell used to take the color at 0.012 UV inside the outline (about 12 px), while the dark side lock at the edge is only about 10 px wide, so 12 px in is already the light hair next to it. → The color is now the average of the fully opaque pixels 1.5–6 px inside the outline (computed on load and stored in the same texture, no longer sampled from the drawing in the shader), with mipmaps for small sizes. An angle that jumps at ±180° makes the GPU pick the coarsest mip, so it is sampled with two angle parameterizations and the one that doesn't jump is used.
+- **Aligned, but "the hair at the back looks strange":** the outline color was extended backward unchanged, so the dark side lock became a rectangular block on the shell with a horizontal top edge that reached all the way to the outer outline, looking pasted on. → Going backward (measured by how far past the head ellipse it is on screen), take a slightly higher position on the outline and slant the detail downward (`flow`; the top of the head is unaffected), and blend into the hair color around it over ±20° (`fade`). "How far back" can't use the depth of this point on the shell itself: where the outline is inside the ellipse, what you see through the gap is the inner wall of the shell, whose depth is much larger and draws an arc at the ellipse's edge.
+- **A dark band in the same place:** the outline of Rin's hair falls inside the head ellipse at the upper right, so when turning, the **inner wall** of the shell shows between the outline and the ellipse's edge. Shaded by the shell's backward-facing normal, it was about 10% darker than the front next to it. → Back-facing fragments of the shell (`!gl_FrontFacing`) use the normal with z negated (on screen it stands in for the front of the head).
+
+### Stray pixels at layer edges
+
+- **A dotted dark line on the seam:** the antialiasing pixels in the outermost ring of a layer had the wrong color (ringing from bicubic resizing with premultiplied alpha in preprocessing, mostly black; the ring or two further in was also about 5 darker than the interior). Against a black background it wasn't visible, but with the shell behind it, it showed. → In `prep_front_layers.py`, every pixel within 3 px of the outer outline that isn't fully opaque takes the color of the nearest opaque pixel. Packs made by the maker don't get this treatment, but the shell color only takes fully opaque pixels, so it works for them too (regressed on Nadeshiko and denia, and the seam line on the side that turns away is gone as well).
+- **A dotted light line on the seam:** the face layer had a ring of extremely faint skin-colored pixels on the hair's outer outline (alpha 3–29/255, noise from the green keying edge judged as skin). At rest they sit on the hair's own antialiased edge and can't be seen, but the face layer doesn't shift with the back hair, so when turning they became a row of pale dots on the shell seam. → In `prep_front_layers.py`, the face layer only keeps pixels within 4 px of the solid face (alpha ≥ 0.5). What remains are scattered pale dots left where the front-hair layer's outer edge slides onto the back hair (WebP lossy compression shifts the colors of semi-transparent edges by ±5–15), and they are only visible at 8× zoom.
+- **A bright line at the front-hair cut beside the ear:** the edge pixels of the front-hair layer lying on skin were solved back as `(P − (1−t)·SKIN0) / t`, which for a small t (the pale edge of the ear) comes out pure white or near black. At rest they sit on skin and can't be seen, but when the front hair slides off onto the back hair they become a bright line. → Every pixel of the front-hair layer with alpha < 0.5 takes the color of the nearest pixel with alpha ≥ 0.5. In the rest composite only the antialiased edge pixels change (about 1200 pixels in the head change by more than 16/255, and the difference can't be seen when zoomed).
+- **A seam between front and back hair above the ear (Rin):** the front-hair layer is cut by a full horizontal row outside the ear (the ear cut in `prep_front_layers.py`), so the dark lock above the ear leaves a flat cut and a small corner at the top of the ear. → The cut now fades outward at a 0.7 slope over 110 px above the ear top. The rest composite is pixel-identical to before, and only the shape of the front-hair layer when turning changes.
+- **A light sliver in Rin's back layer where the face meets dark hair:** a thin light gap at the boundary between the face and the dark hair, now filled.
+
+### Side locks and shading
+
+- **Locks squeezed into a faint thin line when turning:** the roots' columns have different depths and get squeezed together at the ellipse's edge → smooth the root depth horizontally (`rootBlur 0.06`; too small gives thin lines, too large opens a hole by the ear).
+- **Rigid hanging opened a black hole at the ear:** the hair outside the ear stays on the back-hair layer and doesn't follow the locks.
+- **Washed out when looking up:** shading only adds the change relative to the rest pose, and only 30% of the brightening is taken.
+- **Hair showed under the chin when looking up:** in the back-hair layer, the face position fades toward the shadowed skin color toward the chin.
+
+### The eyes
+
+- **A faint outline stayed after the eyes moved away:** the erased area is a ring larger than the eye.
+- **Eye size and brightness should be adjustable:** sprite eyes are scaled around their own centers by `rig.eyes.at` / `scale` and their brightness adjusted by `rig.eyes.light` (the color multiplied by a factor). All of it happens in the shader without touching the texture, and it is adjustable live in the Maker preview.
+- **Rin's eyes became their own layer** (they used to be in mask mode: the face layer carried the eyes, and the shader erased them to skin color by a mask and drew them at the new position). Mask-mode eyes can't be enlarged, brightened or recolored separately, and can't keep their shape when Face width stretches. → `prep_front_layers.py` outputs an eye layer directly (the pupil color and coverage as alpha), the eye positions in the face layer are filled with skin color at the original resolution (the eyes grown by 3 px, the same as the old mask's erased area), and `rigs.rin.eyes` becomes `mode: 'sprite'` plus `at`. The back, front-hair and original layers are pixel-identical; the rest picture differs only by a few color levels at the eye edges (24/255 at most), which can't be seen. The skin fill is a flat color, the surrounding skin has ±1 noise, and the boundary is only visible with the contrast raised 12×.
+- **Eye color can be changed by hand:** `rig.eyes.tint = [r,g,b]` makes the shader paint the solid eyes entirely in this color (`color × alpha`), and open, closed line, ^ ^ and angry eyes all follow, with no need to split again. It is off by default, following the detected pupil color (`meta.eyes.color`, already darkened by `light`). Eyes with whites and highlights (`meta.eyes.solid === false`) would be flattened by a single color, so the Maker page offers no color picker for them. After a color is picked, the Eye brightness slider has no effect, so it is hidden.
+- **The default eye movement range was too large:** see the last row of "Feedback on the look" above. The default is now halved.
+
+### Head size and face width
+
+- **Enlarging the whole picture (`rig.zoom`) can't be only a scale change:** after enlarging, hair goes past the box and the canvas bleed (`overflow`) is not enough, so it clipped when turning. → The canvas bleed is `max(overflow, (0.5 + overflow)·zoom − 0.5)`, with the CSS `--bot-avatar-bleed` following; the pixel size used for antialiasing is divided by zoom; gaze following uses the enlarged head center; and the flat fallback's `background-size` is also multiplied by zoom. Avatars without zoom (including Rin) are pixel-identical.
+- **Face width (`rig.faceWidth`):** stretching the whole picture uniformly sideways also thickens Nadeshiko's already wide hair, so the ratio of face to hair doesn't change. → Only the middle is fully stretched (within 0.6 × `head.rx` of the head center; Nadeshiko's eyes with their movement range reach 0.177, which is inside), fading back to 1 at 1.1 × `head.rx`, and the hair outside is only shifted. The stretch happens in the vertex shader, before the perspective pre-scale, so at rest it is simply the widened drawing; the skull, locks (roots and hanging parts stretched together) and back shell are all one widened 3D head, so they don't slide apart when turning. A few other places had to follow:
+  - Sprite eyes are squashed back sideways in the fragment shader by the stretch factor, so their shape stays. The closed line, ^ ^ and angry slant are drawn in this coordinate space and so follow too.
+  - The normal's x is divided by the stretch factor (a wider head is flatter at the sides).
+  - The shell's outline texture is looked up "by direction on screen": when measuring, it walks along each direction in the widened space and, for each point, uses Newton iteration to solve back to the position on the original drawing and take the color there. The head's half-width in the shader also uses the widened value. The cache key includes faceWidth.
+  - The hair at both sides moved outward, so the canvas bleed adds that distance too.
+  - Without faceWidth, Rin and Nadeshiko are pixel-identical in 4 poses at two sizes.
+
+## Expressions and actions
+
+These concern `play()` and `expression`.
+
+- **Don't get eye shapes from new pictures:** asking the AI to draw closed eyes, ^ ^ and angry eyes for every character is unrealistic (they don't line up, the colors drift). They are now all computed in the shader from the eye layer, measuring each eye's center, size and color once on load (reading pixels at 256 px).
+- **A faint oval ring of the original eye stayed on Rin's face after closing the eyes:** mask mode erases the original eye to skin color on the face. Normally the eye that moved away still covers most of the erased spot, so it isn't visible, but after closing, the whole spot shows. At small sizes the texture goes through mipmaps, and the dark of the original eye gets blurred out beyond the soft edge of the erased area (the B channel), so it can't be erased cleanly. It doesn't show on the large image (500 px) and is obvious at 180 px. → The erasure is only strengthened while deforming (`B × 2.5`) and otherwise unchanged, keeping the picture pixel-identical. The sprite-mode face layer already has the skin filled in and doesn't have this problem; Rin is now sprite too (see "The eyes" above), so only `rin-side` is still in mask mode.
+- **Sampling the eyes squashed vertically blurred:** the coordinates are divided by the squash factor, the screen derivatives grow, the GPU picks a coarser mip level and the eyes blur completely; squashed close to shut it even samples the coarsest 1×1 level and tints the whole face with the eye color. → A negative LOD bias of `log2(lid)` when sampling, and when `lid < 0.04` it doesn't sample and draws the closed line directly.
+- **Eyes snapped open when an action was interrupted by the next:** a new action (a head shake, say) has no eye curve, so happy ^ ^ jumped back to open eyes. → The replaced action goes into a 0.2 s fade-out: the head offset decays by weight, and the eyes go from the old action's value back to the underlying value (when the new action has its own eye curve, its `'from'` picks up from there).
+- **An action on top of following exceeds the turn range:** the head is already turned 18° and then shakes ±11°. Past the range the face warps, but actions are short and 6° extra (`ACTION_MARGIN`) looks fine, and more than that is clipped.
+- **Side locks tilted with a head tilt:** the locks "hang vertically from the root", and rotating everything tilted them too. → The hanging part of the locks is first rotated back by `roll`, so after the whole head tilts it is exactly vertical.
+- **Curves for the predictable, springs for the unpredictable** (from the Grok Bot breakdown): following the pointer is a spring; actions are Bezier keyframes, so the rhythm can be controlled exactly (squash before the jump and again on landing) and `outBack` gives a bounce.
+- **Switching expressions goes through one blink:** close, change shape while closed, then open. It is more natural than morphing between two kinds of eyes directly, and it hides the switch. Neutral to angry has no shape change, and a direct transition looks more like the brows pressing down.
+
+## Layer splitting
+
+The splitting code is in `packages/maker/src/avatar-maker.js`.
+
+### Keying and the front hair
+
+- **Green keying:**
+  - The skin is far from green, so the ring of "85% skin" pixels at the edge was also taken as opaque, leaving a green line under the chin → un-blend the ring at the edge as well.
+  - The last few rows of a JPEG are not pure green → looser tolerance, and the border is cleared.
+- **The edge of the bangs coincided exactly with the skin edge of picture ②**, so a bright arc showed when turning → grow the front hair by one more ring into the surrounding hair.
+- **Feathering of the front hair** can only be done where the "grown ring" is cut off. Done on the hair's own outline, fine tips fade away, and when the locks swing, dots and lines appear under the chin.
+- **In the back-hair layer,** nothing that exists "only in picture ①" may sit near the front-hair layer, or fine tips leave ghosts after swinging away.
+- **The boundary of the lock region** can't cut through a lock. Short hair tips curl in toward the chin, and once the boundary crosses them, the lock is torn in two when swinging.
+- **The dark hair color** has to be a dark color within the main cluster of hair colors, not the darkest color outright, or the red hairband of blonde hair would be taken as the hair's shadow.
+
+### Ears, eyes and skin
+
+- **Ears:**
+  - Fine strands of hair were recognized as ears → the skin tolerance adapts, and an ear must also be "right next to the face, compact in shape, and clean in color".
+  - Real ears have inner shadows and were then rejected → loosen the "clean color" threshold.
+- **Filling the eyes:** a large eye is over 100 px wide, so the nearest-pixel fill has to reach the middle; after filling, a weighted blur removes radial streaks.
+- **The movement range of small eyes** must be at least Rin's, or small eyes hardly move.
+- **The skin colors of the two pictures differ by a few ΔE** → align picture ②'s skin to picture ①, or there are marks where the eyes moved away and patches under the bangs.
+- **The face width can include ears that sit against the face** (the boy's was about 30% too wide) → use the width at the cheeks ÷ 0.94 as the face width, or the eye size gets misjudged.
+- **Face size follows the hairstyle:** the whole picture is scaled so its longer side fills 84% of the frame, so the fluffier the hair, the smaller the face (Nadeshiko 0.477, denia 0.392, Rin 0.523). → Use the same face width as above to compute `zoom = 0.523 / face width`, not set when the difference is under 4%, limited to 0.8–1.19 (1/0.84; any larger and the hair goes too far outside the frame). denia gets clamped to 1.19 and her face is still a bit smaller than Rin's. The texture isn't changed, only enlarged when rendering, so old packs are unaffected and only a re-split gets it.
+
+### Bangs that picture ② didn't remove cleanly (denia)
+
+- A semi-transparent strand touched the eye and merged with it into a strange blob that couldn't be paired → when eye detection fails, retry using only pixels that are "clearly not skin" and an opening to break thin connections.
+- Remnants on the forehead imprinted on the face layer and slid apart from the real bangs when turning, looking like two layers → above the eyes' lower edge, where picture ① is hair, anything that differs between the pictures or that has hair in the front-hair layer is painted over with skin color, and the user is told in the notes. Judging only by "the two pictures differ" misses nearly unchanged tips; painting only the faint ones (picture ②'s non-skin degree < 0.9) misses dark edge lines.
+- **Eyebrows are also under the bangs**, and the rule above wiped them out too (found in the girl_pink and boy_brown regressions) → solid, horizontal, left-right symmetrical pairs of blobs count as eyebrows and are kept. Remnants are slanted streaks and not symmetrical.
+- Nearly unchanged tips don't count as "front hair" (front hair = hair in picture ①, changed in picture ②), so they stayed on the face and followed it, leaving a gap in the front-hair layer → between the outer edges of the two eyes and above the eyes' lower edge, hair color on the face always counts as front hair. The range can't be larger: extended to the whole face, the ears were also counted (boy_bot).
+- Antialiasing pixels between the hair beside the eyes and the eyes were counted as front hair, adding a dark arc above the eyes when turning → near the eyes, only pure hair color counts.
+
+### Seams when turning, and shadow colors
+
+- **A pale thin gap beside the locks at far left / right** (denia): the outer edge of the face layer is covered by the bangs, and when turning the bangs slide away and show the face layer's skin color. → The outer ring of the face layer (14 px, where it is covered by front hair and picture ① has hair) uses picture ①'s hair color directly, so after sliding away it is hair color that shows. After this the gap shrank from about 20 px to a hairline and didn't completely vanish. A greyish light strip in the left hair (back layer / back shell) and scattered green-fringe pixels were not tracked down.
+- **The back hair's shadow color was put into the front-hair layer** (Nadeshiko's dark pink beside the chin): "grow the front hair by a ring into the surrounding hair" (so the seam doesn't show) also grew the dark hair right beside the locks that is the same in both pictures into the front-hair layer, so when the locks swung, this dark patch moved with them while a copy stayed in the back-hair layer. → The darkest hair color (the back hair's shadow) that isn't a pixel of the front hair itself doesn't take part in "grow a ring" and stays in the back-hair layer. This only applies when the shadow color is far enough from the main hair color (ΔE > 18): in dark hair the two blur together, and this rule would kick half the hair out of the front-hair layer (found on the boy pictures in a regression).
+- **Dark back hair under the chin was taken for locks** (denia, second version): prompt ② asks to remove all locks, and the AI also removed the two patches of dark hair at the back of the head under the chin, between the locks on both sides. The splitter saw "picture ② changed" and counted them as front hair, so they moved with the locks. → Hair of the shadow color (only when ΔE > 18) that is near and below the lowest point of the face, between the locks on both sides (bounded by 12% of the face width), and is a wide, flat, thick chunk (enough area after opening, width > 1.6× height) stays whole on the back-hair layer (which uses picture ① there) and is not put in the front-hair layer. Thin dark edges on the inside of the locks and dark crescents on curled tips are unaffected (judging only by "below the face" was tried, and it took the thin dark edges on the inside of the locks away too). Prompt ② also gained a sentence: the dark hair at the back of the head is not a lock, keep it as is. 14 characters regressed with every layer pixel-identical.
+- **Multicolored hair: white bangs over dark back hair:** after removing the bangs, picture ② shows dark hair, and there is no white anywhere in the picture, while white is close to pale skin (ΔE about 13). The skin tolerance was estimated only from picture ②'s palette and came out as 22, so picture ①'s white hair was taken for skin: the face layer was covered with white, the back-hair layer's white hair was turned into a grey gradient, and the front-hair layer was left with a wisp of black. → ① When estimating the tolerance, colors that picture ① has and picture ② entirely lacks (under 0.1% share) and that are not darker than the skin (darker ones are skin shadows under the bangs) are added to the palette, and the tolerance drops to 9; ② the hair palette likewise gains the colors only picture ① has, so white counts as hair-like and goes into the front-hair layer. Only colors entirely absent from picture ② are taken because accessory greys and skin shadows are in both pictures, and adding them would change other characters. 14 characters regressed with every layer pixel-identical.
+- **Blush next to hair that wasn't removed** (denia, left cheek): it is neither skin color nor enclosed by the face, so it was put in the back-hair layer, and when turning, the face slid away and a dark hole showed beside it. → Using the color and position of the complete blush inside the face, look for a blob of the same color at the mirrored position and put it back in the face.
+
+## Components and engineering
+
+- ES modules don't load on `file://` → use plain scripts with a global; images from `file://` used as WebGL textures are treated as cross-origin by the browser → use data URLs.
+- The old read-only `rig` getter on the element threw when React 19 / Vue set properties directly → renamed to `config`, and every attribute is a readable and writable property.
+- Attaching the listener in React with `useEffect` missed the first `load` event → use a layout effect.
+- SSR: with no DOM, the whole script does nothing; when it is loaded twice, the second time is skipped.
+- `.btn { display: ... }` overrode `hidden` → `[hidden] { display: none !important }`.
+- `arr.push(...bigArray)` blows the call stack.
+
+## Test tooling
+
+- zsh doesn't word-split `$var` (`set -- $v` doesn't work), and an unmatched glob makes the whole command fail.
+- Chinese labels written onto comparison images with Pillow showed as boxes → specify the `Hiragino Sans GB` font.
+- agy:
+  - The output isn't at the requested path (sandbox); look in `~/.gemini/antigravity-cli/brain/…`.
+  - The input can't be a symlink; give a real file.
+- **Screenshots must be deterministic:** automatic blinking is on a random timer, and a screenshot may catch the eyes closed. Avatars with `pose` set don't blink (the check pages all set `pose`), and elsewhere use `blink="off"`.
+- **Looking at the rhythm of actions:** a CDP screenshot takes tens of milliseconds, so a real-time burst drops frames. The test page replaces `requestAnimationFrame` and `performance.now` with a manual clock that advances 1/30 s before every screenshot, giving deterministic frame-by-frame pictures (springs and lock swing included). For a single frame, use `el._seek('happy', 0.3)`.
+- **Regressions run every round:**
+  - Rin compared pixel for pixel against HEAD;
+  - A pose grid for about ten characters;
+  - When the layer splitting changed, every layer of about ten characters compared pixel for pixel against HEAD, with each change looked at (this is how the wiped-out eyebrows were found when changing the bang remnants);
+  - An end-to-end test of the Maker page (after `npm run dev`: upload two pictures, move sliders, save, reopen, pick a skin color, import, and check the demo list receives it; the e2e scripts in `/tmp`);
+  - When the component changed, also run the Vue / React test apps, SSR and tsc;
+  - When expressions / actions changed, look at every action frame by frame and again on a 50 px thumbnail.
+
+## Known issues still open
+
+- On characters with short side hair (the test boy), the side hair draws a dark streak by the chin when turning.
+- Accessories (hairband, cat-ear headband) show a bit or a streak at the edge of the back shell when turning.
+- A hairpin in the back-hair layer is covered by the bangs when turning.
+- The jagged dark color the AI filled in picture ② occasionally shows behind the locks.
+- Only tested in Chrome.

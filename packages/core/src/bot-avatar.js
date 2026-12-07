@@ -15,11 +15,12 @@
  *     mild perspective makes the near side fuller. At rest it all matches the drawing.
  *   - Eyes: the shader erases the eyes and redraws them shifted inside the face, so the
  *     gaze can point well past what the head turn covers. Two ways to supply them:
- *     "mask" (Rin: an eye-coverage mask over src) or "sprite" (packs: the eyes alone as
- *     their own layer, already painted out of the face — rig.eyes.mode = 'sprite'; with
+ *     "sprite" (Rin and the packs: the eyes alone as their own layer, already painted out
+ *     of the face — rig.eyes.mode = 'sprite'; with
  *     rig.eyes.at = [left u, right u, v] the sprite is also resized by rig.eyes.scale;
  *     rig.eyes.light brightens (> 1) or darkens (< 1) the sprite's color;
- *     rig.eyes.tint = [r, g, b] (0-255) paints the (flat-colored) eyes in that color instead).
+ *     rig.eyes.tint = [r, g, b] (0-255) paints the (flat-colored) eyes in that color instead),
+ *     or "mask" (an eye-coverage mask over src; only rigs['rin-side'] still uses it).
  *
  * Usage
  *   <bot-avatar rig="rin" back="back.png" src="face.png" hair="front_hair.png" eyes="eyes.png">
@@ -59,7 +60,7 @@
  *
  *   Every attribute is also a property (el.pack = 'x.json', el.pose = [10, -5], el.idle = [0, 0]).
  *   BotAvatar.undefine(id) frees a pack registered with define(). Vue / React wrappers:
- *   vue/index.js, react/index.js (import from 'bot-avatar/vue' / 'bot-avatar/react').
+ *   the bot-avatar-vue and bot-avatar-react packages. Full docs: docs/en (docs/zh in Chinese).
  *   Importing this file on a server (SSR) is a no-op.
  *
  * All avatars share one offscreen WebGL context and blit into their own 2D canvas,

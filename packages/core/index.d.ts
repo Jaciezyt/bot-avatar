@@ -3,7 +3,7 @@
 //   import 'bot-avatar-vue'        → <BotAvatar> for Vue 3
 //   import 'bot-avatar-react'      → <BotAvatar> for React 18 / 19
 
-/** A rig: head shape, bumps, side locks, eye range… (see the README, "调参"). */
+/** A rig: head shape, bumps, side locks, eye range… (see docs/en/rig.md). */
 export type AvatarRig = Record<string, unknown>;
 
 /** One avatar in one JSON file, made by the playground's maker / bot-avatar-maker. */
