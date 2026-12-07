@@ -11,6 +11,8 @@ import { t } from '../../i18n';
     <PromptBox :text="prompts.front" :label="t('maker.step1.copy1')" />
     <p v-html="t('maker.step1.then')" />
     <PromptBox :text="prompts.noFrontHair" :label="t('maker.step1.copy2')" />
+    <p v-html="t('maker.step1.optional')" />
+    <PromptBox :text="prompts.recolor" :label="t('maker.step1.copy3')" />
     <ul class="tips">
       <li v-html="t('maker.step1.tip1')" />
       <li v-html="t('maker.step1.tip2')" />

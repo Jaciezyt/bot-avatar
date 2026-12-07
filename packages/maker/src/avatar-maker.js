@@ -3,9 +3,11 @@
  *
  *   F  front view of the character's head (chibi, flat colors, solid background)
  *   A  the same picture with the front hair (bangs, locks in front of the face) removed
- *      (see avatar-prompts.js for how both are asked for)
+ *   R  optional: F with the front hair recolored (magenta, its strokes dark purple). It only
+ *      settles which shadow-colored strokes next to a lock belong to the lock.
+ *      (see avatar-prompts.js for how all three are asked for)
  *
- *   const pack = await AvatarMaker.build(fileF, fileA, { name: 'Mika' });
+ *   const pack = await AvatarMaker.build(fileF, fileA, { name: 'Mika', recolor: fileR });
  *   BotAvatar.define('mika', pack);            // <bot-avatar rig="mika">
  *
  * pack = { format: 'bot-avatar-pack', version: 1, name, rig, layers: { back, face, hair, eyes, flat } }
@@ -611,6 +613,19 @@
       A = warp(A, al);
       notes.push(`第二张图有偏移，已自动对齐（平移 ${al.dx}, ${al.dy} px，缩放 ${al.s.toFixed(3)}）。`);
     }
+    // picture ③ (optional), aligned the same way
+    let R = null, alR = null;
+    if (opts.recolor) {
+      R = key(await rasterize(opts.recolor));
+      alR = findAlignment(F, R);
+      if (alR.iou < 0.8) {
+        notes.push(`第三张图（改色）和第一张的轮廓差别很大（重合度 ${(alR.iou * 100).toFixed(0)}%），可能不是在第一张上改的颜色，没有用它。`);
+        R = null;
+      } else if (Math.abs(alR.s - 1) > 0.001 || alR.dx || alR.dy) {
+        R = warp(R, alR);
+        notes.push(`第三张图有偏移，已自动对齐（平移 ${alR.dx}, ${alR.dy} px，缩放 ${alR.s.toFixed(3)}）。`);
+      }
+    }
 
     await step('找肤色');
     const PF = labPlanes(F), PA = labPlanes(A);
@@ -928,19 +943,46 @@
         front0 = mapMask(n, (i) => front0[i] && !underJaw[i]);
       }
     }
+    // Picture ③ recolored the front hair: whatever it changed (ΔE > 25) counts as recolored. It
+    // has to cover most of the front hair, or it isn't the picture prompt ③ asks for.
+    let recolored = null, recolorInfo = null;
+    if (R) {
+      const PR = labPlanes(R);
+      const rec = mapMask(n, (i) => R.a[i] > 0.5 && F.a[i] > 0.5 && Math.hypot(PR.L[i] - PF.L[i], PR.A[i] - PF.A[i], PR.B[i] - PF.B[i]) > 25);
+      let inF = 0, hit = 0;
+      for (let i = 0; i < n; i++) if (front0[i] && F.a[i] > 0.99) inF++, (hit += rec[i]);
+      const cover = inF ? hit / inF : 0;
+      recolorInfo = { iou: Math.round(alR.iou * 1000) / 1000, cover: Math.round(cover * 1000) / 1000, added: 0 };
+      if (cover < 0.6) notes.push('第三张图里的前发没有改色，没有用它（提示词 ③ 要在第一张图上把前发改成品红）。');
+      else recolored = rec;
+    }
     // Shading strokes on a lock: ② fills the place of a removed lock with the shadow tone (as
     // the prompt asks), so a stroke of that same tone on the lock looks unchanged and isn't
     // front hair: the lock is full of gaps, and the strokes stay behind when it swings. The two
     // pictures can't tell such a stroke from the head showing behind the lock; the shape can:
     // shadow the lock closes in around (a hole in it, or a crack narrower than about 20 px
-    // with lock on both sides) is the lock's own. Wider shadow beside a lock is left alone.
+    // with lock on both sides) is the lock's own. Wider shadow beside a lock is left alone,
+    // unless picture ③ recolored it along with the lock: then it's the lock's too (touching
+    // the lock, and below the top of the face: above it ③ tends to recolor the whole top of
+    // the head, which ② keeps). ③ only adds; where it leaves a stroke alone, the shape rule
+    // still holds (a hole that should have been a stroke looks worse than the other way round).
     if (hasShadow) {
       const shade = (i) => F.a[i] > 0.99 && !front[i] && !underJaw[i] && !face[i] && !eyeZone[i] && dE(PF, i, darkLab) < 14;
       const closed = close(front, w, h, Math.round(10 * (w / 1024)));
       const filled = fillHoles(front, w, h);
       const { lab: lb, comps } = label(mapMask(n, (i) => filled[i] && !front[i]), w, h);
       const small = new Set(comps.filter((c) => c.area < n * 0.003).map((c) => c.id));
-      const strokes = mapMask(n, (i) => shade(i) && (closed[i] || small.has(lb[i])));
+      const byShape = (i) => closed[i] || small.has(lb[i]);
+      const byR = new Uint8Array(n);
+      if (recolored) {
+        const nextTo = dilate(front, w, h, 2);
+        const { lab: lr, comps: cr } = label(mapMask(n, (i) => shade(i) && recolored[i] && i / w >= fb.y0), w, h);
+        const touch = new Uint8Array(cr.length + 1);
+        for (let i = 0; i < n; i++) if (lr[i] && nextTo[i]) touch[lr[i]] = 1;
+        for (let i = 0; i < n; i++) if (lr[i] && touch[lr[i]]) byR[i] = 1;
+      }
+      const strokes = mapMask(n, (i) => shade(i) && (byShape(i) || byR[i]));
+      if (recolorInfo) for (let i = 0; i < n; i++) if (strokes[i] && byR[i] && !byShape(i)) recolorInfo.added++;
       front = mapMask(n, (i) => front[i] || strokes[i]);
     }
     const shadowHair = mapMask(n, (i) => hasShadow && F.a[i] > 0.5 && !front[i] && dE(PF, i, darkLab) < 14);
@@ -1475,6 +1517,7 @@
       debug.ears = show(mapMask(n, (i) => earMask[i] || earInMask[i]));
       debug.eyes = show(eyeCore);
       debug.clip = show(clip);
+      if (recolored) debug.recolor = show(recolored);
     }
 
     return {
@@ -1484,7 +1527,7 @@
       created: new Date().toISOString(),
       rig,
       layers,
-      meta: { skin: skin.map(Math.round), dark: dark.map(Math.round), skinTolerance: Math.round(tol * 10) / 10, alignment: al, eyes: eyeMeta, face: { w: Math.round(faceUV * 1e3) / 1e3 }, notes },
+      meta: { skin: skin.map(Math.round), dark: dark.map(Math.round), skinTolerance: Math.round(tol * 10) / 10, alignment: al, eyes: eyeMeta, face: { w: Math.round(faceUV * 1e3) / 1e3 }, ...(recolorInfo ? { recolor: recolorInfo } : {}), notes },
       ...(opts.debug ? { debug } : {}),
     };
   }

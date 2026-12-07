@@ -1,4 +1,4 @@
-// Everything the Maker page knows: the two pictures, the built avatar, the slider values, the
+// Everything the Maker page knows: the pictures, the built avatar, the slider values, the
 // eye/skin colors and saving. Created once by MakerView and shared with its parts through
 // provide/inject (useMaker()).
 import { computed, inject, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch, type InjectionKey } from 'vue';
@@ -10,7 +10,7 @@ import { t, type MsgKey } from '../i18n';
 import { makerText } from '../i18n/maker';
 
 export type RGB = [number, number, number];
-export type Slot = 'front' | 'nofront';
+export type Slot = 'front' | 'nofront' | 'recolor';
 
 interface Current {
   id: string;
@@ -34,14 +34,15 @@ const LAYERS = ['back', 'face', 'hair', 'eyes'] as const;
 export const toHex = (c: RGB) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 
 export function createMaker() {
-  // ---------- the two pictures ----------
-  const files = reactive<Record<Slot, Blob | null>>({ front: null, nofront: null });
-  let fileVer = 0; // bumps whenever either picture changes
+  // ---------- the pictures (① and ②, plus the optional ③) ----------
+  const files = reactive<Record<Slot, Blob | null>>({ front: null, nofront: null, recolor: null });
+  // bumps whenever ① or ② changes (③ only refines the bangs, so the sliders stay as they are)
+  let fileVer = 0;
   const canBuild = computed(() => !!(files.front && files.nofront));
 
-  function setFile(slot: Slot, f: Blob) {
+  function setFile(slot: Slot, f: Blob | null) {
     files[slot] = f;
-    fileVer++;
+    if (slot !== 'recolor') fileVer++;
     if (files.front && files.nofront) build();
   }
   function onPaste(e: ClipboardEvent) {
@@ -49,7 +50,7 @@ export function createMaker() {
     if (!f) return;
     // the picture box under the mouse / focused one, else the first empty one
     const target = document.querySelector<HTMLElement>('.drop:hover') || (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('.drop');
-    setFile((target?.dataset.slot as Slot) || (!files.front ? 'front' : 'nofront'), f);
+    setFile((target?.dataset.slot as Slot) || (!files.front ? 'front' : !files.nofront || files.recolor ? 'nofront' : 'recolor'), f);
   }
   onMounted(() => addEventListener('paste', onPaste));
   onBeforeUnmount(() => removeEventListener('paste', onPaste));
@@ -92,6 +93,7 @@ export function createMaker() {
       const skin = keep ? current.value!.skin : null;
       const pack = (await AvatarMaker.build(files.front, files.nofront, {
         skin: skin || undefined,
+        recolor: files.recolor || undefined,
         onProgress: (m) => (status.value = { raw: m + '…' }),
       })) as AvatarPack;
       adopt(
@@ -199,7 +201,7 @@ export function createMaker() {
         tweaks: { ...tweaks },
         eyeTint: eyeTint.value,
         skin: c.skin,
-        sources: { front: files.front, nofront: files.nofront },
+        sources: { front: files.front, nofront: files.nofront, ...(files.recolor ? { recolor: files.recolor } : {}) },
       } as SavedAvatar);
       saveStatus.value = { key: 'maker.step4.saved' };
       isSaved.value = true;
@@ -214,6 +216,7 @@ export function createMaker() {
   function openRecord(rec: SavedAvatar) {
     files.front = rec.sources?.front ?? null;
     files.nofront = rec.sources?.nofront ?? null;
+    files.recolor = rec.sources?.recolor ?? null;
     fileVer++;
     const base = rec.base || structuredClone(rec.pack.rig);
     adopt({ id: rec.id, name: rec.name, base, pack: rec.pack, skin: (rec.skin as RGB) || null, fileVer }, { ...defaultTweaks(base), ...rec.tweaks }, (rec.eyeTint as RGB) ?? null);

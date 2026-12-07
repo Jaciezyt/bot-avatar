@@ -3,9 +3,12 @@ import { ref, watch, onBeforeUnmount } from 'vue';
 import Icon from '../ui/Icon.vue';
 import { t } from '../../i18n';
 
-/** A picture slot: click to choose, drop a file in, or paste. Can also pick a color off the picture. */
-const props = defineProps<{ file: Blob | null; tag: string; title: string; picking?: boolean }>();
-const emit = defineEmits<{ file: [Blob]; color: [[number, number, number]] }>();
+/**
+ * A picture slot: click to choose, drop a file in, or paste. Can also pick a color off the
+ * picture. An optional slot (`clearable`) gets a button to take its picture out again.
+ */
+const props = defineProps<{ file: Blob | null; tag: string; title: string; picking?: boolean; clearable?: boolean }>();
+const emit = defineEmits<{ file: [Blob]; color: [[number, number, number]]; clear: [] }>();
 
 const over = ref(false);
 const url = ref('');
@@ -67,6 +70,9 @@ function onClick(e: MouseEvent) {
     <input ref="input" type="file" accept="image/*" hidden @change="onChange" />
     <img v-show="file" ref="img" :src="url || undefined" alt="" />
     <span class="tag">{{ tag }}</span>
+    <button v-if="clearable && file" type="button" class="clear" :aria-label="t('maker.step2.remove')" :title="t('maker.step2.remove')" @click.prevent.stop="emit('clear')">
+      <Icon name="x" :size="14" />
+    </button>
     <span class="label">
       <span class="ic"><Icon name="upload" :size="18" /></span>
       <b>{{ title }}</b>
@@ -97,5 +103,11 @@ function onClick(e: MouseEvent) {
   padding: 2px 8px; border-radius: 999px; display: none;
 }
 .drop.filled .tag { display: block; }
+.clear {
+  position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.65); color: #fff; cursor: pointer;
+}
+.clear:hover { background: rgba(0, 0, 0, 0.85); }
+.clear:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .drop.picking { cursor: crosshair; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 </style>

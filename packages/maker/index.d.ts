@@ -12,6 +12,12 @@ export interface MakerOptions {
   debug?: boolean;
   /** Called with a short (Chinese) progress message at every step. */
   onProgress?: (message: string) => void;
+  /**
+   * Optional picture ③: picture ① with the front hair recolored (prompt ③). It decides which
+   * shadow-colored strokes next to a side lock belong to the lock. Ignored, with a note, when it
+   * doesn't line up with picture ① or doesn't have the front hair recolored.
+   */
+  recolor?: MakerSource;
 }
 
 /** Picture sources: a File / Blob, an image URL, or an already loaded image element. */
@@ -27,10 +33,12 @@ export interface AvatarMakerApi {
   prompts: AvatarPrompts;
 }
 
-/** The two prompts to give an image model, in the same chat. */
+/** The prompts to give an image model, in the same chat. */
 export interface AvatarPrompts {
   front: string;
   noFrontHair: string;
+  /** Optional third step: recolor the front hair of picture ① (attached again). */
+  recolor: string;
 }
 
 export interface SavedAvatar {
@@ -38,8 +46,8 @@ export interface SavedAvatar {
   name: string;
   created: string;
   pack: AvatarPack;
-  /** The two source pictures, kept so the avatar can be rebuilt with other settings. */
-  sources?: { front: Blob; nofront: Blob };
+  /** The source pictures, kept so the avatar can be rebuilt with other settings. */
+  sources?: { front: Blob; nofront: Blob; recolor?: Blob };
   /** The rig as fitted by the maker (before slider tweaks), the slider values and a hand-picked skin color. */
   base?: Record<string, unknown>;
   tweaks?: Record<string, number>;

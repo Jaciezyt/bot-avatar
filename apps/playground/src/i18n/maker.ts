@@ -22,6 +22,8 @@ const EXACT: Record<string, string> = {
   '图里没有找到角色（整张都是背景？）': 'No character found in the picture (is it all background?)',
   '找不到脸（肤色）': "Couldn't find the face (skin color)",
   图里没有肤色区域: 'No skin-colored area in the picture',
+  '第三张图里的前发没有改色，没有用它（提示词 ③ 要在第一张图上把前发改成品红）。':
+    "Picture ③ doesn't have the front hair recolored, so it wasn't used (prompt ③ asks for the front hair of the first picture in magenta).",
 };
 
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
@@ -32,6 +34,14 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [
     /^第二张图有偏移，已自动对齐（平移 (-?[\d.]+), (-?[\d.]+) px，缩放 ([\d.]+)）。$/,
     (x, y, s) => `The second picture was offset and has been aligned automatically (moved ${x}, ${y} px, scaled ${s}).`,
+  ],
+  [
+    /^第三张图（改色）和第一张的轮廓差别很大（重合度 (\d+)%），可能不是在第一张上改的颜色，没有用它。$/,
+    (p) => `Picture ③ (recolored) has a very different outline from the first one (${p}% overlap). It may not be a recolor of it, so it wasn't used.`,
+  ],
+  [
+    /^第三张图有偏移，已自动对齐（平移 (-?[\d.]+), (-?[\d.]+) px，缩放 ([\d.]+)）。$/,
+    (x, y, s) => `Picture ③ was offset and has been aligned automatically (moved ${x}, ${y} px, scaled ${s}).`,
   ],
 ];
 

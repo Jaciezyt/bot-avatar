@@ -16,6 +16,10 @@ const m = useMaker();
         @file="m.setFile('front', $event)" @color="m.pickedSkin"
       />
       <DropZone data-slot="nofront" :file="m.files.nofront" :tag="t('maker.step2.nofrontTag')" :title="t('maker.step2.nofront')" @file="m.setFile('nofront', $event)" />
+      <DropZone
+        data-slot="recolor" :file="m.files.recolor" :tag="t('maker.step2.recolorTag')" :title="t('maker.step2.recolor')" clearable
+        @file="m.setFile('recolor', $event)" @clear="m.setFile('recolor', null)"
+      />
     </div>
     <div class="actions">
       <UiButton id="build" variant="primary" icon="sparkles" :disabled="!m.canBuild.value || m.building.value" @click="m.build()">{{ t('maker.step2.build') }}</UiButton>
@@ -28,7 +32,7 @@ const m = useMaker();
 </template>
 
 <style scoped>
-.drops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 560px; }
+.drops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 800px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 #status { color: var(--text-3); font-size: 13.5px; }
 #status.busy { color: var(--brand-text); }
@@ -38,5 +42,6 @@ const m = useMaker();
   color: color-mix(in srgb, var(--accent) 55%, var(--text)); border-radius: var(--radius);
   background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
 }
+@media (max-width: 560px) { .drops { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 420px) { .drops { gap: 8px; } }
 </style>

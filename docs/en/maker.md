@@ -7,8 +7,9 @@ The site's Maker page turns any character into an avatar pack. You give it two p
 1. Run `pnpm dev` and open the Maker page. Copy **prompt ①** and send it, together with a picture of your character, to an AI that can draw or edit images (Gemini works well). It draws a chibi front view: a solid background, flat colors, no outlines. The face is in the same bot style as Rin: the eyes are two solid ellipses in the character's pupil color, with no whites or highlights, no mouth or nose, and blush is optional.
 2. In the **same chat**, send **prompt ②**. It asks the model to remove only the front hair (the bangs and the side locks) and leave every other pixel unchanged.
 3. Drag the two pictures into the page (or click to choose, or paste). Splitting into layers and fitting the head takes about 2 to 3 seconds. Everything runs in your browser.
-4. Fine-tune with the sliders (below). If the face and hair were split wrongly, click the true skin color on picture ① to split again.
-5. Save the avatar, or export it.
+4. Optional: if the split bangs have holes or a side lock comes out in pieces, send **prompt ③** in the same chat, attaching the first picture again, and put the result in the third box. See "The third picture" below.
+5. Fine-tune with the sliders (below). If the face and hair were split wrongly, click the true skin color on picture ① to split again.
+6. Save the avatar, or export it.
 
 ## Why the prompts say what they say
 
@@ -30,6 +31,18 @@ Every requirement in the prompts is something the layer splitter relies on, so d
 3. After splitting, look at the layer thumbnails, then drag the preview to a turned angle and look at the big picture. Looking only at the front view or at thumbnails misses problems.
 
 The quality of an avatar mostly depends on these two pictures. If picture ② changed other things too (different eyes, a different hair outline), the difference shows when the head turns. If you are not happy, ask the model to redraw picture ②. If only one side's lock is still there, a follow-up in the same chat that names that side is usually enough, for example "do the same on the left side as on the right, and keep the ponytail".
+
+## The third picture (optional)
+
+Side locks often have a few strokes in the shadow color drawn on them, and prompt ② asks for that same shadow color where a lock was removed. So at those strokes the two pictures are identical, and the splitter can't tell whether a stroke is drawn on the lock or is the back of the head showing between strands. It first guesses from the shape: shadow the lock closes in around, or a crack narrower than about 20 px between parts of the lock, belongs to the lock. Wider dark areas that open onto the back hair's shadow can't be guessed. They leave holes in the bangs layer, and when a lock swings, a jagged gap shows by the cheek.
+
+Prompt ③ has the model recolor the front hair of the first picture: magenta for the hair, dark purple for the strokes drawn on it, and the original color for back hair seen through gaps. The splitter uses it to answer only this question: shadow-colored pixels it recolored, touching a lock and below the top of the face, belong to the lock. Everything else still follows picture ②, so it doesn't matter if the model changed something else in picture ③ along the way.
+
+- Attach the first picture again when you send it, or the model may edit the second one.
+- Don't ask the model to "keep only the front hair and turn the rest into background". We tried, and it kept all the hair, which answers nothing.
+- If picture ③'s outline is too different from picture ①'s (the face removed as well, say), or its front hair isn't recolored, it isn't used, and a note says so.
+- It can only add to the front hair. Strokes already filled in by shape stay.
+- Hair that picture ② kept doesn't move into the bangs layer even if picture ③ painted it magenta: the back-hair layer still has a copy, and the two would separate when the head turns.
 
 ## Sliders
 
@@ -65,7 +78,7 @@ The default is the detected pupil color, already darkened if it was too light. Y
 
 ## Saving and exporting
 
-- **Save.** The avatar is stored in this browser (IndexedDB), together with your two pictures, the slider values and any hand-picked skin or eye color, so you can reopen it and keep editing. It shows up in the Home page's demo list, where you can click it to put it on the big avatar.
+- **Save.** The avatar is stored in this browser (IndexedDB), together with your pictures (two, or three if you added the third), the slider values and any hand-picked skin or eye color, so you can reopen it and keep editing. It shows up in the Home page's demo list, where you can click it to put it on the big avatar.
 - **Export.** Download the `.json` and use it anywhere. The pack is the whole avatar in one file:
 
 ```html
@@ -97,10 +110,10 @@ The default is the detected pupil color, already darkened if it was too light. Y
 
 The code is in `packages/maker/src/avatar-maker.js`.
 
-- **Background and alignment.** Both pictures first have their solid background removed (a transparent PNG is accepted too). The second picture is then aligned to the first with a scale and a shift.
+- **Background and alignment.** Each picture first has its solid background removed (a transparent PNG is accepted too). The second picture (and the third) is then aligned to the first with a scale and a shift.
 - **Skin color.** It is the most common color in the area revealed once the front hair is gone. The tolerance tightens automatically by how close the picture's other colors come to the skin.
 - **Face, ears, eyes.** The face is the skin-colored region chosen by voting in the revealed area, with holes filled. An ear is a small, compact, clean-colored skin patch right next to the face. The eyes are a left-right symmetrical pair of non-skin blobs inside the face.
-- **Front hair.** It is made of the pixels that are hair in the first picture and skin (or changed) in the second, grown by one more ring into the surrounding hair so no edge shows when it slides. The strip of hair outside the ears stays on the back-hair layer.
+- **Front hair.** It is made of the pixels that are hair in the first picture and skin (or changed) in the second, grown by one more ring into the surrounding hair so no edge shows when it slides. The strip of hair outside the ears stays on the back-hair layer. Shadow strokes on a lock that match the back hair's color are filled back in by shape, and by the third picture when there is one (see above).
 - **Back hair.** Outside the front hair, it is the first picture as is, which guarantees a match with the original at rest. Under the front hair it is the second picture. Where the face is, it is painted in the dark hair color, fading into the shadowed skin color toward the chin, so looking up shows the underside of the chin and not hair.
 - **Eyes.** They are their own layer (sprite mode), and the face layer has them painted out with the surrounding skin color. The automatic eye enlargement and darkening are described above.
 - **Head size.** Described above, scaled to match Rin's face width.

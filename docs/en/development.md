@@ -47,7 +47,7 @@ All of them render with headless Google Chrome on macOS. The `.mjs` scripts need
 - `node tools/drive.mjs <out-dir> "http://127.0.0.1:5173/#/"` simulates the mouse moving over the list and the big avatar, takes a screenshot at each step, and prints any page errors.
 - `node tools/film.mjs <out-dir> "http://127.0.0.1:5173/#/"` takes a burst while the pointer sweeps quickly from left to right, with the head and lock angles of every frame (to look at the swing and the bounce back).
 - `tools/streak_scan.py <screenshots...>` finds faint thin lines far away from solid pixels (they appear when the locks get squeezed flat). It is noisy, so it is only a rough filter. Confirm by zooming in.
-- `tools/maker-test.html?f=front.png&a=nobangs.png&y=-18,0,18&p=-12,0,8&s=220` runs the layer splitter on two pictures and shows a grid of poses plus each layer's texture (add `&debug=1` to also show the intermediate masks). It needs http, since the pictures must be same-origin, for example `python3 -m http.server` in the parent folder.
+- `tools/maker-test.html?f=front.png&a=nobangs.png&y=-18,0,18&p=-12,0,8&s=220` runs the layer splitter on two pictures and shows a grid of poses plus each layer's texture (add `&r=recolored.png` for the optional picture ③, and `&debug=1` to also show the intermediate masks). It needs http, since the pictures must be same-origin, for example `python3 -m http.server` in the parent folder.
 - `node tools/maker-run.mjs "<URL of maker-test.html>" out.png [pack.json]` runs that page headless, takes a screenshot, and prints what was detected and the rig.
 
 ## Regression habits

@@ -59,7 +59,7 @@ More in [Getting started](docs/en/getting-started.md).
 
 ## Make your own avatar
 
-Run `pnpm dev`, open the Maker page, and copy the two prompts. Give them, in one chat, to an image model (Gemini works well) together with a picture of your character. Drop the two resulting pictures into the page, tweak the sliders, then save the avatar or download the `.json`. Details are in [Making your own avatar](docs/en/maker.md).
+Run `pnpm dev`, open the Maker page, and copy the two prompts. Give them, in one chat, to an image model (Gemini works well) together with a picture of your character. Drop the two resulting pictures into the page, tweak the sliders, then save the avatar or download the `.json`. If the split bangs come out with holes, an optional third prompt has the model recolor the front hair, and that picture goes into the third box. Details are in [Making your own avatar](docs/en/maker.md).
 
 ## Documentation
 

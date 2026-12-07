@@ -1,5 +1,5 @@
-// The two prompts the maker page hands out. Step 1 goes to an image model together with a
-// picture of the character; step 2 is sent in the same chat afterwards. The layer splitter
+// The prompts the maker page hands out. Step 1 goes to an image model together with a
+// picture of the character; step 2 is sent in the same chat afterwards (step 3, optional, too). The layer splitter
 // (avatar-maker.js) relies on what they ask for: flat colors, a solid background, a
 // symmetric front view, and a second image that differs ONLY by the missing front hair.
 // The face is kept "bot" minimal like Rin's: two solid oval eyes, no mouth.
@@ -54,4 +54,18 @@ Fill in where the hair was
 
 Everything else stays pixel-identical
 - Same canvas size, same position and scale of the head, same ears, same eyes, same blush, same accessories, same colors, same flat style, same background. The outline of the hair stays the same except where side locks were removed. Do not redraw, recenter, zoom, crop or restyle anything.`,
+
+  // Optional, also in the same chat, with picture ① attached again. The splitter can't tell a
+  // dark stroke on a lock from the dark back hair showing between strands (② fills the removed
+  // lock with that same tone); in this picture the model marks which is which. It only has to
+  // recolor: asking it to keep the front hair alone on the background made it keep all the hair.
+  recolor: `Make one more picture from the FIRST image you drew (the one WITH the bangs, attached again here), with exactly ONE change: recolor the front hair, which is the hair you removed in the second picture.
+
+Recolor
+- The bangs and the side locks you removed in the second picture, every pixel of them: their main hair color becomes pure magenta #FF00FF, and the darker shadow strokes and stripes drawn ON these strands become dark purple #800080. (If the background is magenta, use pure yellow #FFFF00 and dark olive #808000 instead.)
+- A dark area seen THROUGH a gap between strands (the back hair or the back of the head behind a lock) is not part of the lock: leave it in its original color.
+
+Keep exactly as it is
+- Everything else: the face, eyes, blush, ears, the hair on top of the head, the back hair, curls hanging further out, accessories and the background. Same colors, same pixels.
+- Same canvas size, same position and scale. Do not move, redraw, smooth or reshape any strand: only the colors change.`,
 };

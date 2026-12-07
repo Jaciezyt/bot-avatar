@@ -1,6 +1,7 @@
 <!doctype html>
-<!-- Dev harness for avatar-maker.js: builds a pack from two image URLs and shows it in a
-     pose grid + its layers. Open over http (images must be same-origin), e.g.
+<!-- Dev harness for avatar-maker.js: builds a pack from two image URLs (plus the optional
+     recolored picture ③ as r=) and shows it in a pose grid + its layers. Open over http
+     (images must be same-origin), e.g.
      tools/maker-test.html?f=front.png&a=nofront.png&y=-18,0,18&p=-12,0,8&s=220
      Driven headless by tools/maker-run.mjs. -->
 <html>
@@ -39,6 +40,7 @@
           const opts = { name: q.get('name') || 'test', debug: !!q.get('debug') };
           if (q.get('skin')) opts.skin = q.get('skin').split(',').map(Number);
           if (q.get('tol')) opts.skinTolerance = +q.get('tol');
+          if (q.get('r')) opts.recolor = q.get('r');
           const pack = await AvatarMaker.build(q.get('f'), q.get('a'), opts);
           const ms = Math.round(performance.now() - t0);
           if (q.get('rig')) Object.assign(pack.rig, JSON.parse(q.get('rig')));
