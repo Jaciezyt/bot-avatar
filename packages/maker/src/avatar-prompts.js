@@ -52,9 +52,9 @@ Keep exactly as it is (this is not front hair)
 - The darker shadow-toned hair that shows under or behind the chin, between the two sides: it is the back of the head, not a lock. Same shape, same color.
 
 Fill in where the hair was
-- On the face: plain flat skin in the same skin color, continuing the face shape, so the whole face is one clean rounded skin shape: the full forehead up to the hairline, the whole face outline from temple to chin, and both blushes fully visible. Do not add anything to the uncovered forehead: no eyebrows, no lines, no new facial features.
-- Right next to the face, where the head behind a removed lock shows: the darkest hair shadow color.
-- Below the chin and outside the head: the solid background.
+- On the face: plain flat skin in the same skin color. The face keeps the size and shape it has in the first image: it does NOT get wider, taller or bigger, and the chin stays exactly where it is. Its sides continue the curve of the visible cheeks and jaw up to the temples, so the face ends up only a little wider than the skin you can see between the side locks in the first image. Fill the full forehead up to the hairline and make both blushes fully visible. Do not add anything to the uncovered forehead: no eyebrows, no lines, no new facial features.
+- Between the face and the outer edge of each removed side lock, from the temple down to the jaw: the darkest hair shadow color. That is the side of the head behind the lock, covered with hair: it is never skin, even where the first image shows no other hair behind the lock.
+- Below the jaw and outside the head: the solid background.
 
 Everything else stays pixel-identical
 - Same canvas size, same position and scale of the head, same ears, same eyes, same blush, same accessories, same colors, same flat style, same background. The outline of the hair stays the same except where side locks were removed. Do not redraw, recenter, zoom, crop or restyle anything.`,

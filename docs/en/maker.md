@@ -23,7 +23,7 @@ Every requirement in the prompts is something the layer splitter relies on, so d
 - A wide, round face with a rounded chin (not a pointed one), and hair drawn in solid locks without thin strands. A thin strand is almost all edge pixels mixed with the background, so it doesn't key out cleanly and turns into a thin line flung out of the bangs layer.
 - The eyes are solid ellipses, with sizes given as ratios ("bigger than you usually draw them", about 1/6 of the face width wide and 1/4 tall), because models always draw them small.
 - A skin color given as a value, with the exception that medium and dark skin tones are kept, so dark-skinned characters are not washed out.
-- Prompt ② goes in the same chat so the two pictures line up. It must remove the front hair completely, including the full length of every side lock, and must not touch anything else.
+- Prompt ② goes in the same chat so the two pictures line up. It must remove the front hair completely, including the full length of every side lock, and must not touch anything else. The side of the head revealed behind a lock gets the darkest hair shadow color and the face keeps its size: without saying so, the model may stretch the face to the size of the whole head.
 - Prompt ② defines a side lock by position: on each side, the hair closest to the face, hanging beside the cheek. So a lock that only borders the face is removed too, a ponytail on one side doesn't keep that side's lock, and the two sides are removed and checked one at a time. The splitter takes only the hair removed in picture ② as locks that swing; a lock that stays won't swing.
 
 ## Checklist after you get the pictures
