@@ -122,9 +122,9 @@ const en: Messages = {
       copy1: 'Copy prompt ①',
       copy2: 'Copy prompt ②',
       view: 'Show the prompt',
-      then: 'Once it has drawn the first one, send this one <b>in the same chat</b> to remove the bangs:',
-      tip1: 'The first picture should be front-facing, flat-colored, on a plain background, with a bot-style face: two solid oval eyes and no mouth. If the eyes are too detailed (whites, highlights, lashes) or there is a mouth, ask for a redraw.',
-      tip2: 'The second picture may <b>only</b> lose the bangs. Position, size and colors must match the first one (a small offset is aligned automatically). The bangs must be gone completely: no see-through strands left on the forehead, and no hair over the sides of the face or the blush.',
+      then: 'Once it has drawn the first one, send this one <b>in the same chat</b> to remove the bangs and side locks:',
+      tip1: 'The first picture should be front-facing, flat-colored, on a plain background, with a bot-style face: two solid oval eyes and no mouth, and nothing but background under the chin (no back hair or neck). If the eyes are too detailed (whites, highlights, lashes), there is a mouth, or there is hair under the chin, ask for a redraw.',
+      tip2: "The second picture may <b>only</b> lose the bangs and the side locks. Position, size and colors must match the first one (a small offset is aligned automatically). They must be gone completely: no see-through strands left on the forehead, and no hair over the sides of the face or the blush. The locks on both sides must go, including ones that only border the face; a lock that stays won't swing.",
       tip3: 'The prompts are in English, which image models follow more reliably. Just copy and send them.',
     },
     step2: {

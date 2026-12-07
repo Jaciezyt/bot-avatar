@@ -17,17 +17,19 @@ Every requirement in the prompts is something the layer splitter relies on, so d
 - A pure background (`#00FF00`, or `#FF00FF` if the character has green on them) so the background can be keyed out cleanly.
 - Flat colors, no outlines or gradients, and no shadows on the face or under the bangs. The splitter tells face from hair by distance from the skin color, so outlines and gradients become noise.
 - A symmetrical front view, two equal eyes, only the head, nothing in front of the face, head filling about 80% of the picture, nothing cropped. The eyes are found as a symmetrical pair, and anything cropped shows up as a straight edge when the head turns.
+- Nothing but background under the chin: no back hair, neck or shadow between the hair on the two sides. The back of the skull takes its color from the outline, so a patch of hair under the chin grows into a dark "bowl" when the head looks up.
 - The eyes are solid ellipses, with sizes given as ratios ("bigger than you usually draw them", about 1/6 of the face width wide and 1/4 tall), because models always draw them small.
 - A skin color given as a value, with the exception that medium and dark skin tones are kept, so dark-skinned characters are not washed out.
 - Prompt ② goes in the same chat so the two pictures line up. It must remove the front hair completely, including the full length of every side lock, and must not touch anything else.
+- Prompt ② defines a side lock by position: on each side, the hair closest to the face, hanging beside the cheek. So a lock that only borders the face is removed too, a ponytail on one side doesn't keep that side's lock, and the two sides are removed and checked one at a time. The splitter takes only the hair removed in picture ② as locks that swing; a lock that stays won't swing.
 
 ## Checklist after you get the pictures
 
-1. Picture ①: front view, solid background, no outlines. The eyes are solid ellipses, there is no mouth, the head is not cropped, there is no shadow under the bangs, and the character's features (ahoge, hair accessories) are still there.
-2. Picture ②: only the bangs and side locks are gone. Everything else looks exactly the same, and nothing new has appeared on the forehead.
+1. Picture ①: front view, solid background, no outlines. The eyes are solid ellipses, there is no mouth, the head is not cropped, there is no shadow under the bangs, there is no hair under the chin, and the character's features (ahoge, hair accessories) are still there.
+2. Picture ②: only the bangs and side locks are gone. Everything else looks exactly the same, and nothing new has appeared on the forehead. The locks on both sides are gone, including ones that only border the face.
 3. After splitting, look at the layer thumbnails, then drag the preview to a turned angle and look at the big picture. Looking only at the front view or at thumbnails misses problems.
 
-The quality of an avatar mostly depends on these two pictures. If picture ② changed other things too (different eyes, a different hair outline), the difference shows when the head turns. If you are not happy, ask the model to redraw picture ②.
+The quality of an avatar mostly depends on these two pictures. If picture ② changed other things too (different eyes, a different hair outline), the difference shows when the head turns. If you are not happy, ask the model to redraw picture ②. If only one side's lock is still there, a follow-up in the same chat that names that side is usually enough, for example "do the same on the left side as on the right, and keep the ponytail".
 
 ## Sliders
 
