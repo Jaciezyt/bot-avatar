@@ -31,6 +31,7 @@ const ICONS = {
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
   external: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
   play: '<path d="M6 4l14 8-14 8z"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-1 1.4-2l-.3-.7c-.5-1.2.4-2.5 1.7-2.5H17a4 4 0 0 0 4-4c0-4.8-4-8.8-9-8.8z"/><circle cx="7.5" cy="11.5" r=".9"/><circle cx="10" cy="7.2" r=".9"/><circle cx="15" cy="7.6" r=".9"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;
