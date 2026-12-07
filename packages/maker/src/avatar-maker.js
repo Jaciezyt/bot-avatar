@@ -928,6 +928,21 @@
         front0 = mapMask(n, (i) => front0[i] && !underJaw[i]);
       }
     }
+    // Shading strokes on a lock: ② fills the place of a removed lock with the shadow tone (as
+    // the prompt asks), so a stroke of that same tone on the lock looks unchanged and isn't
+    // front hair: the lock is full of gaps, and the strokes stay behind when it swings. The two
+    // pictures can't tell such a stroke from the head showing behind the lock; the shape can:
+    // shadow the lock closes in around (a hole in it, or a crack narrower than about 20 px
+    // with lock on both sides) is the lock's own. Wider shadow beside a lock is left alone.
+    if (hasShadow) {
+      const shade = (i) => F.a[i] > 0.99 && !front[i] && !underJaw[i] && !face[i] && !eyeZone[i] && dE(PF, i, darkLab) < 14;
+      const closed = close(front, w, h, Math.round(10 * (w / 1024)));
+      const filled = fillHoles(front, w, h);
+      const { lab: lb, comps } = label(mapMask(n, (i) => filled[i] && !front[i]), w, h);
+      const small = new Set(comps.filter((c) => c.area < n * 0.003).map((c) => c.id));
+      const strokes = mapMask(n, (i) => shade(i) && (closed[i] || small.has(lb[i])));
+      front = mapMask(n, (i) => front[i] || strokes[i]);
+    }
     const shadowHair = mapMask(n, (i) => hasShadow && F.a[i] > 0.5 && !front[i] && dE(PF, i, darkLab) < 14);
     // grow into the hair around it (identical in F and A, so invisible at rest)
     const reach = Math.round(30 * (w / 1024));
