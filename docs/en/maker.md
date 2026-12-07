@@ -18,7 +18,7 @@ Every requirement in the prompts is something the layer splitter relies on, so d
 - A pure background (`#00FF00`, or `#FF00FF` if the character has green on them) so the background can be keyed out cleanly.
 - Flat colors, no outlines or gradients, and no shadows on the face or under the bangs. The splitter tells face from hair by distance from the skin color, so outlines and gradients become noise.
 - A symmetrical front view, two equal eyes, only the head, nothing in front of the face, head filling about 80% of the picture, nothing cropped. The eyes are found as a symmetrical pair, and anything cropped shows up as a straight edge when the head turns.
-- Nothing but background under the chin: no back hair, neck or shadow between the hair on the two sides. The back of the skull takes its color from the outline, so a patch of hair under the chin grows into a dark "bowl" when the head looks up.
+- Nothing but background under the chin: no back hair, neck or shadow between the hair on the two sides, and long hair hangs down only at the two sides of the head. The back of the skull takes its color from the outline, so a patch of hair under the chin grows into a dark "bowl" when the head looks up.
 - The eyes are solid ellipses, with sizes given as ratios ("bigger than you usually draw them", about 1/6 of the face width wide and 1/4 tall), because models always draw them small.
 - A skin color given as a value, with the exception that medium and dark skin tones are kept, so dark-skinned characters are not washed out.
 - Prompt ② goes in the same chat so the two pictures line up. It must remove the front hair completely, including the full length of every side lock, and must not touch anything else.

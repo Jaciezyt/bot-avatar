@@ -71,6 +71,14 @@ In the table, brightness is L\* (0 black to 100 white), and a higher chroma C me
 - Models "simplify" ahoge and flyaway strands away as unnecessary detail. With the 1/6 prompt, 2 of 3 Nadeshiko pictures lost the ahoge. After adding "including small details such as the ahoge and flyaway strands", both pictures kept it.
 - Hair color occasionally drifts (1 of 7 Nadeshiko pictures became orange-pink). The prompt can't prevent this, so redraw.
 
+### Long hair: no back hair under the chin
+
+- A character with long straight green hair (the user's Gemini picture): prompt ① already said "only background under the chin", yet the model drew a big patch of dark green back hair (the hair's darker inner side) under the chin, between the hair on the two sides. For a chibi head with long hair, models tend to draw a whole curtain of hair behind the head, and with no neck or body in the picture it ends up right under the chin.
+- The prompt didn't help either: the hair-length line said "hair hanging down past the face (back hair, side locks, curls) ends at most …", listing back hair as something that hangs below the face, and the rule against it sat in the framing list at the end, far from the hairstyle.
+- → The "Character" part now says that long hair hangs down only at the left and right sides of the head, as two separate parts with nothing between them under the chin, and that the back of the hair and its darker inner side stay hidden behind the head however long the hair is. The hair-length line now reads "hair hanging down at the sides of the head (side hair, side locks, curls, tails)", and the framing line adds "not even its darker inner side".
+- The same picture had a blue left eye and a green right one. The splitter finds the eyes by shape and position, so each keeps its color, but two colors make them count as "not solid": no automatic darkening, and the Maker page offers no eye color. So the eye line now asks for "the same size, height and color (unless the character's two eyes really are different colors)".
+- Not tested yet: when the prompt was changed, Gemini's image model answered 503 (no capacity) and nothing was generated. For a picture already drawn, ask in the same chat to turn the hair under the chin into background, then send prompt ② as usual.
+
 ### Picture ② (front hair removed)
 
 - Send it **in the same chat**, so the model edits the picture it just drew and the two line up. The splitter aligns slight scale and shift automatically (measured IoU 0.95–0.998), but it can't align a redrawn picture.

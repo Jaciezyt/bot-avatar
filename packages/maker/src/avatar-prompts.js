@@ -8,12 +8,13 @@ window.AVATAR_PROMPTS = {
 
 Character
 - Keep who they are: same hair color, hairstyle and bangs (including small details like an ahoge or tufts sticking out), same skin tone, same hair accessories (ribbons, clips, hats, animal ears).
+- Long hair hangs down only at the LEFT and RIGHT sides of the head, as two separate parts with nothing between them under the chin. The back of the hair and its darker inner side stay hidden behind the head: they never show under the chin, however long the character's hair is.
 - Head only: no neck, no body, no hands. Nothing in front of the face (no glasses, masks or hands).
 
 Face (important: very minimal, like a bot / app icon avatar, NOT a detailed anime face)
 - Eyes: two simple solid vertical ovals, each filled with ONE flat color: the character's own eye color as a clear, medium-dark tone, a bit darker than in the original picture and clearly darker than the skin so the eyes stand out. Keep its hue and keep it clearly colored (turquoise eyes → medium teal blue, blue eyes → medium blue, purple eyes → medium plum, green eyes → medium green, amber or brown eyes → medium-dark warm brown). Not near-black, not grayish or slate, and not a light pastel either.
 - No white of the eye, no pupil, no iris rings, no highlight or shine dots, no eyelashes, no eyelid lines, no eyebrows.
-- The eyes are BIG and plump, bigger than you would normally draw them: each one about 1/6 of the face width wide and about 1/4 of the face width tall (an upright oval like a jelly bean, not a thin slit or a small dot). Exactly the same size and height, about half the face width apart (center to center), at about the vertical middle of the face, fully visible below the bangs.
+- The eyes are BIG and plump, bigger than you would normally draw them: each one about 1/6 of the face width wide and about 1/4 of the face width tall (an upright oval like a jelly bean, not a thin slit or a small dot). Exactly the same size, height and color (unless the character's two eyes really are different colors), about half the face width apart (center to center), at about the vertical middle of the face, fully visible below the bangs.
 - No mouth. No nose.
 - Optional: two soft flat pale-pink blush ovals just below and outside the eyes.
 - Skin: everything else on the face is one single flat skin color. For fair-skinned characters use a very pale warm ivory, close to #FBF2E6 (almost white with just a hint of warmth) — NOT yellow, orange, peach or tan. Characters with medium or dark skin keep their own skin tone.
@@ -28,8 +29,8 @@ Style (important: the image will be cut into layers automatically)
 
 Framing
 - Only the head, centered, about 80% of the canvas width, nothing cropped: the whole hairstyle and all accessories visible.
-- Hair length: chibi hair is short. Hair hanging down past the face (back hair, side locks, curls) ends at most about one third of a head height below the chin, even if the character's hair is much longer: shorten it and keep the style recognizable. Every hair tip must end inside the canvas, with a clear green margin of at least 5% on all four sides. Nothing may touch or run off the edge.
-- Under the chin: only background. Between the hair on the left and the hair on the right, the lower edge of the chin meets the background directly. No back hair, neck, collar or shadow shows under the chin.
+- Hair length: chibi hair is short. Hair hanging down at the sides of the head (side hair, side locks, curls, tails) ends at most about one third of a head height below the chin, even if the character's hair is much longer: shorten it and keep the style recognizable. Every hair tip must end inside the canvas, with a clear green margin of at least 5% on all four sides. Nothing may touch or run off the edge.
+- Under the chin: only background. Between the hair on the left and the hair on the right, the lower edge of the chin meets the background directly. No back hair (not even its darker inner side), neck, collar or shadow shows under the chin.
 - Background: one solid, flat, pure green #00FF00 everywhere. If the character has green hair, eyes or accessories, use pure magenta #FF00FF instead. No shadow, no gradient, no checkerboard, no text, no border, no frame.
 - Square 1:1, at least 1024×1024 pixels.`,
 
