@@ -140,6 +140,8 @@ const en: Messages = {
       remove: 'Remove this picture',
       drop: 'Click, drag in, or paste',
       build: 'Build avatar',
+      ready: 'Click Build avatar to split the pictures',
+      changed: 'The pictures changed. Click Build avatar to rebuild',
       done: 'Done ({s} s)',
       failed: "Couldn't build it: {msg}",
       noSources: 'This avatar has no source pictures, so only the sliders can change it',

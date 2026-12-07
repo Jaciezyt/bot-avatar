@@ -6,8 +6,8 @@ The site's Maker page turns any character into an avatar pack. You give it two p
 
 1. Run `pnpm dev` and open the Maker page. Copy **prompt ①** and send it, together with a picture of your character, to an AI that can draw or edit images (Gemini works well). It draws a chibi front view: a solid background, flat colors, no outlines. The face is in the same bot style as Rin: the eyes are two solid ellipses in the character's pupil color, with no whites or highlights, no mouth or nose, and blush is optional.
 2. In the **same chat**, send **prompt ②**. It asks the model to remove only the front hair (the bangs and the side locks) and leave every other pixel unchanged.
-3. Drag the two pictures into the page (or click to choose, or paste). Splitting into layers and fitting the head takes about 2 to 3 seconds. Everything runs in your browser.
-4. Optional: if the split bangs have holes or a side lock comes out in pieces, send **prompt ③** in the same chat, attaching the first picture again, and put the result in the third box. See "The third picture" below.
+3. Drag the two pictures into the page (or click to choose, or paste), then click **Build avatar**. Dropping pictures in doesn't split anything until you click it. Splitting into layers and fitting the head takes about 2 to 3 seconds. Everything runs in your browser.
+4. Optional: if the split bangs have holes or a side lock comes out in pieces, send **prompt ③** in the same chat, attaching the first picture again, put the result in the third box, and click **Build avatar** again. See "The third picture" below.
 5. Fine-tune with the sliders (below). If the face and hair were split wrongly, click the true skin color on picture ① to split again.
 6. Save the avatar, or export it.
 

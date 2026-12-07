@@ -139,6 +139,8 @@ const zh = {
       remove: '移除这张图',
       drop: '点击选择 · 拖进来 · 粘贴',
       build: '生成头像',
+      ready: '点「生成头像」开始拆层',
+      changed: '图片换了，点「生成头像」重新生成',
       done: '完成（{s} 秒）',
       failed: '没做成：{msg}',
       noSources: '这个头像没有原图，只能微调参数',

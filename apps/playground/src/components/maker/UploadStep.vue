@@ -23,7 +23,8 @@ const m = useMaker();
     </div>
     <div class="actions">
       <UiButton id="build" variant="primary" icon="sparkles" :disabled="!m.canBuild.value || m.building.value" @click="m.build()">{{ t('maker.step2.build') }}</UiButton>
-      <span id="status" :class="{ error: m.status.value.error, busy: m.building.value }" role="status">{{ m.statusText.value }}</span>
+      <span v-if="m.stale.value && !m.building.value" id="status" class="hint" role="status">{{ t(m.current.value ? 'maker.step2.changed' : 'maker.step2.ready') }}</span>
+      <span v-else id="status" :class="{ error: m.status.value.error, busy: m.building.value }" role="status">{{ m.statusText.value }}</span>
     </div>
     <ul v-if="m.notesText.value.length" id="notes" class="notes">
       <li v-for="n in m.notesText.value" :key="n">{{ n }}</li>
@@ -35,7 +36,7 @@ const m = useMaker();
 .drops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 800px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 #status { color: var(--text-3); font-size: 13.5px; }
-#status.busy { color: var(--brand-text); }
+#status.busy, #status.hint { color: var(--brand-text); }
 #status.error { color: var(--danger); }
 .notes {
   margin: 0; padding: 12px 16px 12px 32px; display: grid; gap: 4px; font-size: 13px;

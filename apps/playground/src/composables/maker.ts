@@ -35,15 +35,22 @@ export const toHex = (c: RGB) => '#' + c.map((v) => v.toString(16).padStart(2, '
 
 export function createMaker() {
   // ---------- the pictures (① and ②, plus the optional ③) ----------
+  // Dropping a picture in doesn't build anything: the avatar is (re)built when "Build avatar" is
+  // clicked (or a skin color is picked, which asks for exactly that).
   const files = reactive<Record<Slot, Blob | null>>({ front: null, nofront: null, recolor: null });
   // bumps whenever ① or ② changes (③ only refines the bangs, so the sliders stay as they are)
   let fileVer = 0;
   const canBuild = computed(() => !!(files.front && files.nofront));
+  // bumps whenever any picture changes; builtVer is the one the avatar on screen was built from
+  const srcVer = ref(0);
+  const builtVer = ref(0);
+  /** Both pictures are in, and the avatar on screen wasn't built from them (or there is none). */
+  const stale = computed(() => canBuild.value && (!current.value || builtVer.value !== srcVer.value));
 
   function setFile(slot: Slot, f: Blob | null) {
     files[slot] = f;
     if (slot !== 'recolor') fileVer++;
-    if (files.front && files.nofront) build();
+    srcVer.value++;
   }
   function onPaste(e: ClipboardEvent) {
     const f = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
@@ -85,6 +92,7 @@ export function createMaker() {
     if (building.value) return void (again = true);
     building.value = true;
     notes.value = [];
+    const sv = srcVer.value;
     try {
       const t0 = performance.now();
       const ver = fileVer;
@@ -108,6 +116,7 @@ export function createMaker() {
       console.error(err);
       status.value = { key: 'maker.step2.failed', raw: String((err as Error).message || err), error: true };
     } finally {
+      builtVer.value = sv; // (also after a failure: its error stays on screen)
       building.value = false;
       if (again) (again = false), build();
     }
@@ -218,6 +227,7 @@ export function createMaker() {
     files.nofront = rec.sources?.nofront ?? null;
     files.recolor = rec.sources?.recolor ?? null;
     fileVer++;
+    builtVer.value = ++srcVer.value; // the saved avatar was built from these
     const base = rec.base || structuredClone(rec.pack.rig);
     adopt({ id: rec.id, name: rec.name, base, pack: rec.pack, skin: (rec.skin as RGB) || null, fileVer }, { ...defaultTweaks(base), ...rec.tweaks }, (rec.eyeTint as RGB) ?? null);
     name.value = rec.name;
@@ -244,7 +254,7 @@ export function createMaker() {
   }
 
   return {
-    files, canBuild, setFile, build, building, statusText, status, notesText,
+    files, canBuild, stale, setFile, build, building, statusText, status, notesText,
     current, tweaks, visibleTweaks, eyeTint, canTint, eyeShown, setEyeHex, draft, layers,
     picking, skinCss, pickedSkin, autoSkin,
     name, isSaved, saveStatus, saveStatusText, displayName, fileName, embedCode, download, save,
