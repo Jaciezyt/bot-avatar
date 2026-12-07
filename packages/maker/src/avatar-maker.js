@@ -702,6 +702,21 @@
       if (beside && level && gap < 0.15 * fb.w && compact && plain) ears.push(c);
     }
     const earMask = mapMask(n, (i) => lbS[i] && ears.some((e) => e.id === lbS[i]));
+    // An ear that ② uncovered right against the face is skin too and merges into the face mask.
+    // It sticks out of the face's round outline: what an opening about an ear wide (0.1 × the
+    // face width) takes off the side of the face, level with the ears, is such an ear.
+    const earInMask = (() => {
+      const round = open(face, w, h, Math.round(0.1 * fb.w));
+      const { lab: lb, comps } = label(mapMask(n, (i) => face[i] && !round[i]), w, h);
+      const keep = new Set();
+      for (const c of comps) {
+        const beside = c.cx < fb.x0 + 0.15 * fb.w || c.cx > fb.x1 - 0.15 * fb.w;
+        const level = c.cy > fb.y0 + 0.3 * fb.h && c.cy < fb.y0 + 0.85 * fb.h;
+        const compact = c.area / ((c.x1 - c.x0) * (c.y1 - c.y0)) > 0.35;
+        if (c.area > n * 0.002 && beside && level && compact) keep.add(c.id);
+      }
+      return mapMask(n, (i) => keep.has(lb[i]));
+    })();
 
     // eyes: a symmetric pair of non-skin blobs inside the face, as big and as dark as possible,
     // centered on the face (on cx)
@@ -933,6 +948,8 @@
     for (let i = 0; i < n; i++) frontA[i] = grown[i] ? tF[i] * clamp01(feather[i] * 2 - 0.5) * F.a[i] : 0;
     // The strip of hair outside each ear is head silhouette, not lock: keep it in the back
     // layer, or it would slide across the ear when the locks move.
+    // (Not for an ear merged into the face: ② removed the hair over such an ear along with the
+    // locks, so the back layer has the ear there, and the cut hair would be gone even at rest.)
     if (ears.length) {
       const cut = new Float32Array(n);
       for (const e of ears) {
@@ -1033,8 +1050,12 @@
     if (ghostArea > fArea * 0.01) notes.push('第二张图的额头上还留着半透明的刘海痕迹，已经抹成肤色；效果不好的话让 AI 重画第二张。');
     // The outer rim of the face that the bangs hid in ① takes the hair's color: when the bangs
     // slide off it on turning, a hair-colored rim shows instead of a thin line of skin.
+    // Not on the ears: ② shows the whole ear, and a lock in front of it in ① would otherwise
+    // leave a patch of hair color stuck on the ear once it slides off. Nor right next to them,
+    // where the rim along the face would end in a hook over the top of the ear.
     const inner = erode(faceAll, w, h, Math.round(14 * (w / 1024)));
-    const rim = mapMask(n, (i) => faceNear[i] && !inner[i] && frontA[i] > 0.5 && hairLike[i] && F.a[i] > 0.99 && !eraseZone[i]);
+    const earZone = dilate(mapMask(n, (i) => earMask[i] || earInMask[i]), w, h, Math.round(16 * (w / 1024)));
+    const rim = mapMask(n, (i) => faceNear[i] && !inner[i] && frontA[i] > 0.5 && hairLike[i] && F.a[i] > 0.99 && !eraseZone[i] && !earZone[i]);
     const layer = () => ({ r: new Float32Array(n), g: new Float32Array(n), b: new Float32Array(n), a: new Float32Array(n) });
     const back = layer(), faceL = layer(), hair = layer(), eyes = layer();
     // Behind the face the back layer is hair (dark tone) up top, but toward the chin it turns
@@ -1388,7 +1409,7 @@
       debug.wA = show(wA);
       debug.grown = show(grown);
       debug.face = show(face);
-      debug.ears = show(earMask);
+      debug.ears = show(mapMask(n, (i) => earMask[i] || earInMask[i]));
       debug.eyes = show(eyeCore);
     }
 
