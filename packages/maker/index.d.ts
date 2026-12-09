@@ -139,6 +139,11 @@ export interface SavedAvatar {
    * the picture; null = that eye's own color). null/absent = the detected pupil color.
    */
   eyeTint?: [number, number, number] | [[number, number, number] | null, [number, number, number] | null] | null;
+  /** Hand-picked face skin color (RGB 0-255); null/absent = original skin color. */
+  faceTint?: [number, number, number] | null;
+  /** Original un-tinted face layer & skin RGB, saved alongside `faceTint` so it can be reset. */
+  baseFace?: string;
+  baseSkin?: [number, number, number];
   skin?: [number, number, number] | null;
 }
 

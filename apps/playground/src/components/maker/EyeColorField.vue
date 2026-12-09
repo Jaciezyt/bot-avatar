@@ -28,7 +28,6 @@ const pick = (ev: Event, e?: 0 | 1) => m.setEyeHex((ev.target as HTMLInputElemen
       <UiButton label size="sm" icon="palette" class="pickEye">
         {{ t('maker.step3.eyePick') }}<input id="eyeColor" type="color" :value="hex(0)" @input="pick($event)" />
       </UiButton>
-      <UiButton id="splitEyes" size="sm" variant="ghost" @click="m.splitEyes">{{ t('maker.step3.eyeSplit') }}</UiButton>
     </template>
     <UiButton v-if="m.eyeCanReset.value" id="autoEye" size="sm" variant="ghost" @click="m.eyeTint.value = null">{{ t('maker.step3.reset') }}</UiButton>
   </ColorRow>

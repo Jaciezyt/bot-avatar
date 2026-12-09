@@ -12,7 +12,7 @@ const named = computed(() => (typeof props.color === 'string' ? props.color : pr
 </script>
 
 <template>
-  <div class="row">
+  <div class="row" :class="{ 'has-hint': $slots.hint }">
     <span class="label">{{ label }}</span>
     <span :id="swatchId" class="swatch" :style="{ background: bg }" role="img" :aria-label="`${label}: ${named}`" />
     <span :id="statusId" class="status">{{ status }}</span>
@@ -25,6 +25,9 @@ const named = computed(() => (typeof props.color === 'string' ? props.color : pr
 .row {
   display: grid; align-items: center; gap: 8px 12px;
   grid-template-columns: 6.5em 26px minmax(0, 1fr) auto;
+  grid-template-areas: 'label swatch status actions';
+}
+.row.has-hint {
   grid-template-areas: 'label swatch status actions' '. . hint hint';
 }
 .label { grid-area: label; font-size: 13.5px; color: var(--text-2); }
@@ -39,6 +42,9 @@ const named = computed(() => (typeof props.color === 'string' ? props.color : pr
 @media (max-width: 560px) {
   .row {
     grid-template-columns: 26px minmax(0, 1fr);
+    grid-template-areas: 'swatch label' '. status' '. actions';
+  }
+  .row.has-hint {
     grid-template-areas: 'swatch label' '. status' '. actions' '. hint';
   }
   .label { color: var(--text); font-weight: 550; }

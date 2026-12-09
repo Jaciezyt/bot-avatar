@@ -6,6 +6,7 @@ import type { AvatarPack } from '@bot-avatar/core';
 import { AvatarMaker, AvatarStore, type SavedAvatar, type SvgLayer, type SvgLayerRole } from '@bot-avatar/maker';
 import { refreshSaved, removeSaved, newId } from '../lib/saved';
 import { TWEAKS, defaultTweaks, applyTweaks, type Rig, type Tweaks } from '../lib/tweaks';
+import { composeFlatLayer, prepareFaceCache, renderRecoloredFace, type FaceCache } from '../lib/recolor';
 import { t, type MsgKey } from '../i18n';
 import { makerText } from '../i18n/maker';
 
@@ -131,6 +132,12 @@ export function createMaker(initialMode: MakerMode = 'svg') {
   const tweaks = reactive<Tweaks>({});
   /** Eye color picked by hand (null = the character's own pupil color, as detected). */
   const eyeTint = ref<EyeTint | null>(null);
+  /** Face skin color picked by hand (null = the character's original face color). */
+  const faceTint = ref<RGB | null>(null);
+  const recoloredFace = shallowRef<string | null>(null);
+  let faceCache: FaceCache | null = null;
+  let faceSeq = 0;
+  let faceRaf = 0;
   const name = ref('');
   const status = ref<Status>({});
   const notes = ref<string[]>([]);
@@ -144,9 +151,12 @@ export function createMaker(initialMode: MakerMode = 'svg') {
   const saveStatusText = computed(() => show(saveStatus.value));
   const notesText = computed(() => notes.value.map(makerText));
 
-  function adopt(c: Current, tw: Tweaks, tint: EyeTint | null = null) {
+  function adopt(c: Current, tw: Tweaks, tint: EyeTint | null = null, fTint: RGB | null = null) {
     current.value = c;
+    faceCache = null;
+    recoloredFace.value = null;
     eyeTint.value = tint ?? (c.base.eyes?.tint as EyeTint | undefined) ?? null;
+    faceTint.value = fTint ? ([...fTint] as RGB) : null;
     for (const k of Object.keys(tweaks)) delete tweaks[k];
     Object.assign(tweaks, tw);
   }
@@ -179,6 +189,7 @@ export function createMaker(initialMode: MakerMode = 'svg') {
         { id: current.value?.id || newId(), name: name.value.trim() || current.value?.name || '', base: structuredClone(pack.rig), pack, skin, fileVer: ver },
         keep ? { ...tweaks } : defaultTweaks(pack.rig),
         keep ? eyeTint.value : null,
+        keep ? faceTint.value : null,
       );
       isSaved.value = false;
       saveStatus.value = {};
@@ -195,15 +206,57 @@ export function createMaker(initialMode: MakerMode = 'svg') {
   }
 
   // ---------- fine-tuning (live) ----------
-  // The eye color picker needs solid-colored eyes (detected as meta.eyes.color: one color, or
-  // one per eye [left, right] for eyes of two colors).
+  // Available whenever sprite eyes were found; picking a color also flattens two-tone/shaded AI eyes.
   const canTint = computed(
-    () =>
-      !!current.value &&
-      current.value.base.eyes?.mode === 'sprite' &&
-      !!current.value.pack.meta?.eyes &&
-      (current.value.pack.meta.eyes as { solid?: boolean }).solid !== false,
+    () => !!current.value && current.value.base.eyes?.mode === 'sprite' && !!current.value.pack.meta?.eyes,
   );
+  // Face skin recoloring: available whenever a face layer and its detected skin color exist.
+  const origSkin = computed<RGB | null>(() => {
+    const s = current.value?.pack.meta?.skin;
+    return Array.isArray(s) && s.length === 3 ? (s as RGB) : null;
+  });
+  const canFaceTint = computed(() => !!current.value?.pack.layers.face && !!origSkin.value);
+  const faceShown = computed<RGB>(() => faceTint.value ?? origSkin.value ?? [251, 242, 230]);
+  const facePicked = computed(() => !!faceTint.value);
+  function setFaceHex(h: string) {
+    faceTint.value = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB;
+  }
+  async function updateRecoloredFace(seq: number) {
+    const c = current.value;
+    const base = origSkin.value;
+    const target = faceTint.value;
+    if (!c?.pack.layers.face || !base || !target) {
+      if (seq === faceSeq) recoloredFace.value = null;
+      return;
+    }
+    if (!faceCache || faceCache.src !== c.pack.layers.face) {
+      try {
+        const prepared = await prepareFaceCache(c.pack.layers.face, base);
+        if (seq !== faceSeq) return;
+        faceCache = prepared;
+      } catch (err) {
+        console.error(err);
+        return;
+      }
+    }
+    if (seq !== faceSeq) return;
+    recoloredFace.value = renderRecoloredFace(faceCache, target);
+  }
+  watch([current, faceTint], () => {
+    const seq = ++faceSeq;
+    if (faceRaf) cancelAnimationFrame(faceRaf);
+    if (!faceTint.value) {
+      recoloredFace.value = null;
+      return;
+    }
+    faceRaf = requestAnimationFrame(() => {
+      faceRaf = 0;
+      void updateRecoloredFace(seq);
+    });
+  });
+  onBeforeUnmount(() => {
+    if (faceRaf) cancelAnimationFrame(faceRaf);
+  });
   const detectedEyes = computed<[RGB, RGB] | null>(() => {
     const c = (current.value?.pack.meta?.eyes as { color?: RGB | [RGB, RGB] } | undefined)?.color;
     return !c ? null : typeof c[0] === 'number' ? [c as RGB, c as RGB] : (c as [RGB, RGB]);
@@ -238,15 +291,11 @@ export function createMaker(initialMode: MakerMode = 'svg') {
     pair[eye] = c;
     eyeTint.value = pair;
   }
-  /** Give each eye its own picker (both start from the color they have now). */
-  function splitEyes() {
-    eyeTint.value = [...eyeTints.value] as [RGB | null, RGB | null];
-  }
   // With a hand-picked color (for both eyes) the brightness slider has nothing left to do.
   const visibleTweaks = computed(() =>
     current.value ? TWEAKS.filter((tw) => (!tw.needs || tw.needs(current.value!.base)) && !(tw.key === 'eyeLight' && eyeTints.value.every((c) => c))) : [],
   );
-  /** What the preview shows: the built pack with the slider values applied to its rig. */
+  /** What the preview shows: the built pack with the slider values and color tints applied. */
   const draft = computed<AvatarPack | null>(() => {
     const c = current.value;
     if (!c) return null;
@@ -255,6 +304,16 @@ export function createMaker(initialMode: MakerMode = 'svg') {
       const t = eyeTint.value;
       if (canTint.value && t && eyePicked.value) rig.eyes.tint = t;
       else delete rig.eyes.tint;
+    }
+    const faceUrl = recoloredFace.value;
+    const fTint = faceTint.value;
+    if (faceUrl && fTint) {
+      return {
+        ...c.pack,
+        rig,
+        layers: { ...c.pack.layers, face: faceUrl },
+        meta: { ...c.pack.meta, skin: [...fTint] as RGB },
+      };
     }
     return { ...c.pack, rig };
   });
@@ -288,11 +347,23 @@ export function createMaker(initialMode: MakerMode = 'svg') {
       `<!-- ${t('maker.step4.embedHover')} -->\n` +
       `<a data-bot-zone>\n  <bot-avatar pack="${fileName.value}"></bot-avatar> ${current.value?.name || t('maker.step4.embedName')}\n</a>`,
   );
-  const exportPack = () => ({ ...draft.value!, name: current.value!.name, created: current.value!.pack.created });
+  async function buildExportPack(): Promise<AvatarPack> {
+    if (faceTint.value) await updateRecoloredFace(++faceSeq);
+    const pack = draft.value!;
+    let layers = pack.layers;
+    if (recoloredFace.value && layers.face) {
+      try {
+        layers = { ...layers, flat: await composeFlatLayer(layers) };
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    return { ...pack, layers, name: current.value!.name, created: current.value!.pack.created };
+  }
 
-  function download() {
+  async function download() {
     if (!draft.value) return;
-    const blob = new Blob([JSON.stringify(exportPack())], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(await buildExportPack())], { type: 'application/json' });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: fileName.value });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -303,6 +374,7 @@ export function createMaker(initialMode: MakerMode = 'svg') {
     c.name = name.value.trim() || c.name || t('maker.preview.newName');
     name.value = c.name;
     try {
+      const packed = await buildExportPack();
       const sources =
         mode.value === 'svg'
           ? svgFile.value
@@ -315,10 +387,12 @@ export function createMaker(initialMode: MakerMode = 'svg') {
         id: c.id,
         name: c.name,
         created: c.pack.created,
-        pack: exportPack(),
+        pack: packed,
         base: c.base,
         tweaks: { ...tweaks },
         eyeTint: eyeTint.value,
+        faceTint: faceTint.value,
+        ...(faceTint.value && c.pack.layers.face ? { baseFace: c.pack.layers.face, baseSkin: origSkin.value ?? undefined } : {}),
         skin: c.skin,
         ...(sources ? { sources } : {}),
       } as SavedAvatar);
@@ -359,7 +433,19 @@ export function createMaker(initialMode: MakerMode = 'svg') {
     fileVer++;
     builtVer.value = ++srcVer.value; // the saved avatar was built from these
     const base = rec.base || structuredClone(rec.pack.rig);
-    adopt({ id: rec.id, name: rec.name, base, pack: rec.pack, skin: (rec.skin as RGB) || null, fileVer }, { ...defaultTweaks(base), ...rec.tweaks }, (rec.eyeTint as EyeTint) ?? null);
+    const basePack: AvatarPack = rec.baseFace
+      ? {
+          ...rec.pack,
+          layers: { ...rec.pack.layers, face: rec.baseFace },
+          meta: rec.baseSkin ? { ...rec.pack.meta, skin: rec.baseSkin } : rec.pack.meta,
+        }
+      : rec.pack;
+    adopt(
+      { id: rec.id, name: rec.name, base, pack: basePack, skin: (rec.skin as RGB) || null, fileVer },
+      { ...defaultTweaks(base), ...rec.tweaks },
+      (rec.eyeTint as EyeTint) ?? null,
+      (rec.faceTint as RGB) ?? null,
+    );
     name.value = rec.name;
     notes.value = [];
     isSaved.value = true;
@@ -386,7 +472,8 @@ export function createMaker(initialMode: MakerMode = 'svg') {
   return {
     mode,
     files, svgFile, svgFileName, svgLayers, svgParsing, canBuild, stale, setFile, setSvg, setSvgRole, build, building, statusText, status, notesText,
-    current, tweaks, visibleTweaks, eyeTint, canTint, eyeShown, eyeSplit, twoEyes, eyePicked, eyeCanReset, setEyeHex, splitEyes, draft, layers,
+    current, tweaks, visibleTweaks, eyeTint, canTint, eyeShown, eyeSplit, twoEyes, eyePicked, eyeCanReset, setEyeHex,
+    faceTint, canFaceTint, faceShown, facePicked, setFaceHex, draft, layers,
     picking, skinCss, pickedSkin, autoSkin,
     name, isSaved, saveStatus, saveStatusText, displayName, fileName, embedCode, download, save,
     openRecord, remove, importFile,
