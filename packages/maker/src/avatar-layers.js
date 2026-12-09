@@ -1204,30 +1204,61 @@
     const byId = new Map();
     for (const el of svg.querySelectorAll('[id]')) byId.set(el.getAttribute('id'), el);
 
+    const serializer = new XMLSerializer();
+    const defsXml = Array.from(svg.children)
+      .filter((el) => el.localName === 'defs' || el.localName === 'style')
+      .map((el) => serializer.serializeToString(el))
+      .join('');
+
     const getHref = (el) => el.getAttribute('href') || el.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '';
     const isSolidBg = (el, id) => {
-      if (/\b(bg|background|backdrop)\b/i.test(id || '') && !el.querySelector('image')) return true;
+      if (/\b(bg|background|backdrop)\b/i.test(id || '') && el.localName !== 'image' && !el.querySelector('image')) return true;
       if (el.localName === 'rect' && !id) return true;
       return false;
+    };
+
+    const unwrapTarget = (node) => {
+      let target = node;
+      let id = node.getAttribute('id') || '';
+      let extraTx = 0, extraTy = 0;
+      const seen = new Set();
+      for (let hop = 0; hop < 16; hop++) {
+        if (seen.has(target)) break;
+        seen.add(target);
+        if (target.localName === 'use') {
+          const ref = getHref(target).replace(/^#/, '');
+          if (!ref || !byId.has(ref)) return null;
+          const [utx, uty] = parseTranslate(target.getAttribute('transform'));
+          extraTx += (parseFloat(target.getAttribute('x') || '0') || 0) + utx;
+          extraTy += (parseFloat(target.getAttribute('y') || '0') || 0) + uty;
+          id = id || ref;
+          target = byId.get(ref);
+          continue;
+        }
+        if (target.localName === 'g') {
+          const kids = Array.from(target.children).filter((c) => !['defs', 'style', 'metadata', 'title', 'desc'].includes(c.localName));
+          if (kids.length === 1 && (kids[0].localName === 'use' || kids[0].localName === 'g')) {
+            const [gtx, gty] = parseTranslate(target.getAttribute('transform'));
+            extraTx += gtx;
+            extraTy += gty;
+            id = id || target.getAttribute('id') || '';
+            target = kids[0];
+            continue;
+          }
+        }
+        break;
+      }
+      return { target, id, extraTx, extraTy };
     };
 
     const entries = [];
     for (const child of Array.from(svg.children)) {
       const tag = child.localName;
       if (['defs', 'style', 'metadata', 'title', 'desc'].includes(tag)) continue;
-      let target = child, id = child.getAttribute('id') || '';
-      let extraTx = 0, extraTy = 0;
-      if (tag === 'use') {
-        const ref = getHref(child).replace(/^#/, '');
-        if (!ref || !byId.has(ref)) continue;
-        target = byId.get(ref);
-        id = id || ref;
-        const [utx, uty] = parseTranslate(child.getAttribute('transform'));
-        extraTx = (parseFloat(child.getAttribute('x') || '0') || 0) + utx;
-        extraTy = (parseFloat(child.getAttribute('y') || '0') || 0) + uty;
-      } else if (!['g', 'image'].includes(tag)) {
-        continue;
-      }
+      if (!['use', 'g', 'image'].includes(tag)) continue;
+      const resolved = unwrapTarget(child);
+      if (!resolved) continue;
+      const { target, id, extraTx, extraTy } = resolved;
       if (isSolidBg(target, id)) continue;
       entries.push({ target, id: id || `layer-${entries.length + 1}`, extraTx, extraTy });
     }
@@ -1235,7 +1266,6 @@
     if (!entries.length) throw new Error('这个 SVG 里没有找到可用图层');
 
     const parsed = [];
-    const serializer = new XMLSerializer();
     for (let idx = 0; idx < entries.length; idx++) {
       const { target, id, extraTx, extraTy } = entries[idx];
       const imgs = target.localName === 'image' ? [target] : Array.from(target.querySelectorAll('image'));
@@ -1264,7 +1294,7 @@
         // Pure vector <g> (or mixed vector + image): rasterize onto a clean full-canvas transparent PNG
         const clone = target.cloneNode(true);
         const wrap = extraTx || extraTy ? `<g transform="translate(${extraTx},${extraTy})">${serializer.serializeToString(clone)}</g>` : serializer.serializeToString(clone);
-        const xml = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${vx} ${vy} ${vw} ${vh}" width="${vw}" height="${vh}">${wrap}</svg>`;
+        const xml = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${vx} ${vy} ${vw} ${vh}" width="${vw}" height="${vh}">${defsXml}${wrap}</svg>`;
         const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
         try {
           const im = await loadImageEl(url);
