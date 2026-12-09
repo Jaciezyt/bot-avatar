@@ -3,38 +3,31 @@
 // (avatar-maker.js) relies on what they ask for: flat colors, a solid background, a
 // symmetric front view, and a second image that differs ONLY by the missing front hair.
 // The face is kept "bot" minimal like Rin's: two solid oval eyes, no mouth.
-window.AVATAR_PROMPTS = {
-  front: `Redraw the character from the attached image as a minimal chibi "bot" head avatar, seen straight from the FRONT.
+(() => {
+  const FRONT_BASE = `Create a minimal flat-colored super-deformed (SD) chibi "bot" head icon of the character in the attached image, facing straight forward.
+Use the attached image ONLY as a design reference for colors, hairstyle motif, and accessories — do NOT trace its original anime face proportions, pointed chin, or fine hair strands. Rebuild the head from scratch as a cute, squat, round mascot sticker.
 
-Character
-- Keep who they are: same hair color, hairstyle (without its long back hair, see the next point) and bangs (including small details like an ahoge or tufts sticking out), same skin tone, same hair accessories (ribbons, clips, hats, animal ears).
-- No long back hair (important): the long hair that hangs down BEHIND the head (the back of long straight hair, the back curtain of a hime cut, hair falling past the shoulders) is not drawn at all, however long it is in the original, and does not peek out at the sides of the head either. The hair covers only the top and the two sides of the head and stops there: it does not wrap around the jaw or the chin. Only the side locks hanging down IN FRONT, right beside the cheeks, and ponytails, twin tails or braids hang lower.
-- The side locks on the left and right hang down as two separate parts with nothing between them under the chin: below the chin, from the left side lock to the right one, the chin's outline borders the background directly. The back of the hair and its darker inner side stay hidden behind the head: no dark band or crescent of hair hugs the chin from below.
-- Head only: no neck, no body, no hands. Nothing in front of the face (no glasses, masks or hands).
+Silhouette & Framing
+- Head only, centered and left/right symmetric, filling about 70–75% of the canvas so the whole head, ahoge, accessories, and hair tips have generous empty margin (at least 10%) on all four sides. No neck, shoulders, body, hands, glasses, or masks.
+- Compact chibi hair: keep side locks, curls, and tails short (ending at most slightly below chin level). Omit long back hair falling behind the head or shoulders.
+- Open empty space below the chin: the smooth rounded bottom of the chin borders the background directly, with left and right side locks hanging separately beside the cheeks (no hair wrapping beneath the chin).
 
-Face (important: very minimal, like a bot / app icon avatar, NOT a detailed anime face)
-- Face shape: wide, soft and round like a mochi, with full round cheeks and a broad, rounded chin, about as wide as it is tall. NOT a narrow face and NOT a pointed or V-shaped chin, even if the original character has one.
-- Eyes: two simple solid vertical ovals, each filled with ONE flat color: the character's own eye color as a clear, medium-dark tone, a bit darker than in the original picture and clearly darker than the skin so the eyes stand out. Keep its hue and keep it clearly colored (turquoise eyes → medium teal blue, blue eyes → medium blue, purple eyes → medium plum, green eyes → medium green, amber or brown eyes → medium-dark warm brown). Not near-black, not grayish or slate, and not a light pastel either.
-- No white of the eye, no pupil, no iris rings, no highlight or shine dots, no eyelashes, no eyelid lines, no eyebrows.
-- The eyes are BIG and plump, bigger than you would normally draw them: each one about 1/6 of the face width wide and about 1/4 of the face width tall (an upright oval like a jelly bean, not a thin slit or a small dot). Exactly the same size, height and color (unless the character's two eyes really are different colors), about half the face width apart (center to center), at about the vertical middle of the face, fully visible below the bangs.
-- No mouth. No nose.
-- Optional: two soft flat pale-pink blush ovals just below and outside the eyes.
-- Skin: everything else on the face is one single flat skin color. For fair-skinned characters use a very pale warm ivory, close to #FBF2E6 (almost white with just a hint of warmth) — NOT yellow, orange, peach or tan. Exception, very light hair: if the hair is white, silver, gray, platinum or another very pale color (nearly as light as that ivory), use a slightly deeper light beige close to #F2D6C4 instead, clearly darker than the hair, so that every strand of hair lying on the face stands out from the skin; the hair keeps its own color. Characters with medium or dark skin keep their own skin tone.
+Face & Eyes (minimal mascot-icon style)
+- Face shape: a squat, wide, chubby round bun (slightly wider than tall, like a squishy mochi or circle) with plump cheeks and a completely smooth, round, shallow bottom curve — absolutely NO pointed chin and NO V-shape.
+- Eyes: two perfectly upright, straight, symmetric vertical capsule/pill shapes (plump upright ovals, about 1/6 of the face width wide and 1/4 tall), identical in size and vertical alignment, placed cleanly in the lower half of the face below the bangs (not tilted, not slanted).
+- STRICT flat single-color eyes: fill each entire oval with ONE uniform hex color from top to bottom. No darker upper half, no lighter lower half, no two-tone split, no eye shadow, no gradient, no white sclera, no pupil, no iris rings, no highlight dots, no lashes, no eyelids, and no eyebrows.
+- Eye color: match the character's own eye hue in a clear medium-dark tone clearly darker than the skin (keep heterochromia if the character's two eyes differ in color).
+- No mouth and no nose. Optional: two small soft flat pale-pink horizontal oval blushes just below and outside the eyes.
+- Skin: one completely flat uniform skin color across the entire face (no shading, no shadow cast by the bangs). For fair skin use warm ivory (#FBF2E6) — except if the hair is white, silver, gray, or a very pale pastel (such as pale mint, pale yellow, or pale pink), use a slightly deeper warm peach-beige (#F0D3BF) so the light bangs clearly contrast against the forehead. Keep medium or dark skin tones natural.
 
-Pose
-- Facing the viewer directly. Left/right symmetric: face centered.
-- The bangs lie over the forehead; locks hanging down in front of the ears or beside the cheeks are fine.
+Style & Chunky Hair Shapes
+- Clean vector-like flat cel sticker art (like a minimalist enamel pin or flat chibi badge): bold simplified shapes, crisp edges, no outlines or line art, no gradients, no texture, no glow.
+- Aggressively simplify the hair into thick, chunky, bold blocks: merge fine, wispy, or sheer bangs into ONLY 3 to 5 wide, solid, chunky locks, and draw each side as 1–2 thick solid curved locks with clean bold tips. Do NOT copy wispy strands, fine comb-like fringe teeth, thin split ends, or stray flyaway hairs curving off into the background.
+- Hair shading: flat base hair color plus one clear flat darker cel-shadow tone on inner/underside locks for clean depth.`;
 
-Style (important: the image will be cut into layers automatically)
-- Flat cel colors like a sticker: flat color fills, at most one flat darker shadow tone in the hair, no outlines or line art, no gradients, no texture, no glow, no shading on the face (also no shadow under the bangs: the skin between and below the bangs is the same flat skin color).
-- Chibi "mochi" proportions: a big, wide, soft, round head with the face in its lower half.
-- Hair is drawn in solid locks with simple tips. No thin single strands, wisps or flyaway hairs: every strand is at least about 2% of the canvas width wide (apart from its pointed tip). No strand curves away from the rest of the hair with a thin sliver of background between them.
-
-Framing
-- Only the head, centered, about 80% of the canvas width, nothing cropped: the whole hairstyle and all accessories visible.
-- Hair length: chibi hair is short. Side locks, curls and tails hanging down at the sides of the face end at most about one third of a head height below the chin, even if the character's hair is much longer: shorten them and keep the style recognizable. Long back hair is not drawn at all (see "No long back hair" above). Every hair tip must end inside the canvas, with a clear background margin of at least 5% on all four sides. Nothing may touch or run off the edge.
-- Under the chin: only background. Between the hair on the left and the hair on the right, the lower edge of the chin meets the background directly. No back hair (not even its darker inner side, and no dark band or crescent of hair hugging the chin), neck, collar or shadow shows under the chin.
-- Background: one solid, flat, pure green #00FF00 everywhere. If the character has green hair, eyes or accessories, use pure magenta #FF00FF instead. No shadow, no gradient, no checkerboard, no text, no border, no frame.
+  window.AVATAR_PROMPTS = {
+    front: `${FRONT_BASE}
+- Background: one solid, flat, pure green #00FF00 everywhere (or pure magenta #FF00FF if the character has green hair, eyes, or accessories), with no shadow, gradient, checkerboard, border, or text.
 - Square 1:1, at least 1024×1024 pixels.`,
 
   noFrontHair: `Edit the image you just made with exactly ONE change: remove the front hair.
@@ -122,15 +115,20 @@ The result is only a few pieces of hair on the background: the bangs, cut off at
 Same canvas size, same position and scale, same solid background color as image 1. Do not redraw, recenter, zoom or crop anything.`,
   },
 
-  // Nano Banana 3 native layered SVG prompt: split a flat front-facing bot avatar into aligned
-  // transparent RGBA layers (head layers + separate headwear/accessories) inside one SVG file.
-  svg: {
-    split: `Split this flat-colored front-facing chibi bot avatar into aligned transparent RGBA layers (from bottom to top), keeping the exact same canvas size, style, shapes, and colors without redrawing or reshaping:
+    // Native layered SVG prompts (Google Flow / Google AI Studio SVG Editor): step 1 uses a clean
+    // neutral backdrop with no green-screen color cast; step 2 splits it into aligned RGBA layers.
+    svg: {
+      front: `${FRONT_BASE}
+- Background: one uniform flat medium neutral gray (#888888) everywhere (or muted dark slate #2E323B if the character has gray hair), with no color cast, shadows, gradients, checkerboard, border, or text.
+- Square 1:1, at least 1024×1024 pixels.`,
+
+      split: `Split this flat-colored front-facing chibi bot avatar into aligned transparent RGBA layers (from bottom to top), removing the solid background completely and keeping the exact same canvas size, style, shapes, and colors without redrawing or reshaping:
 
 1. "Back hair": ONLY the back hair and head hair silhouette behind the face as one solid shape. Remove the face, blush, eyes, bangs, hanging front side locks, and front headwear/accessories. Fill the smooth oval area behind the face with one flat darkest hair-shadow color (no skin, no holes).
 2. "Face": ONLY the complete clean round flat-colored face and cheek blush. Inpaint the forehead smoothly with flat skin color behind the removed bangs (up to the natural hairline, NOT a bald scalp), and inpaint clean flat skin color where the two eyes were. No hair or accessories on this layer.
 3. "Eyes": ONLY the two solid eyes in their exact original position, shape, and color on a transparent background.
 4. "Front hair": ONLY the front bangs covering the forehead and the hanging front side locks framing the cheeks, in their exact original strand shapes, colors, and position on a transparent background (no crowns, chains, or headwear mixed in).
 5. Headwear & accessories (if any — floral crowns, hats, ribbons, chains, ornaments, hairpins, halos): separate them cleanly onto their own transparent layer(s) above "Front hair" (or behind "Back hair" for halos and back ribbons), and cleanly inpaint the hair behind them on "Back hair" / "Front hair".`,
-  },
-};
+    },
+  };
+})();

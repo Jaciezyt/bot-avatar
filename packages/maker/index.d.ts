@@ -114,8 +114,9 @@ export interface AvatarPrompts {
     face: string;
     hair: string;
   };
-  /** Nano Banana 3 native layered SVG prompt. */
+  /** Native layered SVG prompts (neutral backdrop front view + transparent RGBA layer split). */
   svg: {
+    front: string;
     split: string;
   };
 }

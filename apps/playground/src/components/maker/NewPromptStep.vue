@@ -11,7 +11,7 @@ import { t } from '../../i18n';
       <div class="substep">
         <h3>{{ t('newMaker.step1.sub1Title') }}</h3>
         <p v-html="t('newMaker.step1.sub1Desc')" />
-        <PromptBox :text="prompts.front" :label="t('newMaker.step1.copy1')" size="sm" spread />
+        <PromptBox :text="prompts.svg.front" :label="t('newMaker.step1.copy1')" size="sm" spread />
       </div>
 
       <div class="substep">
