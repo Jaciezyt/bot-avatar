@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { BotAvatar } from 'bot-avatar-vue';
+import { BotAvatar } from '@bot-avatar/vue';
 import AvatarStage from '../avatar/AvatarStage.vue';
 import ActionBar from '../avatar/ActionBar.vue';
 import ChatRow from '../avatar/ChatRow.vue';

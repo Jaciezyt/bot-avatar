@@ -2,8 +2,8 @@
 // eye/skin colors and saving. Created once by MakerView and shared with its parts through
 // provide/inject (useMaker()).
 import { computed, inject, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch, type InjectionKey } from 'vue';
-import type { AvatarPack } from 'bot-avatar';
-import { AvatarMaker, AvatarStore, type SavedAvatar, type SvgLayer, type SvgLayerRole } from 'bot-avatar-maker';
+import type { AvatarPack } from '@bot-avatar/core';
+import { AvatarMaker, AvatarStore, type SavedAvatar, type SvgLayer, type SvgLayerRole } from '@bot-avatar/maker';
 import { refreshSaved, removeSaved, newId } from '../lib/saved';
 import { TWEAKS, defaultTweaks, applyTweaks, type Rig, type Tweaks } from '../lib/tweaks';
 import { t, type MsgKey } from '../i18n';

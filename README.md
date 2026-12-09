@@ -16,13 +16,11 @@ A small web component that draws a flat character head and makes it turn toward 
 
 ## Install
 
-Not on npm yet. Install from the local folders:
-
 ```sh
-pnpm add ~/Code/Jaciezyt/bot-avatar/packages/core ~/Code/Jaciezyt/bot-avatar/packages/vue   # or .../react
+pnpm add @bot-avatar/vue    # Vue 3
+pnpm add @bot-avatar/react  # React 18 / 19
+pnpm add @bot-avatar/core   # plain HTML / Web Component
 ```
-
-Once the repo is pushed you can also use `pnpm add github:<user>/bot-avatar`.
 
 ## Usage
 
@@ -30,7 +28,7 @@ Vue 3:
 
 ```vue
 <script setup>
-import { BotAvatar } from 'bot-avatar-vue'
+import { BotAvatar } from '@bot-avatar/vue'
 import mika from './mika.json' // a pack made with the maker
 </script>
 
@@ -42,7 +40,7 @@ import mika from './mika.json' // a pack made with the maker
 React:
 
 ```jsx
-import { BotAvatar } from 'bot-avatar-react'
+import { BotAvatar } from '@bot-avatar/react'
 import mika from './mika.json'
 
 export default () => <BotAvatar pack={mika} track="page" style={{ width: 200 }} />
@@ -80,3 +78,9 @@ pnpm dev        # playground at http://127.0.0.1:5173
 pnpm build      # static site in apps/playground/dist
 pnpm typecheck
 ```
+
+## License
+
+Code is licensed under the [MIT License](LICENSE).
+
+Demo character assets (Rin and Nadeshiko, including `packages/core/src/rin-front-texture.js`, `assets/`, `avatars/`, `apps/playground/src/assets/`, and `docs/images/`) are for non-commercial demonstration only and remain the property of their respective copyright holders.

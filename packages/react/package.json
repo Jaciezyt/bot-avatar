@@ -1,8 +1,11 @@
 {
-  "name": "bot-avatar-react",
+  "name": "@bot-avatar/react",
   "version": "0.1.0",
-  "private": true,
+  "license": "MIT",
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "React 18/19 wrapper for <bot-avatar>.",
   "main": "./index.js",
   "types": "./index.d.ts",
@@ -17,7 +20,7 @@
     "index.d.ts"
   ],
   "dependencies": {
-    "bot-avatar": "workspace:*"
+    "@bot-avatar/core": "workspace:^"
   },
   "peerDependencies": {
     "react": ">=18"

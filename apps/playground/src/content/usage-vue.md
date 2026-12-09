@@ -1,6 +1,6 @@
 ```vue
 <script setup>
-import { BotAvatar } from 'bot-avatar-vue'
+import { BotAvatar } from '@bot-avatar/vue'
 import mika from './mika.json' // a pack made with the Maker
 </script>
 

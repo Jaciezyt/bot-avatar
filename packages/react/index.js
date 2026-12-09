@@ -1,7 +1,7 @@
 'use client';
 // React wrapper for <bot-avatar> (React 18 and 19).
 //
-//   import { BotAvatar } from 'bot-avatar-react'
+//   import { BotAvatar } from '@bot-avatar/react'
 //   import mika from './mika.json'            // a pack made in the playground
 //
 //   <BotAvatar pack={mika} track="page" style={{ width: 200 }} onLoad={...} />
@@ -11,7 +11,7 @@
 // The ref is the <bot-avatar> element. SSR-safe (Next.js): this is a client component;
 // on the server it renders a plain <bot-avatar> tag that comes alive in the browser.
 import { createElement, forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef } from 'react';
-import 'bot-avatar';
+import '@bot-avatar/core';
 
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 const core = () => (typeof window !== 'undefined' ? window.BotAvatar : undefined);

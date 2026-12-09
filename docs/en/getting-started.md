@@ -4,26 +4,24 @@
 
 ## Install
 
-The packages are not on a registry yet, so install them from the local folders:
-
 ```sh
-pnpm add ~/Code/Jaciezyt/bot-avatar/packages/core ~/Code/Jaciezyt/bot-avatar/packages/vue   # or .../react
+pnpm add @bot-avatar/vue    # Vue 3
+pnpm add @bot-avatar/react  # React 18 / 19
+pnpm add @bot-avatar/core   # plain HTML / Web Component
 ```
-
-Once the repo is on GitHub you can also run `pnpm add github:<user>/bot-avatar`.
 
 | Package | Contents |
 | --- | --- |
-| `bot-avatar` | The `<bot-avatar>` element (the renderer). `bot-avatar/rin` holds the textures of the built-in Rin. |
-| `bot-avatar-vue` | Vue 3 wrapper |
-| `bot-avatar-react` | React 18 / 19 wrapper |
-| `bot-avatar-maker` | Layer splitting, prompts and storage for the maker (see [Making your own avatar](maker.md)) |
+| `@bot-avatar/core` | The `<bot-avatar>` element (the renderer). `@bot-avatar/core/rin` holds the textures of the built-in Rin. |
+| `@bot-avatar/vue` | Vue 3 wrapper |
+| `@bot-avatar/react` | React 18 / 19 wrapper |
+| `@bot-avatar/maker` | Layer splitting, prompts and storage for the maker (see [Making your own avatar](maker.md)) |
 
 ## Vue 3
 
 ```vue
 <script setup>
-import { BotAvatar } from 'bot-avatar-vue'
+import { BotAvatar } from '@bot-avatar/vue'
 import mika from './mika.json' // a pack downloaded from the Maker page
 </script>
 
@@ -37,14 +35,14 @@ import mika from './mika.json' // a pack downloaded from the Maker page
 </template>
 ```
 
-To register the component globally, use `app.use(BotAvatarPlugin)` (`import { BotAvatarPlugin } from 'bot-avatar-vue'`).
+To register the component globally, use `app.use(BotAvatarPlugin)` (`import { BotAvatarPlugin } from '@bot-avatar/vue'`).
 
 If you write the raw `<bot-avatar>` tag in a Vue template instead, tell the compiler it is a custom element in `vite.config`: `isCustomElement: (tag) => tag === 'bot-avatar'`. The `<BotAvatar>` component does not need this.
 
 ## React 18 / 19
 
 ```jsx
-import { BotAvatar } from 'bot-avatar-react'
+import { BotAvatar } from '@bot-avatar/react'
 import mika from './mika.json'
 
 <BotAvatar pack={mika} track="page" style={{ width: 200 }} onLoad={onReady} />
@@ -56,7 +54,7 @@ import mika from './mika.json'
 
 ## Plain HTML
 
-Without a framework, import the package (`import 'bot-avatar'`) or load the script directly, then use the tag:
+Without a framework, import the package (`import '@bot-avatar/core'`) or load the script directly, then use the tag:
 
 ```html
 <script src="packages/core/src/bot-avatar.js"></script>

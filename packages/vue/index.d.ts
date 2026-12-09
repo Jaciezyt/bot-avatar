@@ -1,7 +1,7 @@
 import type { DefineComponent, Plugin, Ref } from 'vue';
-import type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from 'bot-avatar';
+import type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from '@bot-avatar/core';
 
-export type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from 'bot-avatar';
+export type { AvatarAction, AvatarClip, AvatarExpression, AvatarPack, AvatarTrack, BotAvatarElement } from '@bot-avatar/core';
 
 export interface BotAvatarProps {
   /** An avatar pack object (from the playground maker) or the URL of its .json. */

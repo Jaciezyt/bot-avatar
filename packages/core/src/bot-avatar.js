@@ -62,7 +62,7 @@
  *
  *   Every attribute is also a property (el.pack = 'x.json', el.pose = [10, -5], el.idle = [0, 0]).
  *   BotAvatar.undefine(id) frees a pack registered with define(). Vue / React wrappers:
- *   the bot-avatar-vue and bot-avatar-react packages. Full docs: docs/en (docs/zh in Chinese).
+ *   the @bot-avatar/vue and @bot-avatar/react packages. Full docs: docs/en (docs/zh in Chinese).
  *   Importing this file on a server (SSR) is a no-op.
  *
  * All avatars share one offscreen WebGL context and blit into their own 2D canvas,

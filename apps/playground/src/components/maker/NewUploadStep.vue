@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { SvgLayerRole } from 'bot-avatar-maker';
+import type { SvgLayerRole } from '@bot-avatar/maker';
 import MakerStep from './MakerStep.vue';
 import Icon from '../ui/Icon.vue';
 import { useMaker } from '../../composables/maker';

@@ -4,26 +4,24 @@
 
 ## 安装
 
-还没有发布到 registry，先从本地目录安装：
-
 ```sh
-pnpm add ~/Code/Jaciezyt/bot-avatar/packages/core ~/Code/Jaciezyt/bot-avatar/packages/vue   # 或 .../react
+pnpm add @bot-avatar/vue    # Vue 3
+pnpm add @bot-avatar/react  # React 18 / 19
+pnpm add @bot-avatar/core   # 纯 HTML / Web Component
 ```
-
-推到 GitHub 之后也可以用 `pnpm add github:<用户名>/bot-avatar`。
 
 | 包 | 内容 |
 | --- | --- |
-| `bot-avatar` | `<bot-avatar>` 元素（渲染器）；`bot-avatar/rin` 是内置 Rin 的贴图 |
-| `bot-avatar-vue` | Vue 3 封装 |
-| `bot-avatar-react` | React 18 / 19 封装 |
-| `bot-avatar-maker` | 制作头像用的拆层、提示词和存储（见[制作自己的头像](maker.md)） |
+| `@bot-avatar/core` | `<bot-avatar>` 元素（渲染器）；`@bot-avatar/core/rin` 是内置 Rin 的贴图 |
+| `@bot-avatar/vue` | Vue 3 封装 |
+| `@bot-avatar/react` | React 18 / 19 封装 |
+| `@bot-avatar/maker` | 制作头像用的拆层、提示词和存储（见[制作自己的头像](maker.md)） |
 
 ## Vue 3
 
 ```vue
 <script setup>
-import { BotAvatar } from 'bot-avatar-vue'
+import { BotAvatar } from '@bot-avatar/vue'
 import mika from './mika.json' // 「制作头像」页下载的头像包
 </script>
 
@@ -37,14 +35,14 @@ import mika from './mika.json' // 「制作头像」页下载的头像包
 </template>
 ```
 
-想全局使用，就 `app.use(BotAvatarPlugin)`（`import { BotAvatarPlugin } from 'bot-avatar-vue'`）。
+想全局使用，就 `app.use(BotAvatarPlugin)`（`import { BotAvatarPlugin } from '@bot-avatar/vue'`）。
 
 如果在 Vue 模板里直接写原生的 `<bot-avatar>` 标签，需要在 `vite.config` 里告诉编译器它是自定义元素：`isCustomElement: (tag) => tag === 'bot-avatar'`。用 `<BotAvatar>` 组件则不需要。
 
 ## React 18 / 19
 
 ```jsx
-import { BotAvatar } from 'bot-avatar-react'
+import { BotAvatar } from '@bot-avatar/react'
 import mika from './mika.json'
 
 <BotAvatar pack={mika} track="page" style={{ width: 200 }} onLoad={onReady} />
@@ -56,7 +54,7 @@ import mika from './mika.json'
 
 ## 纯 HTML
 
-不用框架的话，`import 'bot-avatar'`，或者直接加载脚本，然后写标签：
+不用框架的话，`import '@bot-avatar/core'`，或者直接加载脚本，然后写标签：
 
 ```html
 <script src="packages/core/src/bot-avatar.js"></script>

@@ -70,7 +70,7 @@ el.expression = 'angry'   // 也可以写成属性 expression="angry"
 ```vue
 <script setup>
 import { ref } from 'vue'
-import { BotAvatar, defineAvatar } from 'bot-avatar-vue'
+import { BotAvatar, defineAvatar } from '@bot-avatar/vue'
 
 const avatar = ref(null)
 // avatar.value.el   → <bot-avatar> 元素
@@ -90,7 +90,7 @@ const avatar = ref(null)
 
 ```jsx
 import { useRef } from 'react'
-import { BotAvatar, defineAvatar } from 'bot-avatar-react'
+import { BotAvatar, defineAvatar } from '@bot-avatar/react'
 
 const ref = useRef(null)
 // ref.current 就是 <bot-avatar> 元素本身

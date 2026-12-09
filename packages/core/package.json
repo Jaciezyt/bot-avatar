@@ -1,8 +1,11 @@
 {
-  "name": "bot-avatar",
+  "name": "@bot-avatar/core",
   "version": "0.1.0",
-  "private": true,
+  "license": "MIT",
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A flat character avatar that turns its head and eyes toward the cursor (2.5D, WebGL). A <bot-avatar> web component.",
   "main": "./src/bot-avatar.js",
   "types": "./index.d.ts",

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import type { AvatarExpression, AvatarTrack } from 'bot-avatar';
-import { BotAvatar } from 'bot-avatar-vue';
+import type { AvatarExpression, AvatarTrack } from '@bot-avatar/core';
+import { BotAvatar } from '@bot-avatar/vue';
 import SectionHeading from '../ui/SectionHeading.vue';
 import SegmentedControl from '../ui/SegmentedControl.vue';
 import UiSwitch from '../ui/UiSwitch.vue';

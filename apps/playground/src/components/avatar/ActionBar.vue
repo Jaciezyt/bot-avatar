@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AvatarAction } from 'bot-avatar';
+import type { AvatarAction } from '@bot-avatar/core';
 import UiButton from '../ui/UiButton.vue';
 import { ACTIONS } from '../../lib/avatars';
 import { t } from '../../i18n';

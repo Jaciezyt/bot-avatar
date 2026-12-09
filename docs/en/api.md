@@ -70,7 +70,7 @@ The global `window.BotAvatar` (also reachable from the element's class) holds th
 ```vue
 <script setup>
 import { ref } from 'vue'
-import { BotAvatar, defineAvatar } from 'bot-avatar-vue'
+import { BotAvatar, defineAvatar } from '@bot-avatar/vue'
 
 const avatar = ref(null)
 // avatar.value.el   → the <bot-avatar> element
@@ -90,7 +90,7 @@ const avatar = ref(null)
 
 ```jsx
 import { useRef } from 'react'
-import { BotAvatar, defineAvatar } from 'bot-avatar-react'
+import { BotAvatar, defineAvatar } from '@bot-avatar/react'
 
 const ref = useRef(null)
 // ref.current is the <bot-avatar> element itself

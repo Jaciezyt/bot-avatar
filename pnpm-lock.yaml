@@ -10,13 +10,13 @@ importers:
 
   apps/playground:
     dependencies:
-      bot-avatar:
+      '@bot-avatar/core':
         specifier: workspace:*
         version: link:../../packages/core
-      bot-avatar-maker:
+      '@bot-avatar/maker':
         specifier: workspace:*
         version: link:../../packages/maker
-      bot-avatar-vue:
+      '@bot-avatar/vue':
         specifier: workspace:*
         version: link:../../packages/vue
       vue:
@@ -47,12 +47,16 @@ importers:
 
   packages/core: {}
 
-  packages/maker: {}
+  packages/maker:
+    dependencies:
+      '@bot-avatar/core':
+        specifier: workspace:^
+        version: link:../core
 
   packages/react:
     dependencies:
-      bot-avatar:
-        specifier: workspace:*
+      '@bot-avatar/core':
+        specifier: workspace:^
         version: link:../core
       react:
         specifier: '>=18'
@@ -60,8 +64,8 @@ importers:
 
   packages/vue:
     dependencies:
-      bot-avatar:
-        specifier: workspace:*
+      '@bot-avatar/core':
+        specifier: workspace:^
         version: link:../core
       vue:
         specifier: '>=3.3'

@@ -1,9 +1,12 @@
 {
-  "name": "bot-avatar-maker",
+  "name": "@bot-avatar/maker",
   "version": "0.1.0",
-  "private": true,
+  "license": "MIT",
   "type": "module",
-  "description": "Turn two pictures of a character into a <bot-avatar> pack, in the browser: the layer splitter, the image-model prompts, and the saved-avatar store.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Build a <bot-avatar> pack in the browser from a layered SVG or two pictures: the layer splitter, prompts, and saved-avatar store.",
   "main": "./src/index.js",
   "types": "./index.d.ts",
   "exports": {
@@ -18,5 +21,13 @@
   ],
   "sideEffects": [
     "./src/*.js"
-  ]
+  ],
+  "peerDependencies": {
+    "@bot-avatar/core": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@bot-avatar/core": {
+      "optional": true
+    }
+  }
 }

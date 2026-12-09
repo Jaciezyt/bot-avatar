@@ -1,7 +1,7 @@
 // The avatars the site can show: the built-in Rin, the example pack and the ones saved in
 // this browser (IndexedDB, made with the Maker).
 import { computed } from 'vue';
-import type { AvatarAction, AvatarExpression } from 'bot-avatar';
+import type { AvatarAction, AvatarExpression } from '@bot-avatar/core';
 import { rinProps } from './rin';
 import { saved } from './saved';
 import { t } from '../i18n';

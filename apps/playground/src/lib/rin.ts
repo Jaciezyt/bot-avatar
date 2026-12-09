@@ -1,4 +1,4 @@
-import 'bot-avatar/rin';
+import '@bot-avatar/core/rin';
 
 interface RinTextures {
   back: string;

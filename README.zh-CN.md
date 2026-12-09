@@ -16,13 +16,11 @@
 
 ## 安装
 
-还没有发布到 npm，先从本地目录安装：
-
 ```sh
-pnpm add ~/Code/Jaciezyt/bot-avatar/packages/core ~/Code/Jaciezyt/bot-avatar/packages/vue   # 或 .../react
+pnpm add @bot-avatar/vue    # Vue 3
+pnpm add @bot-avatar/react  # React 18 / 19
+pnpm add @bot-avatar/core   # 纯 HTML / Web Component
 ```
-
-推到 GitHub 之后也可以用 `pnpm add github:<用户名>/bot-avatar`。
 
 ## 用法
 
@@ -30,7 +28,7 @@ Vue 3：
 
 ```vue
 <script setup>
-import { BotAvatar } from 'bot-avatar-vue'
+import { BotAvatar } from '@bot-avatar/vue'
 import mika from './mika.json' // 用「制作头像」页做出来的头像包
 </script>
 
@@ -42,7 +40,7 @@ import mika from './mika.json' // 用「制作头像」页做出来的头像包
 React：
 
 ```jsx
-import { BotAvatar } from 'bot-avatar-react'
+import { BotAvatar } from '@bot-avatar/react'
 import mika from './mika.json'
 
 export default () => <BotAvatar pack={mika} track="page" style={{ width: 200 }} />
@@ -80,3 +78,9 @@ pnpm dev        # 打开 http://127.0.0.1:5173
 pnpm build      # 构建到 apps/playground/dist
 pnpm typecheck
 ```
+
+## 开源协议
+
+代码基于 [MIT License](LICENSE) 开源。
+
+内置示例角色素材（Rin 与抚子，包括 `packages/core/src/rin-front-texture.js`、`assets/`、`avatars/`、`apps/playground/src/assets/` 和 `docs/images/`）仅作非商业演示，版权归原作者所有，不适用 MIT 协议。

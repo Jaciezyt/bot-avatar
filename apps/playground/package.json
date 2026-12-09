@@ -11,9 +11,9 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
-    "bot-avatar": "workspace:*",
-    "bot-avatar-maker": "workspace:*",
-    "bot-avatar-vue": "workspace:*",
+    "@bot-avatar/core": "workspace:*",
+    "@bot-avatar/maker": "workspace:*",
+    "@bot-avatar/vue": "workspace:*",
     "vue": "^3.5.0",
     "vue-router": "^4.5.0"
   },

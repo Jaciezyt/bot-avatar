@@ -6,10 +6,10 @@
 
 | 目录 | 包名 | 内容 |
 | --- | --- | --- |
-| `packages/core` | `bot-avatar` | `<bot-avatar>` 自定义元素（渲染器）；`bot-avatar/rin` 是内置 Rin 的贴图 |
-| `packages/vue` | `bot-avatar-vue` | Vue 3 封装 |
-| `packages/react` | `bot-avatar-react` | React 封装 |
-| `packages/maker` | `bot-avatar-maker` | 拆层（两张图变成头像包）、提示词、保存头像的存储 |
+| `packages/core` | `@bot-avatar/core` | `<bot-avatar>` 自定义元素（渲染器）；`@bot-avatar/core/rin` 是内置 Rin 的贴图 |
+| `packages/vue` | `@bot-avatar/vue` | Vue 3 封装 |
+| `packages/react` | `@bot-avatar/react` | React 封装 |
+| `packages/maker` | `@bot-avatar/maker` | 拆层（分层 SVG 或两张图变成头像包）、提示词、保存头像的存储 |
 | `apps/playground` | — | 网站：Vite + Vue 3 + TS，包含首页、文档和制作头像三个部分 |
 | `tools/` | — | 素材处理脚本和检查页 |
 | `assets/` | — | Rin 的各层，以及生成的原始图片 |

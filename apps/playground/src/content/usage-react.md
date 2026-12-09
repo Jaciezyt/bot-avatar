@@ -1,5 +1,5 @@
 ```jsx
-import { BotAvatar } from 'bot-avatar-react'
+import { BotAvatar } from '@bot-avatar/react'
 import mika from './mika.json' // a pack made with the Maker
 
 export default function Hello() {

@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-declare module 'bot-avatar/rin' {}
+declare module '@bot-avatar/core/rin' {}
 
 /** A Markdown file, rendered at build time by plugins/markdown.ts. */
 declare module '*.md' {

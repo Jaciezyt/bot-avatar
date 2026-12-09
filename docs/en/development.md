@@ -6,10 +6,10 @@ This is a pnpm workspace.
 
 | Directory | Package | Contents |
 | --- | --- | --- |
-| `packages/core` | `bot-avatar` | The `<bot-avatar>` custom element (the renderer). `bot-avatar/rin` holds the textures of the built-in Rin. |
-| `packages/vue` | `bot-avatar-vue` | Vue 3 wrapper |
-| `packages/react` | `bot-avatar-react` | React wrapper |
-| `packages/maker` | `bot-avatar-maker` | Layer splitting (two pictures to an avatar pack), the prompts, and storage for saved avatars |
+| `packages/core` | `@bot-avatar/core` | The `<bot-avatar>` custom element (the renderer). `@bot-avatar/core/rin` holds the textures of the built-in Rin. |
+| `packages/vue` | `@bot-avatar/vue` | Vue 3 wrapper |
+| `packages/react` | `@bot-avatar/react` | React wrapper |
+| `packages/maker` | `@bot-avatar/maker` | Layer splitting (layered SVG or two pictures to an avatar pack), the prompts, and storage for saved avatars |
 | `apps/playground` | none | The site: Vite + Vue 3 + TS, with the Home, Docs and Maker pages |
 | `tools/` | none | Asset preparation scripts and check pages |
 | `assets/` | none | Rin's layers and the generated source pictures |

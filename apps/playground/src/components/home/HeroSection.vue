@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { AvatarAction } from 'bot-avatar';
-import { BotAvatar } from 'bot-avatar-vue';
+import type { AvatarAction } from '@bot-avatar/core';
+import { BotAvatar } from '@bot-avatar/vue';
 import AvatarStage from '../avatar/AvatarStage.vue';
 import UiButton from '../ui/UiButton.vue';
 import CodePill from '../ui/CodePill.vue';

@@ -1,12 +1,12 @@
 // Types for the <bot-avatar> element and avatar packs.
-//   import 'bot-avatar'            → registers <bot-avatar> (browser only; a no-op in Node)
-//   import 'bot-avatar-vue'        → <BotAvatar> for Vue 3
-//   import 'bot-avatar-react'      → <BotAvatar> for React 18 / 19
+//   import '@bot-avatar/core'      → registers <bot-avatar> (browser only; a no-op in Node)
+//   import '@bot-avatar/vue'       → <BotAvatar> for Vue 3
+//   import '@bot-avatar/react'     → <BotAvatar> for React 18 / 19
 
 /** A rig: head shape, bumps, side locks, eye range… (see docs/en/rig.md). */
 export type AvatarRig = Record<string, unknown>;
 
-/** One avatar in one JSON file, made by the playground's maker / bot-avatar-maker. */
+/** One avatar in one JSON file, made by the playground's maker / @bot-avatar/maker. */
 export interface AvatarPack {
   format: 'bot-avatar-pack';
   version: number;

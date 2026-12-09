@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { prompts } from 'bot-avatar-maker';
+import { prompts } from '@bot-avatar/maker';
 import MakerStep from './MakerStep.vue';
 import PromptBox from './PromptBox.vue';
 import { t } from '../../i18n';

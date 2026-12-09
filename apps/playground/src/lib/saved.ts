@@ -1,5 +1,5 @@
 import { shallowRef } from 'vue';
-import { AvatarStore, type SavedAvatar } from 'bot-avatar-maker';
+import { AvatarStore, type SavedAvatar } from '@bot-avatar/maker';
 
 /** Avatars saved in this browser (IndexedDB), shared by the demo page and the maker. */
 export const saved = shallowRef<SavedAvatar[]>([]);

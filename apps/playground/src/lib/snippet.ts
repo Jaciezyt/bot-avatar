@@ -1,5 +1,5 @@
 // The code shown under the playground: the same avatar written for Vue, React or plain HTML.
-import type { AvatarExpression, AvatarTrack } from 'bot-avatar';
+import type { AvatarExpression, AvatarTrack } from '@bot-avatar/core';
 
 export type Framework = 'vue' | 'react' | 'html';
 export interface AvatarOptions {

@@ -1,5 +1,5 @@
-// Types for bot-avatar-maker.
-import type { AvatarPack } from 'bot-avatar';
+// Types for @bot-avatar/maker.
+import type { AvatarPack } from '@bot-avatar/core';
 
 export interface MakerOptions {
   /** Shown in the saved list and written to the pack. */

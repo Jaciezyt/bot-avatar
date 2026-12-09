@@ -1,6 +1,6 @@
 // Vue 3 wrapper for <bot-avatar>.
 //
-//   import { BotAvatar } from 'bot-avatar-vue'
+//   import { BotAvatar } from '@bot-avatar/vue'
 //   import mika from './mika.json'            // a pack made in the playground
 //
 //   <BotAvatar :pack="mika" track="page" style="width: 200px" @load="..." />
@@ -10,7 +10,7 @@
 // Or register it globally: app.use(BotAvatarPlugin) → <BotAvatar> everywhere.
 // SSR-safe (Nuxt): on the server it renders a plain <bot-avatar> tag; it comes alive in the browser.
 import * as Vue from 'vue';
-import 'bot-avatar';
+import '@bot-avatar/core';
 
 const { defineComponent, h, ref, watch, onUnmounted, toRaw } = Vue;
 const ATTRS = ['track', 'expression', 'blink', 'src', 'eyes', 'hair', 'back', 'fallback'];
@@ -22,7 +22,7 @@ const isPack = (p) => !!p && typeof p === 'object';
 export const BotAvatar = defineComponent({
   name: 'BotAvatar',
   props: {
-    /** An avatar pack object (from the playground maker / bot-avatar-maker) or the URL of its .json. */
+    /** An avatar pack object (from the playground maker / @bot-avatar/maker) or the URL of its .json. */
     pack: { type: [Object, String], default: undefined },
     /** A rig registered with BotAvatar.define(), when not using `pack`. */
     rig: { type: String, default: undefined },
