@@ -25,6 +25,59 @@ export interface MakerOptions {
 /** Picture sources: a File / Blob, an image URL, or an already loaded image element. */
 export type MakerSource = Blob | string | HTMLImageElement | ImageBitmap;
 
+export interface LayersSource {
+  /** Picture ① (front view with bangs, eyes, and full silhouette). */
+  flat: MakerSource;
+  /** Back hair layer (face & ears removed from ②). */
+  back?: MakerSource | null;
+  /** Face layer (only skin & blush, eyes painted out). */
+  face: MakerSource;
+  /** Front hair layer (only bangs & side locks removed in ②). */
+  hair?: MakerSource | null;
+  /** Optional eye layer; when omitted (or `drawEyes: true`), eyes are extracted from ① and vector-drawn sharply. */
+  eyes?: MakerSource | null;
+}
+
+export interface LayersOptions {
+  /** Shown in the saved list and written to the pack. */
+  name?: string;
+  /** Extract eyes from ① and draw crisp vector ovals (defaults to true when `src.eyes` is omitted). */
+  drawEyes?: boolean;
+  /** Run automatic alignment/color-match/repair passes (default true). */
+  repair?: boolean;
+  /** Also return diagnostic stack / restDiff pictures in `pack.debug`. */
+  debug?: boolean;
+  /** Called with a short (Chinese) progress message at every step. */
+  onProgress?: (message: string) => void;
+}
+
+export type SvgLayerRole = 'back' | 'face' | 'eyes' | 'hair' | 'ignore';
+
+export interface SvgLayer {
+  id: string;
+  name: string;
+  /** Full-canvas transparent PNG data URL. */
+  src: string;
+  role: SvgLayerRole;
+}
+
+export interface ParsedSvg {
+  width: number;
+  height: number;
+  layers: SvgLayer[];
+}
+
+export interface SvgBuildOptions {
+  /** Shown in the saved list and written to the pack. */
+  name?: string;
+  /** Redraw eyes as sharp vector superellipses even when an eye layer is present. */
+  redrawEyes?: boolean;
+  /** Also return diagnostic stack / restDiff pictures in `pack.debug`. */
+  debug?: boolean;
+  /** Called with a short (Chinese) progress message at every step. */
+  onProgress?: (message: string) => void;
+}
+
 export interface AvatarMakerApi {
   /**
    * Turn picture ① (front view) and picture ② (the same without the front hair) into a pack.
@@ -32,6 +85,20 @@ export interface AvatarMakerApi {
    * the user may want to know (eyes not found, leftover bangs…).
    */
   build(front: MakerSource, noFront: MakerSource, options?: MakerOptions): Promise<AvatarPack & { debug?: Record<string, string> }>;
+  /**
+   * Pure AI per-layer builder: aligns AI-drawn back/face/hair layers to ①, repairs
+   * seams, and extracts + vector-draws sharp eyes from ①.
+   */
+  buildLayers(src: LayersSource, options?: LayersOptions): Promise<AvatarPack & { debug?: Record<string, string> }>;
+  /**
+   * Parse a Nano Banana 3 layered SVG (embedded transparent PNGs or vector `<g>` layers) in
+   * bottom-to-top Z-order with automatic role classification (`back` / `face` / `eyes` / `hair`).
+   */
+  parseSvgLayers(svg: Blob | string): Promise<ParsedSvg>;
+  /**
+   * Build a pack directly from parsed native-RGBA SVG layers (zero green-screen keying, zero alignment).
+   */
+  buildFromSvgLayers(layers: SvgLayer[], options?: SvgBuildOptions): Promise<AvatarPack & { debug?: Record<string, string> }>;
   prompts: AvatarPrompts;
 }
 
@@ -41,6 +108,16 @@ export interface AvatarPrompts {
   noFrontHair: string;
   /** Optional third step: recolor the front hair of picture ① (attached again). */
   recolor: string;
+  /** Per-layer green-screen prompts. */
+  layers: {
+    back: string;
+    face: string;
+    hair: string;
+  };
+  /** Nano Banana 3 native layered SVG prompt. */
+  svg: {
+    split: string;
+  };
 }
 
 export interface SavedAvatar {
@@ -49,7 +126,10 @@ export interface SavedAvatar {
   created: string;
   pack: AvatarPack;
   /** The source pictures, kept so the avatar can be rebuilt with other settings. */
-  sources?: { front: Blob; nofront: Blob; recolor?: Blob };
+  sources?:
+    | { mode?: 'classic'; front: Blob; nofront: Blob; recolor?: Blob }
+    | { mode: 'layers'; front: Blob; back: Blob; face: Blob; hair?: Blob }
+    | { mode: 'svg'; svg: Blob; roles?: Record<string, SvgLayerRole> };
   /** The rig as fitted by the maker (before slider tweaks), the slider values and a hand-picked skin color. */
   base?: Record<string, unknown>;
   tweaks?: Record<string, number>;

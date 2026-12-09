@@ -386,6 +386,25 @@
     return img;
   }
 
+  // Spill: near the background (its outline, and specks of it left in narrow gaps that the key
+  // took for solid because JPEG darkened them) colors carry the background's tint, a green or
+  // magenta line or dot. The background's strong channels are pulled down to the others there
+  // (green: G to max(R, B); magenta: R and B to G).
+  function despill(img, reach = 6) {
+    if (!img.bg) return img;
+    const { w, h } = img, n = w * h;
+    const hi = [0, 1, 2].filter((c) => img.bg[c] >= 128), lo = [0, 1, 2].filter((c) => img.bg[c] < 128);
+    if (!hi.length || !lo.length) return img;
+    const P = [img.r, img.g, img.b];
+    const zone = dilate(mapMask(n, (i) => img.a[i] < 0.99), w, h, reach);
+    for (let i = 0; i < n; i++) {
+      if (!zone[i] || img.a[i] <= 0) continue;
+      const spill = Math.min(...hi.map((c) => P[c][i])) - Math.max(...lo.map((c) => P[c][i]));
+      if (spill > 0) for (const c of hi) P[c][i] -= spill;
+    }
+    return img;
+  }
+
   function bbox(a, w, h, t = 0.5) {
     let x0 = w, x1 = -1, y0 = h, y1 = -1;
     for (let y = 0; y < h; y++)
@@ -1622,5 +1641,15 @@
     };
   }
 
-  window.AvatarMaker = { build, prompts: window.AVATAR_PROMPTS };
+  window.AvatarMaker = {
+    build,
+    prompts: window.AVATAR_PROMPTS,
+    // shared image/geometry toolkit used by avatar-layers.js
+    _lib: {
+      WORK, OUT, FILL, FACE_TARGET, EYE_TARGET,
+      clamp01, smoothstep, edt, mapMask, dilate, erode, open, close, blur, label, fillHoles,
+      lab, labPlanes, dE, median, canvas, rasterize, key, despill, bbox, downAlpha, findAlignment, warp,
+      dominantColor, fitSkull,
+    },
+  };
 })();

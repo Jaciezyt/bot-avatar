@@ -73,4 +73,64 @@ Recolor
 Keep exactly as it is
 - Everything else: the face, eyes, blush, ears, the hair on top of the head, the back hair, curls hanging further out, accessories and the background. Same colors, same pixels.
 - Same canvas size, same position and scale. Do not move, redraw, smooth or reshape any strand: only the colors change.`,
+
+  // Pure AI per-layer prompts (New Maker / scheme B): after generating ① (front) and ② (noFrontHair),
+  // ask the image model for the back hair, face and front hair layers directly. Eyes are extracted
+  // from ① and vector-drawn sharply by code, so no separate eye picture is needed.
+  layers: {
+    back: `Edit the bangs-free image you just generated above (the version without bangs and side locks) with exactly ONE change: take away the face and the ears, so that only the hair remains, as one solid shape.
+
+Take away
+- The face with its eyes and blush, and the human ears on the sides of the face.
+
+Fill in
+- Where the main face oval was (ONLY the smooth oval of the face, without any ear-shaped bulges on the sides): fill with the darkest hair shadow color, one flat color. Its left and right sides curve smoothly along the cheeks, and its lower edge follows the curve of the chin, where the chin was. The head becomes one solid shape of hair, with no skin and no holes.
+- Where the ears were: erase the ears and continue the surrounding side/back hair straight across where each ear used to be, matching the exact color and shading of the hair strand directly next to the ear (not the dark face-cavity color). There must be NO ear-shaped dark cutout or notch in the hair. If part of an ear extended outside the hair into the background, fill that outer part with the solid background color.
+
+Keep exactly as it is
+- All the hair and everything worn in it: the hair on top of the head and the outline of the head, the hair at the sides, the back hair, ponytails, twin tails, braids, buns, hats, ribbons, clips, flowers, earrings, animal ears and halos. Same shapes, same colors. Do not add any hair.
+
+Same canvas size, same position and scale, same flat style, same solid background color as that image. Do not redraw, recenter, zoom or crop anything.`,
+
+    face: `Go back to the bangs-free image from earlier in this conversation (the version without bangs and side locks, where the face and blush are still visible). Edit that bangs-free image with exactly ONE change: paint everything that is not the face's skin with the solid background color.
+
+Paint with the background color
+- All the hair: the hair on top of the head, the hair around and behind the head, side hair, ponytails, braids, buns, curls, and everything worn on the head or in the hair (hats, ribbons, clips, flowers, animal ears, halos).
+- Everything else that isn't the face.
+
+Paint with the plain flat skin color
+- The two eyes, so the face is blank where they were. Keep the blush as it is.
+- Any faint traces of hair left on the face: the face is one clean flat skin color.
+
+The face keeps exactly its shape, size and position in that image, including the forehead up to the hairline. It is NOT a bald head: do not add skin where the hair is, do not draw a scalp or the top of the skull, and do not draw ears that the hair hides.
+
+Colors: do not change any color. The skin keeps exactly its color in that image (not lighter, darker, warmer or more orange), the blush keeps its color, and the background is the same solid color as in that image, edge to edge.
+
+Same canvas size, same position and scale, same flat style (no outlines, no shading). Do not redraw, recenter, zoom or crop anything.`,
+
+    hair: `Compare the first two images you generated earlier in this conversation: image 1 is the original front-facing character WITH her front hair (bangs and side locks), and image 2 is the bangs-free version with the front hair removed.
+
+Make a new version of image 1 in which ONLY the hair that is missing in image 2 remains, exactly as image 1 draws it: the bangs and the side locks, same strands, shapes, colors, shading strokes and position.
+
+Compare the two images strand by strand:
+- A strand that image 2 still shows is NOT front hair: paint it with the solid background color. That includes the hair on top of the head, the outer side hair, the back hair, ponytails, twin tails, braids, buns and curls, and the accessories on them.
+- Only the strands that disappeared in image 2 stay. Clips or small accessories pinned on those strands stay with them.
+- The face, the eyes, the blush and the ears also become the background color.
+
+The result is only a few pieces of hair on the background: the bangs, cut off at the top where they meet the hair on top of the head, and the side locks. Do not redraw, move, extend or reshape any strand.
+
+Same canvas size, same position and scale, same solid background color as image 1. Do not redraw, recenter, zoom or crop anything.`,
+  },
+
+  // Nano Banana 3 native layered SVG prompt: split a flat front-facing bot avatar into aligned
+  // transparent RGBA layers (head layers + separate headwear/accessories) inside one SVG file.
+  svg: {
+    split: `Split this flat-colored front-facing chibi bot avatar into aligned transparent RGBA layers (from bottom to top), keeping the exact same canvas size, style, shapes, and colors without redrawing or reshaping:
+
+1. "Back hair": ONLY the back hair and head hair silhouette behind the face as one solid shape. Remove the face, blush, eyes, bangs, hanging front side locks, and front headwear/accessories. Fill the smooth oval area behind the face with one flat darkest hair-shadow color (no skin, no holes).
+2. "Face": ONLY the complete clean round flat-colored face and cheek blush. Inpaint the forehead smoothly with flat skin color behind the removed bangs (up to the natural hairline, NOT a bald scalp), and inpaint clean flat skin color where the two eyes were. No hair or accessories on this layer.
+3. "Eyes": ONLY the two solid eyes in their exact original position, shape, and color on a transparent background.
+4. "Front hair": ONLY the front bangs covering the forehead and the hanging front side locks framing the cheeks, in their exact original strand shapes, colors, and position on a transparent background (no crowns, chains, or headwear mixed in).
+5. Headwear & accessories (if any — floral crowns, hats, ribbons, chains, ornaments, hairpins, halos): separate them cleanly onto their own transparent layer(s) above "Front hair" (or behind "Back hair" for halos and back ribbons), and cleanly inpaint the hair behind them on "Back hair" / "Front hair".`,
+  },
 };

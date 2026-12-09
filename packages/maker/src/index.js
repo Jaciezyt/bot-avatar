@@ -4,6 +4,7 @@
 // and re-exports what they published.
 import './avatar-prompts.js';
 import './avatar-maker.js';
+import './avatar-layers.js';
 import './avatar-store.js';
 
 export const prompts = window.AVATAR_PROMPTS;
