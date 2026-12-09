@@ -22,7 +22,7 @@ const options = [
   <section class="section">
     <div class="container grid">
       <div class="text">
-        <SectionHeading :eyebrow="t('home.usage.eyebrow')" :title="t('home.usage.title')" :lead="t('home.usage.lead')" />
+        <SectionHeading :title="t('home.usage.title')" :lead="t('home.usage.lead')" />
         <UiButton to="/docs/getting-started" icon="book" icon-right="arrow-right">{{ t('home.usage.more') }}</UiButton>
       </div>
       <div class="code">

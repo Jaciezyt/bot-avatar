@@ -45,7 +45,7 @@ const code = computed(() => avatarSnippet(fw.value, { track: track.value, expres
 <template>
   <section id="playground" class="section">
     <div class="container">
-      <SectionHeading :eyebrow="t('home.play.eyebrow')" :title="t('home.play.title')" :lead="t('home.play.lead')" />
+      <SectionHeading :title="t('home.play.title')" :lead="t('home.play.lead')" />
       <div class="grid">
         <div class="stage-wrap" :data-bot-zone="track === 'hover' ? '' : undefined" :class="{ zone: track === 'hover' }">
           <AvatarStage tall>

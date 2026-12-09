@@ -13,7 +13,7 @@ import { ago, t } from '../../i18n';
   <section class="section">
     <div class="container grid">
       <div class="text">
-        <SectionHeading :eyebrow="t('home.list.eyebrow')" :title="t('home.list.title')" :lead="t('home.list.lead')" />
+        <SectionHeading :title="t('home.list.title')" :lead="t('home.list.lead')" />
         <p class="lead2">{{ t('home.list.lead2') }}</p>
         <UiButton to="/maker" variant="ghost" icon="wand" icon-right="arrow-right">{{ t('home.list.make') }}</UiButton>
       </div>
