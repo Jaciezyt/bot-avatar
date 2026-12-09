@@ -27,6 +27,12 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
         </button>
         <LangSwitch />
         <ThemeToggle />
+        <a
+          class="icon-btn" href="https://github.com/Jaciezyt/bot-avatar" target="_blank" rel="noopener noreferrer"
+          aria-label="GitHub" title="GitHub"
+        >
+          <Icon name="github" :size="17" />
+        </a>
       </div>
     </div>
   </header>
@@ -54,6 +60,11 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 }
 .search:hover { border-color: var(--border-strong); color: var(--text-2); }
 .search .keys { margin-left: auto; }
+.icon-btn {
+  width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-sm);
+  color: var(--text-2); transition: background-color 0.15s, color 0.15s;
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
 @media (max-width: 860px) {
   .search { min-width: 0; padding: 0; width: 36px; justify-content: center; border-color: transparent; background: none; margin: 0; }
   .search .label, .search .keys { display: none; }
