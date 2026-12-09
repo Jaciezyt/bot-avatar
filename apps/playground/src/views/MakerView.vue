@@ -21,6 +21,7 @@ provideMaker(maker);
     <SectionHeading tag="h1" :eyebrow="t('maker.eyebrow')" :title="t('maker.title')" :lead="t('maker.lead')">
       <div class="meta">
         <UiBadge><Icon name="lock" :size="12" />{{ t('maker.privacy') }}</UiBadge>
+        <UiButton to="/new-maker" size="sm" variant="soft" icon="sparkles" icon-right="arrow-right">{{ t('maker.toNew') }}</UiButton>
         <UiButton to="/docs/maker" size="sm" variant="ghost" icon="book" icon-right="arrow-right">{{ t('maker.docs') }}</UiButton>
       </div>
     </SectionHeading>

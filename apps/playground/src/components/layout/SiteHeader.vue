@@ -18,6 +18,7 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
       <nav class="nav" aria-label="Main">
         <RouterLink to="/docs" :class="{ on: route.path.startsWith('/docs') }">{{ t('nav.docs') }}</RouterLink>
         <RouterLink to="/maker" :class="{ on: route.path === '/maker' }">{{ t('nav.maker') }}</RouterLink>
+        <RouterLink to="/new-maker" :class="{ on: route.path === '/new-maker' }">{{ t('nav.newMaker') }}</RouterLink>
       </nav>
       <div class="tools">
         <button type="button" class="search" :aria-label="t('nav.search')" @click="searchOpen = true">
