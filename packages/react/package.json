@@ -7,6 +7,15 @@
     "access": "public"
   },
   "description": "React 18/19 wrapper for <bot-avatar>.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jaciezyt/bot-avatar.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/Jaciezyt/bot-avatar#readme",
+  "bugs": {
+    "url": "https://github.com/Jaciezyt/bot-avatar/issues"
+  },
   "main": "./index.js",
   "types": "./index.d.ts",
   "exports": {

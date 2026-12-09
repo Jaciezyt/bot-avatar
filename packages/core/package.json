@@ -7,6 +7,15 @@
     "access": "public"
   },
   "description": "A flat character avatar that turns its head and eyes toward the cursor (2.5D, WebGL). A <bot-avatar> web component.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jaciezyt/bot-avatar.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/Jaciezyt/bot-avatar#readme",
+  "bugs": {
+    "url": "https://github.com/Jaciezyt/bot-avatar/issues"
+  },
   "main": "./src/bot-avatar.js",
   "types": "./index.d.ts",
   "exports": {
