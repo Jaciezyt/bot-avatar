@@ -22,13 +22,13 @@ Every requirement in the prompts is something the layer splitter relies on, so d
 - Nothing but background under the chin: no back hair, neck or shadow between the hair on the two sides, and the side locks hang down as two separate parts. The back of the skull takes its color from the outline, so a patch of hair under the chin grows into a dark "bowl" when the head looks up.
 - A wide, round face with a rounded chin (not a pointed one), and hair drawn in solid locks without thin strands. A thin strand is almost all edge pixels mixed with the background, so it doesn't key out cleanly and turns into a thin line flung out of the bangs layer.
 - The eyes are solid ellipses, with sizes given as ratios ("bigger than you usually draw them", about 1/6 of the face width wide and 1/4 tall), because models always draw them small.
-- A skin color given as a value, with the exception that medium and dark skin tones are kept, so dark-skinned characters are not washed out.
+- A skin color given as a value, with the exception that medium and dark skin tones are kept, so dark-skinned characters are not washed out. Very light hair (white, silver) gets a slightly deeper light beige skin (`#F2D6C4`): the near-white skin is so close to such hair that the splitter takes the hair for face.
 - Prompt ② goes in the same chat so the two pictures line up. It must remove the front hair completely, including the full length of every side lock, and must not touch anything else. The side of the head revealed behind a lock gets the darkest hair shadow color and the face keeps its size: without saying so, the model may stretch the face to the size of the whole head.
 - Prompt ② defines a side lock by position: on each side, the hair closest to the face, hanging beside the cheek. So a lock that only borders the face is removed too, a ponytail on one side doesn't keep that side's lock, and the two sides are removed and checked one at a time. The splitter takes only the hair removed in picture ② as locks that swing; a lock that stays won't swing.
 
 ## Checklist after you get the pictures
 
-1. Picture ①: front view, solid background, no outlines. The eyes are solid ellipses, there is no mouth, the head is not cropped, there is no shadow under the bangs, there is no hair under the chin, and the character's features (ahoge, hair accessories) are still there.
+1. Picture ①: front view, solid background, no outlines. The eyes are solid ellipses, there is no mouth, the head is not cropped, there is no shadow under the bangs, there is no hair under the chin, and the character's features (ahoge, hair accessories) are still there. With very light hair (white, silver), the skin is clearly darker than the hair.
 2. Picture ②: only the bangs and side locks are gone. Everything else looks exactly the same, and nothing new has appeared on the forehead. The locks on both sides are gone, including ones that only border the face.
 3. After splitting, look at the layer thumbnails, then drag the preview to a turned angle and look at the big picture. Looking only at the front view or at thumbnails misses problems.
 

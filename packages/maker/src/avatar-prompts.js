@@ -19,7 +19,7 @@ Face (important: very minimal, like a bot / app icon avatar, NOT a detailed anim
 - The eyes are BIG and plump, bigger than you would normally draw them: each one about 1/6 of the face width wide and about 1/4 of the face width tall (an upright oval like a jelly bean, not a thin slit or a small dot). Exactly the same size, height and color (unless the character's two eyes really are different colors), about half the face width apart (center to center), at about the vertical middle of the face, fully visible below the bangs.
 - No mouth. No nose.
 - Optional: two soft flat pale-pink blush ovals just below and outside the eyes.
-- Skin: everything else on the face is one single flat skin color. For fair-skinned characters use a very pale warm ivory, close to #FBF2E6 (almost white with just a hint of warmth) — NOT yellow, orange, peach or tan. Characters with medium or dark skin keep their own skin tone.
+- Skin: everything else on the face is one single flat skin color. For fair-skinned characters use a very pale warm ivory, close to #FBF2E6 (almost white with just a hint of warmth) — NOT yellow, orange, peach or tan. Exception, very light hair: if the hair is white, silver, gray, platinum or another very pale color (nearly as light as that ivory), use a slightly deeper light beige close to #F2D6C4 instead, clearly darker than the hair, so that every strand of hair lying on the face stands out from the skin; the hair keeps its own color. Characters with medium or dark skin keep their own skin tone.
 
 Pose
 - Facing the viewer directly. Left/right symmetric: face centered.

@@ -65,6 +65,8 @@ In the table, brightness is L\* (0 black to 100 white), and a higher chroma C me
 - The first version said only "the rest of the face is one flat skin color" with no value, and got peach (252,212,180), which looked "a bit yellow".
 - The current wording is "close to `#FBF2E6` (almost white with a hint of warmth), **NOT yellow, orange, peach or tan**", which produces (247–249, 235–239, 216–221).
 - **Always say "characters with medium or dark skin keep their own skin color"**, otherwise dark-skinned characters get whitewashed. With that wording, the test boy stayed tan.
+- **White or silver hair blends into pale skin** (a white-haired cat-eared character, a white bob): hair (247,237,240) and skin (251,241,229) are only about ΔE 8 apart, while the splitter's skin tolerance is at least 9, so all the white hair was taken for skin. The face layer was the whole head, cat ears included, the bangs layer held only a few shading strokes, and the bangs turned see-through when the head turned. For the white bob even the skin color was detected as gray and the eyes weren't found. No picture ② can make up for that.
+  → Prompt ① now has an exception: with white, silver, gray, platinum or other very pale hair, the skin is a slightly deeper light beige close to `#F2D6C4`, clearly darker than the hair, and the hair keeps its color. No single skin color is far from every pale hair color (pale blonde hair needs a pinker skin, pinkish white hair a more yellow one); this one is ΔE 15–19 from white, silver and gray hair and 12–14 from pale blonde and pale pink. One round with agy on three pale-haired samples raised the hair–skin distance from 8.3–15.6 to 16.5–19, and the white bob went from a broken split to a correct one. The skin came out deeper and more yellow than asked, about (238,210,186), only ΔE 6.6 from the peach that once looked "a bit yellow".
 
 ### Name the character's features you want kept
 
@@ -118,13 +120,13 @@ In the table, brightness is L\* (0 black to 100 white), and a higher chroma C me
 
 ### Checklist after getting the pictures (the Maker page has a short version)
 
-1. Picture ①: front view, solid background, no outlines, a round face (no pointed chin), no long back hair, hair in solid locks without thin strands, the eyes are solid ellipses, no mouth, the head is not cropped, no shadow under the bangs, no hair under the chin, and the character's features (ahoge, accessories) are still there.
+1. Picture ①: front view, solid background, no outlines, a round face (no pointed chin), no long back hair, hair in solid locks without thin strands, the eyes are solid ellipses, no mouth, the head is not cropped, no shadow under the bangs, no hair under the chin, and the character's features (ahoge, accessories) are still there. With very light hair (white, silver), the skin is clearly darker than the hair.
 2. Picture ②: only the bangs and side locks are missing, everything else looks exactly the same, and nothing has been added to the forehead. The locks on both sides are gone, including ones that only border the face. The face is as big as in picture ①, and behind the removed locks there is dark hair, not skin.
 3. After splitting, look at the layer thumbnails, then **drag to a turned angle and look at the big picture.** Looking only at the front or at thumbnails misses problems.
 
 ### Don't hard-code a character in the prompts
 
-The prompts from the Rin stage (`tools/agy-prompts/`) contain specific color values such as `#56739C` and `#FDF3E8`, which only suit Rin. The general version gives only descriptive requirements. The one fixed color is the light skin reference `#FBF2E6`, and it explicitly leaves an exception for dark skin.
+The prompts from the Rin stage (`tools/agy-prompts/`) contain specific color values such as `#56739C` and `#FDF3E8`, which only suit Rin. The general version gives only descriptive requirements. The only fixed colors are the light skin reference `#FBF2E6` and `#F2D6C4`, used instead with very light hair, and they explicitly leave an exception for dark skin.
 
 ## Feedback on the look
 
