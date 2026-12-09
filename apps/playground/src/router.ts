@@ -22,7 +22,7 @@ export const router = createRouter({
     { path: '/docs', redirect: '/docs/getting-started' },
     { path: '/docs/:page', name: 'docs', component: () => import('./views/DocsView.vue') },
     { path: '/maker', name: 'maker', component: () => import('./views/MakerView.vue') },
-    { path: '/new-maker', name: 'new-maker', component: () => import('./views/NewMakerView.vue') },
+    { path: '/new-maker', redirect: '/maker' },
     { path: '/:rest(.*)*', redirect: '/' },
   ],
   async scrollBehavior(to, from, saved) {

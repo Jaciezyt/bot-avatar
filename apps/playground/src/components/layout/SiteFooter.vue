@@ -15,6 +15,7 @@ const title = (page: string) => docMeta(lang.value, page)?.title ?? page;
       <div class="brand">
         <SiteLogo />
         <p>{{ t('footer.tagline') }}</p>
+        <p class="built">{{ t('maker.privacy') }}</p>
         <p class="built">{{ t('footer.built') }}</p>
       </div>
       <nav class="col" :aria-label="t('footer.docs')">
@@ -24,7 +25,6 @@ const title = (page: string) => docMeta(lang.value, page)?.title ?? page;
       <nav class="col" :aria-label="t('footer.project')">
         <h3>{{ t('footer.project') }}</h3>
         <RouterLink to="/maker">{{ t('nav.maker') }}</RouterLink>
-        <RouterLink to="/new-maker">{{ t('nav.newMaker') }}</RouterLink>
         <RouterLink v-for="p in moreLinks" :key="p" :to="`/docs/${p}`">{{ title(p) }}</RouterLink>
       </nav>
     </div>

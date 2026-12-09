@@ -17,9 +17,9 @@ const m = useMaker();
         :label="t(`tweak.${tw.key}`)" :min="tw.min" :max="tw.max" :step="tw.step" :display="tw.fmt(m.tweaks[tw.key])"
       />
     </div>
-    <div v-if="m.canTint.value || m.mode === 'classic'" class="colors">
+    <div v-if="m.canTint.value || m.mode.value === 'classic'" class="colors">
       <EyeColorField v-if="m.canTint.value" />
-      <SkinColorField v-if="m.mode === 'classic'" />
+      <SkinColorField v-if="m.mode.value === 'classic'" />
     </div>
   </MakerStep>
 </template>

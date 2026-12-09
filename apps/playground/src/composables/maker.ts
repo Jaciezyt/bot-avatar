@@ -37,8 +37,9 @@ interface Status {
 const LAYERS = ['back', 'face', 'hair', 'eyes'] as const;
 export const toHex = (c: RGB) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 
-export function createMaker(mode: MakerMode = 'classic') {
-  // ---------- the pictures (classic) or layered SVG (new maker) ----------
+export function createMaker(initialMode: MakerMode = 'svg') {
+  const mode = ref<MakerMode>(initialMode);
+  // ---------- the pictures (classic) or layered SVG (default) ----------
   const files = reactive<Record<Slot, Blob | null>>({ front: null, nofront: null, recolor: null });
   const svgFile = shallowRef<Blob | null>(null);
   const svgFileName = ref('');
@@ -47,13 +48,19 @@ export function createMaker(mode: MakerMode = 'classic') {
   // bumps whenever the core source changes (recolor / role toggles keep sliders intact)
   let fileVer = 0;
   const canBuild = computed(() =>
-    mode === 'svg' ? svgLayers.value.some((l) => l.role === 'face') : !!(files.front && files.nofront),
+    mode.value === 'svg' ? svgLayers.value.some((l) => l.role === 'face') : !!(files.front && files.nofront),
   );
   // bumps whenever any source or role changes; builtVer is the one the avatar on screen was built from
   const srcVer = ref(0);
   const builtVer = ref(0);
   /** Required inputs are in, and the avatar on screen wasn't built from them (or there is none). */
   const stale = computed(() => canBuild.value && (!current.value || builtVer.value !== srcVer.value));
+
+  watch(mode, () => {
+    picking.value = false;
+    notes.value = [];
+    status.value = {};
+  });
 
   function setFile(slot: Slot, f: Blob | null) {
     files[slot] = f;
@@ -103,7 +110,7 @@ export function createMaker(mode: MakerMode = 'classic') {
   }
   function onPaste(e: ClipboardEvent) {
     const list = [...(e.clipboardData?.files ?? [])];
-    if (mode === 'svg') {
+    if (mode.value === 'svg') {
       const f = list.find((f) => f.type === 'image/svg+xml' || f.name.toLowerCase().endsWith('.svg'));
       if (f) setSvg(f);
       return;
@@ -155,9 +162,9 @@ export function createMaker(mode: MakerMode = 'classic') {
       const ver = fileVer;
       // same pictures as before → keep the slider settings and a hand-picked skin color
       const keep = !!current.value && current.value.fileVer === ver;
-      const skin = mode === 'classic' && keep ? current.value!.skin : null;
+      const skin = mode.value === 'classic' && keep ? current.value!.skin : null;
       const pack = (
-        mode === 'svg'
+        mode.value === 'svg'
           ? await AvatarMaker.buildFromSvgLayers(
               svgLayers.value.map((l) => ({ ...l })),
               { onProgress: (m) => (status.value = { raw: m + '…' }) },
@@ -297,7 +304,7 @@ export function createMaker(mode: MakerMode = 'classic') {
     name.value = c.name;
     try {
       const sources =
-        mode === 'svg'
+        mode.value === 'svg'
           ? svgFile.value
             ? { mode: 'svg' as const, svg: svgFile.value, roles: Object.fromEntries(svgLayers.value.map((l) => [l.id, l.role])) }
             : undefined
@@ -332,8 +339,9 @@ export function createMaker(mode: MakerMode = 'classic') {
     svgLayers.value = [];
     const recMode = rec.sources && 'mode' in rec.sources ? rec.sources.mode || 'classic' : 'classic';
     let hasSources = false;
-    if (rec.sources && recMode === mode) {
+    if (rec.sources) {
       if (recMode === 'svg' && 'svg' in rec.sources && rec.sources.svg) {
+        mode.value = 'svg';
         hasSources = true;
         // Parse layers asynchronously without overwriting the loaded pack/tweaks
         void setSvg(rec.sources.svg, rec.sources.roles, false).then(() => {
@@ -341,6 +349,7 @@ export function createMaker(mode: MakerMode = 'classic') {
           status.value = {};
         });
       } else if (recMode === 'classic' && 'nofront' in rec.sources) {
+        mode.value = 'classic';
         files.front = rec.sources.front ?? null;
         files.nofront = rec.sources.nofront ?? null;
         files.recolor = rec.sources.recolor ?? null;
@@ -355,7 +364,7 @@ export function createMaker(mode: MakerMode = 'classic') {
     notes.value = [];
     isSaved.value = true;
     saveStatus.value = {};
-    status.value = hasSources ? {} : rec.sources ? { key: 'newMaker.otherModeSources' } : { key: 'maker.step2.noSources' };
+    status.value = hasSources ? {} : { key: 'maker.step2.noSources' };
     scrollTo({ top: 0, behavior: 'smooth' });
   }
   async function remove(rec: SavedAvatar) {

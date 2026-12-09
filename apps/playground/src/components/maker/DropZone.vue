@@ -76,7 +76,6 @@ function onClick(e: MouseEvent) {
     <span class="label">
       <span class="ic"><Icon name="upload" :size="18" /></span>
       <b>{{ title }}</b>
-      <small>{{ t('maker.step2.drop') }}</small>
     </span>
   </label>
 </template>
@@ -97,7 +96,6 @@ function onClick(e: MouseEvent) {
   background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
 }
 .label b { color: var(--text); font-weight: 600; font-size: 14px; }
-.label small { font-size: 12px; }
 .tag {
   position: absolute; left: 8px; top: 8px; font-size: 12px; background: rgba(0, 0, 0, 0.65); color: #fff;
   padding: 2px 8px; border-radius: 999px; display: none;

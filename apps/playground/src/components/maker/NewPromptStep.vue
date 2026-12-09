@@ -20,11 +20,6 @@ import { t } from '../../i18n';
         <PromptBox :text="prompts.svg.split" :label="t('newMaker.step1.copy2')" size="sm" spread />
       </div>
     </div>
-
-    <ul class="tips">
-      <li v-html="t('newMaker.step1.tip1')" />
-      <li v-html="t('newMaker.step1.tip2')" />
-    </ul>
   </MakerStep>
 </template>
 
@@ -36,12 +31,6 @@ import { t } from '../../i18n';
 }
 h3 { font-size: 15px; font-weight: 650; color: var(--text); letter-spacing: -0.01em; }
 .substep p { font-size: 13.5px; line-height: 1.6; color: var(--text-2); margin: 0; }
-
-.tips {
-  margin: 0; padding: 13px 16px 13px 34px; display: grid; gap: 6px; font-size: 13px; color: var(--text-2);
-  background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius);
-}
-.tips li::marker { color: var(--brand-text); }
 
 @media (max-width: 480px) {
   .substep { padding: 14px; }
