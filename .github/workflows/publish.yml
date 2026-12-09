@@ -75,10 +75,13 @@ jobs:
       - name: Typecheck & build
         run: pnpm typecheck && pnpm build
 
-      - name: Pack check
+      - name: Pack packages
         run: |
-          mkdir -p /tmp/pack-check
-          pnpm -r --filter './packages/*' pack --pack-destination /tmp/pack-check
+          rm -rf /tmp/pack-check && mkdir -p /tmp/pack-check
+          for dir in core vue react maker; do
+            (cd "packages/$dir" && pnpm pack --pack-destination /tmp/pack-check)
+          done
+          ls -lh /tmp/pack-check
 
       - name: Configure npm authentication
         env:
@@ -94,15 +97,27 @@ jobs:
 
       - name: Publish packages to npm
         env:
-          NPM_CONFIG_PROVENANCE: ${{ github.event.repository.private == false && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) && 'true' || 'false' }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           DIST_TAG: ${{ steps.meta.outputs.dist_tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          IS_PUBLIC: ${{ github.event.repository.private == false }}
         run: |
-          ARGS="--access public --no-git-checks --tag $DIST_TAG"
-          if [ "$DRY_RUN" = "true" ]; then
-            ARGS="$ARGS --dry-run"
-          fi
-          pnpm -r --filter './packages/*' publish $ARGS
+          for pkg in core vue react maker; do
+            NAME="@bot-avatar/$pkg"
+            TGZ="/tmp/pack-check/bot-avatar-${pkg}-${VERSION}.tgz"
+            if [ "$DRY_RUN" != "true" ] && npm view "${NAME}@${VERSION}" version >/dev/null 2>&1; then
+              echo "Skipping ${NAME}@${VERSION} (already published)"
+              continue
+            fi
+            FLAGS="--access public --tag $DIST_TAG"
+            if [ "$DRY_RUN" = "true" ]; then
+              FLAGS="$FLAGS --dry-run"
+            elif [ "$IS_PUBLIC" = "true" ]; then
+              FLAGS="$FLAGS --provenance"
+            fi
+            echo "Publishing ${NAME}@${VERSION} ($TGZ)..."
+            npm publish "$TGZ" $FLAGS
+          done
 
       - name: Create GitHub Release
         if: github.ref_type == 'tag'
