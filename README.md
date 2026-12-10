@@ -4,7 +4,9 @@ English | [简体中文](README.zh-CN.md)
 
 A small web component that draws a flat character head and makes it turn toward your cursor, as if it were 3D. It is a re-creation of the head-turning bot avatar in the Grok / X chat list. It ships with a built-in avatar (Rin), and you can make one from any character of your own.
 
-![Rin and Nadeshiko turning toward the cursor](docs/images/hero.png)
+> **Live Demo:** [**bot-avatar.jaciezyt.com**](https://bot-avatar.jaciezyt.com) · [Avatar Maker](https://bot-avatar.jaciezyt.com/#/maker) · [Docs](https://bot-avatar.jaciezyt.com/#/docs)
+
+[![Rin and Nadeshiko turning toward the cursor](docs/images/hero.png)](https://bot-avatar.jaciezyt.com)
 
 ## Features
 
@@ -57,7 +59,7 @@ More in [Getting started](docs/en/getting-started.md).
 
 ## Make your own avatar
 
-Run `pnpm dev`, open the Maker page, and copy the two prompts. Give them, in one chat, to an image model (Gemini works well) together with a picture of your character. Drop the two resulting pictures into the page, click Build avatar, tweak the sliders, then save the avatar or download the `.json`. If the split bangs come out with holes, or a lock longer than drawn, an optional third prompt has the model recolor the front hair; put that picture into the third box and build again. Details are in [Making your own avatar](docs/en/maker.md).
+Open the [online Maker](https://bot-avatar.jaciezyt.com/#/maker) (or run `pnpm dev` locally), and copy the two prompts. Give them, in one chat, to an image model (Gemini works well) together with a picture of your character. Drop the two resulting pictures into the page, click Build avatar, tweak the sliders, then save the avatar or download the `.json`. If the split bangs come out with holes, or a lock longer than drawn, an optional third prompt has the model recolor the front hair; put that picture into the third box and build again. Details are in [Making your own avatar](docs/en/maker.md).
 
 ## Documentation
 
