@@ -1669,6 +1669,10 @@
 
     constructor() {
       super();
+      // The styles live in the shadow root, not in <head>: routers that sync <head> on
+      // navigation (e.g. swup's head plugin) would remove them, and the canvas would show at
+      // its pixel size. :host rules lose to any page style, so pages can still size it.
+      this.attachShadow({ mode: 'open' }).innerHTML = `<style>${BASE_CSS}</style>`;
       this.canvas = document.createElement('canvas');
       this.canvas.setAttribute('aria-hidden', 'true');
       this.ctx = this.canvas.getContext('2d');
@@ -1716,7 +1720,7 @@
           delete this[name];
           this[name] = v;
         }
-      if (!this.canvas.isConnected) this.append(this.canvas);
+      if (!this.canvas.isConnected) this.shadowRoot.append(this.canvas);
       this.ro = new ResizeObserver(() => this.resize());
       this.ro.observe(this);
       addEventListener('resize', this.onWindowResize); // zoom / DPR changes
@@ -2118,15 +2122,13 @@
   }
 
   // Base styles: the element is the layout box; the canvas bleeds past it.
-  const style = document.createElement('style');
-  style.textContent = `
-    bot-avatar { display: inline-block; position: relative; width: 48px; aspect-ratio: 1; flex: none; }
-    bot-avatar > canvas {
+  const BASE_CSS = `
+    :host { display: inline-block; position: relative; width: 48px; aspect-ratio: 1; flex: none; }
+    canvas {
       position: absolute; inset: calc(-1 * var(--bot-avatar-bleed, 0%));
       width: calc(100% + 2 * var(--bot-avatar-bleed, 0%)); height: auto; aspect-ratio: 1;
       pointer-events: none;
     }`;
-  document.head.prepend(style);
 
   window.BotAvatar = BotAvatar;
   customElements.define('bot-avatar', BotAvatar);
