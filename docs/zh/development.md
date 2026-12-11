@@ -44,7 +44,6 @@ Rin 用到的两张生成图在 `assets/generated/`。
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --use-angle=metal --allow-file-access-from-files --virtual-time-budget=3000 --window-size=2000,460 --screenshot=out.png "file://$PWD/tools/poses.html?y=-18,-14,0,14,18&p=0&s=300"
 ```
 
-- `node tools/drive.mjs <输出目录> "http://127.0.0.1:5173/#/"`：模拟鼠标在列表和大头像上移动，逐步截图，并打印页面报错。
 - `node tools/film.mjs <输出目录> "http://127.0.0.1:5173/#/"`：鼠标快速从左甩到右的连拍，附带每帧的头部 / 龙须角度（用来看甩动和回弹）。
 - `tools/streak_scan.py <截图...>`：找远离实体像素的淡色细线（龙须被挤扁时会出现）。噪声不小，只适合粗筛，确认还是要放大看图。
 - `tools/maker-test.html?f=正脸.png&a=去刘海.png&y=-18,0,18&p=-12,0,8&s=220`：用两张图跑一遍拆层，摆出姿势网格和各层贴图（加 `&r=改色.png` 带上可选的第三张图，加 `&debug=1` 还会显示中间的遮罩）。需要 http（图片要同源），例如在上一级目录运行 `python3 -m http.server`。
