@@ -36,7 +36,11 @@ Rin 用到的两张生成图在 `assets/generated/`。
 
 ## 检查工具
 
-都用 macOS 上的 Google Chrome 无头模式渲染；`.mjs` 需要 Node 22 或更高版本（内置 WebSocket）。
+这些 `.mjs` 脚本需要 Node.js 22 或更新版本。`film.mjs` 和 `maker-run.mjs` 在 macOS 上默认使用 Chrome。在 Windows 上，运行这两个脚本前，把 `BROWSER_PATH` 设为 Edge 可执行文件的完整路径。下方其余示例使用 macOS 上的 Chrome。
+
+```powershell
+$env:BROWSER_PATH = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+```
 
 - `tools/poses.html?y=-18,0,18&p=-12,0,8&s=300`：一次摆出多个固定姿势（`y` 是左右、`p` 是上下、`s` 是尺寸），还能用 URL 临时改参数（`lw`、`ll`、`blur`、`straight`、`nolocks`、`noshell`、`side` 等，见文件里的脚本）。截图的命令：
 

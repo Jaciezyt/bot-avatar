@@ -8,8 +8,10 @@ import { join } from 'node:path';
 const OUT = process.argv[2];
 const URL_ = process.argv[3];
 const PORT = 9334;
-const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
-  '--headless=new', '--use-angle=metal', '--hide-scrollbars', `--remote-debugging-port=${PORT}`,
+const browserPath = process.env.BROWSER_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const angleFlags = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
+const chrome = spawn(browserPath, [
+  '--headless=new', ...angleFlags, '--hide-scrollbars', `--remote-debugging-port=${PORT}`,
   `--user-data-dir=${mkdtempSync(join(tmpdir(), 'rin-film-'))}`, '--allow-file-access-from-files',
   '--window-size=1100,720', 'about:blank',
 ], { stdio: 'ignore' });

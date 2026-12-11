@@ -36,7 +36,11 @@ The two generated pictures used for Rin are in `assets/generated/`.
 
 ## Check tools
 
-All of them render with headless Google Chrome on macOS. The `.mjs` scripts need Node 22 or newer (built-in WebSocket).
+These `.mjs` scripts require Node.js 22 or newer (built-in WebSocket). `film.mjs` and `maker-run.mjs` default to Chrome on macOS. On Windows, set `BROWSER_PATH` to the full path of your Edge executable before running either script. The other examples below use Chrome on macOS.
+
+```powershell
+$env:BROWSER_PATH = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+```
 
 - `tools/poses.html?y=-18,0,18&p=-12,0,8&s=300` lays out several fixed poses at once (`y` is left and right, `p` is up and down, `s` is the size). It also takes URL overrides for parameters (`lw`, `ll`, `blur`, `straight`, `nolocks`, `noshell`, `side` and so on; see the script in the file). To take a screenshot:
 
