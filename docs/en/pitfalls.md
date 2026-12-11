@@ -283,6 +283,7 @@ The splitting code is in `packages/maker/src/avatar-maker.js`.
 - The old read-only `rig` getter on the element threw when React 19 / Vue set properties directly → renamed to `config`, and every attribute is a readable and writable property.
 - Attaching the listener in React with `useEffect` missed the first `load` event → use a layout effect.
 - SSR: with no DOM, the whole script does nothing; when it is loaded twice, the second time is skipped.
+- The base styles are a `<style>` put in `<head>`. Client-side routers that sync `<head>` on navigation (e.g. swup's head plugin) remove it, and the canvas then shows at its pixel size, too big and out of place → the styles live in the element's shadow root (`:host` rules lose to page styles, so pages can still size it).
 - `.btn { display: ... }` overrode `hidden` → `[hidden] { display: none !important }`.
 - `arr.push(...bigArray)` blows the call stack.
 

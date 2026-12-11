@@ -283,6 +283,7 @@ Rin 阶段的提示词（`tools/agy-prompts/`）写了具体色值，比如 `#56
 - 元素上原来只读的 `rig` getter，在 React 19 / Vue 直接设属性时报错 → 改名 `config`，并且所有属性都做成可读写的 property。
 - React 用 `useEffect` 挂监听会错过第一次 `load` 事件 → 改用 layout effect。
 - SSR：没有 DOM 时整个脚本什么都不做；被加载两次时，第二次直接跳过。
+- 基础样式是插进 `<head>` 的 `<style>`。会同步 `<head>` 的客户端路由（比如 swup 的 head 插件）切页时会把它删掉，canvas 就按像素尺寸显示，头像变大跑位 → 样式放进元素的 Shadow DOM（`:host` 的优先级低于页面样式，页面照样能改尺寸）。
 - `.btn { display: ... }` 盖掉了 `hidden` → `[hidden] { display: none !important }`。
 - `arr.push(...大数组)` 会爆调用栈。
 
