@@ -2124,6 +2124,7 @@
   // Base styles: the element is the layout box; the canvas bleeds past it.
   const BASE_CSS = `
     :host { display: inline-block; position: relative; width: 48px; aspect-ratio: 1; flex: none; }
+    :host([hidden]) { display: none; }
     canvas {
       position: absolute; inset: calc(-1 * var(--bot-avatar-bleed, 0%));
       width: calc(100% + 2 * var(--bot-avatar-bleed, 0%)); height: auto; aspect-ratio: 1;

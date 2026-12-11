@@ -53,6 +53,12 @@ el.expression = 'angry'   // or the attribute expression="angry"
 | `expression` | Get or set the held expression. |
 | `config` | The rig the element is using (a read-only view; it used to be called `rig`, which clashed with the `rig` attribute). |
 
+## Styling
+
+Put styles on the `<bot-avatar>` element itself. `width` sets the size (48px by default), and properties such as `filter`, `opacity` and `transform` apply to the whole drawing, including the part of the canvas that extends past the box. The `hidden` attribute hides it.
+
+The canvas lives in the element's shadow root, so page selectors such as `bot-avatar > canvas` do not reach it, and child elements placed inside `<bot-avatar>` are not shown.
+
 ## Static API: `BotAvatar`
 
 The global `window.BotAvatar` (also reachable from the element's class) holds the registries.

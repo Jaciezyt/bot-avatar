@@ -53,6 +53,12 @@ el.expression = 'angry'   // 也可以写成属性 expression="angry"
 | `expression` | 读取或设置保持的表情。 |
 | `config` | 元素当前用的 rig（只读视图；它原来叫 `rig`，和 `rig` 属性冲突，所以改了名）。 |
 
+## 样式
+
+样式直接写在 `<bot-avatar>` 元素上。`width` 决定大小（默认 48px），`filter`、`opacity`、`transform` 等属性会作用到整幅画面，包括超出元素框的那部分 canvas。加 `hidden` 属性可以隐藏它。
+
+canvas 在元素的 Shadow DOM 里，所以 `bot-avatar > canvas` 这类页面选择器选不到它；写在 `<bot-avatar>` 里的子元素也不会显示。
+
 ## 静态 API：`BotAvatar`
 
 全局的 `window.BotAvatar`（也可以从元素的类上拿到）里放着各种注册表。
