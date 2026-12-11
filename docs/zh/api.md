@@ -69,12 +69,12 @@ el.expression = 'angry'   // 也可以写成属性 expression="angry"
 
 ```vue
 <script setup>
-import { ref } from 'vue'
+import { useTemplateRef } from 'vue'
 import { BotAvatar, defineAvatar } from '@bot-avatar/vue'
 
-const avatar = ref(null)
-// avatar.value.el   → <bot-avatar> 元素
-// avatar.value.play('nod')
+const avatar = useTemplateRef('avatar')
+// avatar.value?.el   → <bot-avatar> 元素
+// avatar.value?.play('nod')
 </script>
 
 <template>

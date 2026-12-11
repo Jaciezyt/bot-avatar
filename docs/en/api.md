@@ -69,12 +69,12 @@ The global `window.BotAvatar` (also reachable from the element's class) holds th
 
 ```vue
 <script setup>
-import { ref } from 'vue'
+import { useTemplateRef } from 'vue'
 import { BotAvatar, defineAvatar } from '@bot-avatar/vue'
 
-const avatar = ref(null)
-// avatar.value.el   → the <bot-avatar> element
-// avatar.value.play('nod')
+const avatar = useTemplateRef('avatar')
+// avatar.value?.el   → the <bot-avatar> element
+// avatar.value?.play('nod')
 </script>
 
 <template>
