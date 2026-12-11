@@ -4,9 +4,9 @@
 
 一个小巧的 Web 组件：把一张平面的角色头像画成「伪 3D」，让它跟着鼠标转头。效果复刻自 Grok / X 对话列表里的 Bot 头像。自带 Rin 的头像，也可以用任何角色做一个自己的。
 
-> **在线体验：** [**bot-avatar.jaciezyt.com**](https://bot-avatar.jaciezyt.com) · [在线制作头像](https://bot-avatar.jaciezyt.com/#/maker) · [文档](https://bot-avatar.jaciezyt.com/#/docs)
+> **在线体验：** [**bot-avatar.com**](https://bot-avatar.com) · [在线制作头像](https://bot-avatar.com/#/maker) · [文档](https://bot-avatar.com/#/docs)
 
-[![Rin and Nadeshiko turning toward the cursor](docs/images/hero.png)](https://bot-avatar.jaciezyt.com)
+[![Rin and Nadeshiko turning toward the cursor](docs/images/hero.png)](https://bot-avatar.com)
 
 ## 特性
 
@@ -59,7 +59,7 @@ export default () => <BotAvatar pack={mika} track="page" style={{ width: 200 }} 
 
 ## 用自己的角色做一个
 
-打开[在线制作头像](https://bot-avatar.jaciezyt.com/#/maker)页（或本地运行 `pnpm dev`），复制里面的两条提示词，在同一个对话里连同角色图片一起发给能画图的 AI（推荐 Gemini）。把得到的两张图拖进页面，点「生成头像」，用滑块微调，然后保存，或者下载 `.json`。如果拆出来的前发有洞，或者龙须多出一截，可以再用可选的第三条提示词让它把前发改色，把这张图放进第三个格子，再生成一次。详细步骤见[制作自己的头像](docs/zh/maker.md)。
+打开[在线制作头像](https://bot-avatar.com/#/maker)页（或本地运行 `pnpm dev`），复制里面的两条提示词，在同一个对话里连同角色图片一起发给能画图的 AI（推荐 Gemini）。把得到的两张图拖进页面，点「生成头像」，用滑块微调，然后保存，或者下载 `.json`。如果拆出来的前发有洞，或者龙须多出一截，可以再用可选的第三条提示词让它把前发改色，把这张图放进第三个格子，再生成一次。详细步骤见[制作自己的头像](docs/zh/maker.md)。
 
 ## 文档
 

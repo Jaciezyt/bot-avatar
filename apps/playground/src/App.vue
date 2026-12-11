@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import SiteHeader from './components/layout/SiteHeader.vue';
 import SiteFooter from './components/layout/SiteFooter.vue';
 import SearchDialog from './components/layout/SearchDialog.vue';
+import MoveNotice from './components/layout/MoveNotice.vue';
 import { refreshSaved } from './lib/saved';
 import { t } from './i18n';
 import './composables/theme';
@@ -16,6 +17,7 @@ const skip = () => document.getElementById('main')?.focus();
 <template>
   <a class="skip-link" href="#main" @click.prevent="skip">{{ t('site.skip') }}</a>
   <SiteHeader />
+  <MoveNotice />
   <main id="main" tabindex="-1">
     <RouterView />
   </main>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>bot-avatar · moving to bot-avatar.com</title>
+    <!--
+      The site moved to bot-avatar.com from bot-avatar.jaciezyt.com and bot-avatar.zzzz.yt. Saved
+      avatars live in IndexedDB, which belongs to one origin, so they stay on the old domains. This
+      page is the one path each old domain keeps out of its redirect (with no other files it depends
+      on): it runs there, reads the saved avatars and hands them to bot-avatar.com.
+      - Opened by bot-avatar.com as a popup (src/lib/move.ts): the two top-level windows trade
+        postMessages (hello → request → data → done), then bot-avatar.com sends the popup on to the
+        next old domain. An iframe would not work: browsers give a third-party iframe its own
+        partitioned storage, not the site's.
+      - Opened directly: offers the same records as a backup file (format: src/lib/backup.ts).
+      Plain script, no build step, so it keeps working whatever the app becomes.
+    -->
+    <style>
+      :root { color-scheme: light dark; --bg: #fff; --text: #18181b; --muted: #71717a; --accent: #6a55e0; --line: #e4e4e7; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #09090b; --text: #fafafa; --muted: #a1a1aa; --accent: #8b7bf0; --line: #27272a; } }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text);
+        font: 15px/1.6 system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+      main { max-width: 420px; padding: 32px 24px; text-align: center; }
+      h1 { font-size: 18px; margin: 0 0 8px; }
+      p { margin: 8px 0; color: var(--muted); }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
+      button, a.btn { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line);
+        background: none; color: var(--text); cursor: pointer; text-decoration: none; }
+      button.primary, a.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title"></h1>
+      <p id="text"></p>
+      <div class="actions">
+        <button id="backup" class="primary" type="button" hidden></button>
+        <a id="go" class="btn" hidden></a>
+      </div>
+    </main>
+    <script>
+      (function () {
+        'use strict';
+        var NEW_ORIGIN = 'https://bot-avatar.com';
+        var TYPE = 'bot-avatar:move';
+        var isLocal = function (h) { return h === 'localhost' || h === '127.0.0.1' || h === '[::1]'; };
+
+        // Local testing only: ?to=<another local origin> stands in for bot-avatar.com.
+        var target = NEW_ORIGIN;
+        var to = new URLSearchParams(location.search).get('to');
+        if (to && isLocal(location.hostname)) {
+          try { var u = new URL(to); if (isLocal(u.hostname)) target = u.origin; } catch (e) {}
+        }
+        if (location.origin === target) { location.replace('./'); return; } // already on the new site
+
+        var stored = null;
+        try { stored = localStorage.getItem('bot-avatar:lang'); } catch (e) {}
+        var zh = stored ? stored === 'zh' : /^zh\b/i.test(navigator.language || '');
+        var host = new URL(target).host;
+        var T = zh ? {
+          title: 'bot-avatar 搬到了 ' + host,
+          connecting: '正在把这个浏览器里保存的头像搬过去…',
+          more: '这里的搬好了，接着去下一个旧网址…',
+          done: function (a, s) { return '搬好了：新增 ' + a + ' 个头像' + (s ? '，' + s + ' 个已经在新网址上，跳过' : '') + '。这个窗口会自动关闭。'; },
+          failed: function (m) { return '搬运失败：' + m; },
+          none: '这个浏览器没有在旧网址保存过头像，不需要搬。',
+          some: function (n) { return '这个浏览器在旧网址保存了 ' + n + ' 个头像。下载备份文件，然后在新网址的「制作头像 → 已保存的头像 → 导入」里选中它（原图也会一起带过去，之后还能继续编辑）。'; },
+          backup: '下载备份文件',
+          go: '打开 ' + host
+        } : {
+          title: 'bot-avatar moved to ' + host,
+          connecting: 'Moving the avatars saved in this browser…',
+          more: 'Done here, on to the next old address…',
+          done: function (a, s) { return 'Done: ' + a + ' avatar' + (a === 1 ? '' : 's') + ' added' + (s ? ', ' + s + ' already on the new site (skipped)' : '') + '. This window will close itself.'; },
+          failed: function (m) { return 'Moving failed: ' + m; },
+          none: 'This browser has no avatars saved on the old address, so there is nothing to move.',
+          some: function (n) { return 'This browser has ' + n + ' avatar' + (n === 1 ? '' : 's') + ' saved on the old address. Download a backup file, then pick it in Maker → Saved avatars → Import on the new site (the source pictures come along, so they stay editable).'; },
+          backup: 'Download backup file',
+          go: 'Open ' + host
+        };
+        document.documentElement.lang = zh ? 'zh-CN' : 'en';
+        var $ = function (id) { return document.getElementById(id); };
+        var say = function (text) { $('text').textContent = text; };
+        $('title').textContent = T.title;
+        $('backup').textContent = T.backup;
+        $('go').textContent = T.go;
+        $('go').href = target + '/#/maker';
+
+        // The saved avatars (see packages/maker/src/avatar-store.js). Never creates the database.
+        function readAll() {
+          return new Promise(function (resolve, reject) {
+            var req;
+            try { req = indexedDB.open('bot-avatar'); } catch (e) { return reject(e); }
+            var fresh = false;
+            req.onupgradeneeded = function (e) { if (e.oldVersion === 0) { fresh = true; req.transaction.abort(); } };
+            req.onerror = function () { fresh ? resolve([]) : reject(req.error); };
+            req.onsuccess = function () {
+              var db = req.result;
+              if (!db.objectStoreNames.contains('avatars')) { db.close(); return resolve([]); }
+              var all = db.transaction('avatars', 'readonly').objectStore('avatars').getAll();
+              all.onsuccess = function () { db.close(); resolve(all.result || []); };
+              all.onerror = function () { db.close(); reject(all.error); };
+            };
+          });
+        }
+        function prefs() {
+          var p = {};
+          try { p.theme = localStorage.getItem('bot-avatar:theme'); p.lang = localStorage.getItem('bot-avatar:lang'); } catch (e) {}
+          return p;
+        }
+
+        // Backup file, same format as src/lib/backup.ts.
+        function toDataUrl(b) {
+          return new Promise(function (resolve, reject) {
+            var r = new FileReader();
+            r.onload = function () { resolve(r.result); };
+            r.onerror = function () { reject(r.error); };
+            r.readAsDataURL(b);
+          });
+        }
+        function encode(v) {
+          if (v instanceof Blob) {
+            return toDataUrl(v).then(function (url) {
+              var o = { $blob: url, type: v.type };
+              if (v instanceof File) o.name = v.name;
+              return o;
+            });
+          }
+          if (Array.isArray(v)) return Promise.all(v.map(encode));
+          if (v && typeof v === 'object') {
+            var keys = Object.keys(v);
+            return Promise.all(keys.map(function (k) { return encode(v[k]); })).then(function (vals) {
+              var o = {};
+              keys.forEach(function (k, i) { o[k] = vals[i]; });
+              return o;
+            });
+          }
+          return Promise.resolve(v);
+        }
+        function downloadBackup(records) {
+          return Promise.all(records.map(encode)).then(function (avatars) {
+            var data = { format: 'bot-avatar-backup', version: 1, exported: new Date().toISOString(), avatars: avatars };
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+            var d = new Date();
+            var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+            a.download = 'bot-avatar-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+            a.click();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+          });
+        }
+
+        // No new-site window to talk to (or it failed): offer the backup file. `note` is kept in front.
+        function standalone(note) {
+          var pre = note ? note + ' ' : '';
+          readAll().then(function (records) {
+            $('go').hidden = false;
+            if (!records.length) { say(pre + T.none); $('go').classList.add('primary'); return; }
+            say(pre + T.some(records.length));
+            $('backup').hidden = false;
+            $('backup').onclick = function () { downloadBackup(records).catch(function (e) { say(T.failed(e.message || e)); }); };
+          }, function (e) { say(T.failed(e && e.message || e)); $('go').hidden = false; });
+        }
+
+        var opener = window.opener;
+        if (!opener) { standalone(); return; }
+        var connected = false;
+        say(T.connecting);
+        addEventListener('message', function (e) {
+          var d = e.data;
+          if (e.origin !== target || e.source !== opener || !d || d.type !== TYPE) return;
+          if (d.step === 'request' && !connected) {
+            connected = true;
+            readAll().then(function (avatars) {
+              opener.postMessage({ type: TYPE, step: 'data', avatars: avatars, prefs: prefs() }, target);
+            }).catch(function (err) {
+              var msg = String(err && err.message || err);
+              opener.postMessage({ type: TYPE, step: 'fail', message: msg }, target);
+              standalone(T.failed(msg));
+            });
+          } else if (d.step === 'done') {
+            if (d.more) { say(T.more); return; } // bot-avatar.com sends this window on to the next old domain
+            say(T.done(d.added || 0, d.skipped || 0));
+            setTimeout(function () { window.close(); }, 2500);
+          } else if (d.step === 'error') {
+            standalone(T.failed(d.message || '?'));
+          }
+        });
+        // Delivered only if the opener really is the new site (the target origin is checked by the browser).
+        opener.postMessage({ type: TYPE, step: 'hello' }, target);
+        setTimeout(function () { if (!connected) standalone(); }, 3000);
+      })();
+    </script>
+  </body>
+</html>

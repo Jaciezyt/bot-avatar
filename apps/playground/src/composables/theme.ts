@@ -29,11 +29,15 @@ watch(
   { immediate: true },
 );
 
-export function toggleTheme() {
-  theme.value = theme.value === 'dark' ? 'light' : 'dark';
+export function setTheme(v: Theme) {
+  theme.value = v;
   try {
-    localStorage.setItem(KEY, theme.value);
+    localStorage.setItem(KEY, v);
   } catch {
     /* not remembered, fine */
   }
+}
+
+export function toggleTheme() {
+  setTheme(theme.value === 'dark' ? 'light' : 'dark');
 }

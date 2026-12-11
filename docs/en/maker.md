@@ -83,6 +83,7 @@ Eyes of two colors (heterochromia, each eye one solid color) are recognized: the
 ## Saving and exporting
 
 - **Save.** The avatar is stored in this browser (IndexedDB), together with your pictures (two, or three if you added the third), the slider values and any hand-picked skin or eye color, so you can reopen it and keep editing. It shows up in the Home page's demo list, where you can click it to put it on the big avatar.
+- **Back up all.** Under *Saved avatars*, this downloads one backup file with every saved avatar and its pictures. *Import* takes it back, in this browser or another one, and the avatars stay editable. Clearing site data deletes saved avatars, so keep a backup. If you saved avatars on an old address (`bot-avatar.jaciezyt.com` or `bot-avatar.zzzz.yt`), *Bring them over* on bot-avatar.com copies them across.
 - **Export.** Download the `.json` and use it anywhere. The pack is the whole avatar in one file:
 
 ```html

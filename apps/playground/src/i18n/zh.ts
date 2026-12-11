@@ -182,6 +182,8 @@ const zh = {
       import: '导入 .json',
       importFailed: '导入失败：{msg}',
       notPack: '不是头像文件',
+      backup: '备份全部',
+      restored: '已从备份恢复：新增 {added} 个，{skipped} 个已存在（跳过）',
     },
     preview: {
       label: '预览',
@@ -230,6 +232,23 @@ const zh = {
     swing: '龙须甩动',
   },
   ago: { now: '刚刚', m: '{n} 分钟', h: '{n} 小时', d: '{n} 天' },
+  move: {
+    notice: '网址换成了 bot-avatar.com。以前在 {old} 保存过头像？可以搬过来。',
+    bring: '搬过来',
+    retry: '重试',
+    close: '关闭',
+    busy: '正在从 {host} 搬运头像，请在弹出的窗口里稍等…',
+    done: '搬好了：新增 {added} 个头像。',
+    doneSkipped: '搬好了：新增 {added} 个头像，{skipped} 个已存在（跳过）。',
+    none: '旧网址上没有保存过头像，不需要搬。',
+    blocked: '浏览器拦截了弹窗，请允许弹窗后重试。',
+    closed: '弹出的窗口被关掉了。',
+    failed: '有的旧网址没搬成：{msg}。',
+    noAnswer: '没有响应',
+    partial: '已经搬来 {added} 个。',
+    manual: '也可以在旧网址下载备份文件：',
+    fromOld: '以前在 {old} 保存过？搬过来',
+  },
 };
 
 export default zh;

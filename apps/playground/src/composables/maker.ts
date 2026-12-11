@@ -5,6 +5,7 @@ import { computed, inject, onBeforeUnmount, onMounted, provide, reactive, ref, s
 import type { AvatarPack } from '@bot-avatar/core';
 import { AvatarMaker, AvatarStore, type SavedAvatar, type SvgLayer, type SvgLayerRole } from '@bot-avatar/maker';
 import { refreshSaved, removeSaved, newId } from '../lib/saved';
+import { BACKUP_FORMAT, addRecords, readBackup } from '../lib/backup';
 import { TWEAKS, defaultTweaks, applyTweaks, type Rig, type Tweaks } from '../lib/tweaks';
 import { composeFlatLayer, prepareFaceCache, renderRecoloredFace, type FaceCache } from '../lib/recolor';
 import { t, type MsgKey } from '../i18n';
@@ -460,6 +461,12 @@ export function createMaker(initialMode: MakerMode = 'svg') {
   async function importFile(f: File) {
     try {
       const pack = JSON.parse(await f.text());
+      if (pack.format === BACKUP_FORMAT) {
+        const { added, skipped } = await addRecords(await readBackup(pack));
+        await refreshSaved();
+        alert(t('maker.saved.restored', { added, skipped }));
+        return;
+      }
       if (pack.format !== 'bot-avatar-pack') throw new Error(t('maker.saved.notPack'));
       pack.meta ??= { skin: [0, 0, 0], notes: [] };
       openRecord({ id: newId(), name: pack.name || f.name.replace(/\.json$/, ''), created: pack.created || new Date().toISOString(), pack });

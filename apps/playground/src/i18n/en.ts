@@ -183,6 +183,8 @@ const en: Messages = {
       import: 'Import .json',
       importFailed: 'Import failed: {msg}',
       notPack: 'not an avatar pack',
+      backup: 'Back up all',
+      restored: 'Restored from the backup: {added} added, {skipped} already here (skipped)',
     },
     preview: {
       label: 'Preview',
@@ -231,6 +233,23 @@ const en: Messages = {
     swing: 'Side lock swing',
   },
   ago: { now: 'now', m: '{n}m', h: '{n}h', d: '{n}d' },
+  move: {
+    notice: 'We moved to bot-avatar.com. Saved avatars on {old} before? You can bring them over.',
+    bring: 'Bring them over',
+    retry: 'Try again',
+    close: 'Close',
+    busy: 'Moving your avatars from {host}. Please wait in the pop-up window…',
+    done: 'Done: {added} avatar(s) added.',
+    doneSkipped: 'Done: {added} avatar(s) added, {skipped} already here (skipped).',
+    none: 'There are no saved avatars on the old addresses, so there is nothing to move.',
+    blocked: 'The browser blocked the pop-up. Allow pop-ups and try again.',
+    closed: 'The pop-up window was closed.',
+    failed: 'Some old addresses could not be moved: {msg}.',
+    noAnswer: 'no answer',
+    partial: '{added} moved so far.',
+    manual: 'You can also download a backup file on the old address:',
+    fromOld: 'Saved avatars on {old} before? Bring them over',
+  },
 };
 
 export default en;
