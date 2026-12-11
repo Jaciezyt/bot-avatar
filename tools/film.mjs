@@ -1,28 +1,18 @@
 // Filmstrip of the hero avatar during a fast head turn (left → right), via CDP.
 // usage: node film.mjs <outdir> <url>
-import { spawn } from 'node:child_process';
-import { writeFileSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { launchBrowser } from './headless.mjs';
 
 const OUT = process.argv[2];
 const URL_ = process.argv[3];
-const PORT = 9334;
-const browserPath = process.env.BROWSER_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const angleFlags = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
-const chrome = spawn(browserPath, [
-  '--headless=new', ...angleFlags, '--hide-scrollbars', `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${mkdtempSync(join(tmpdir(), 'rin-film-'))}`, '--allow-file-access-from-files',
-  '--window-size=1100,720', 'about:blank',
-], { stdio: 'ignore' });
+const browser = await launchBrowser({
+  name: 'rin-film', timeoutMs: 60_000,
+  args: ['--allow-file-access-from-files', '--window-size=1100,720'],
+});
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let targets;
-for (let i = 0; i < 50; i++) {
-  try { targets = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); if (targets.length) break; } catch {}
-  await sleep(200);
-}
-const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
+const ws = new WebSocket(browser.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener('open', r));
 let id = 0;
 const pending = new Map();
@@ -62,5 +52,5 @@ writeFileSync(join(OUT, 'meta.json'), JSON.stringify(meta));
 console.log(JSON.stringify(meta));
 console.log('logs:', logs.length ? logs.join('\n') : '(none)');
 ws.close();
-chrome.kill();
+await browser.close();
 process.exit(0);

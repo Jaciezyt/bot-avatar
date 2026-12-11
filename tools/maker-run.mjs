@@ -1,26 +1,14 @@
 // Run tools/maker-test.html headless: build a pack from two images, screenshot the pose grid,
 // print rig + notes, optionally save the pack.
 // usage: node tools/maker-run.mjs <url of maker-test.html?...> <out.png> [pack.json]
-import { spawn } from 'node:child_process';
-import { writeFileSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { launchBrowser } from './headless.mjs';
 
 const [URL_, PNG, PACK] = process.argv.slice(2);
-const PORT = 9300 + Math.floor(Math.random() * 600); // not fixed: a leftover Chrome on it would answer with stale pages
-const browserPath = process.env.BROWSER_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const angleFlags = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
-const chrome = spawn(browserPath, [
-  '--headless=new', ...angleFlags, '--hide-scrollbars', `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${mkdtempSync(join(tmpdir(), 'maker-run-'))}`, '--window-size=1400,900', 'about:blank',
-], { stdio: 'ignore' });
+// The page itself may take up to 60 s (see the __done loop below); leave room for start-up and the screenshot.
+const browser = await launchBrowser({ name: 'maker-run', timeoutMs: 120_000, args: ['--window-size=1400,900'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let targets;
-for (let i = 0; i < 50; i++) {
-  try { targets = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); if (targets.length) break; } catch {}
-  await sleep(200);
-}
-const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
+const ws = new WebSocket(browser.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener('open', r));
 let id = 0;
 const pending = new Map();
@@ -49,5 +37,5 @@ if (PACK) writeFileSync(PACK, await evaluate('JSON.stringify(window.__pack || nu
 console.log(err ? 'ERROR ' + err : out);
 console.log('logs:', logs.length ? logs.join('\n') : '(none)');
 ws.close();
-chrome.kill();
+await browser.close();
 process.exit(0);

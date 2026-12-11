@@ -36,11 +36,17 @@ Rin 用到的两张生成图在 `assets/generated/`。
 
 ## 检查工具
 
-这些 `.mjs` 脚本需要 Node.js 22 或更新版本。`film.mjs` 和 `maker-run.mjs` 在 macOS 上默认使用 Chrome。在 Windows 上，运行这两个脚本前，把 `BROWSER_PATH` 设为 Edge 可执行文件的完整路径。下方其余示例使用 macOS 上的 Chrome。
+这些 `.mjs` 脚本需要 Node.js 22 或更新版本（内置 WebSocket）。`film.mjs` 和 `maker-run.mjs` 可以用任意 Chromium 内核浏览器（Chrome、Edge、Chromium）无头运行。默认会在标准安装位置查找：macOS 上找 Chrome，Windows 上先找 Edge、再找 Chrome，Linux 上找 Chrome 或 Chromium。要换浏览器或安装位置，把 `BROWSER_PATH` 设为其可执行文件的完整路径：
+
+```sh
+BROWSER_PATH="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" node tools/film.mjs ...
+```
 
 ```powershell
-$env:BROWSER_PATH = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+$env:BROWSER_PATH = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 ```
+
+两个脚本都有超时（`film.mjs` 60 秒，`maker-run.mjs` 120 秒），并且无论正常结束、出错还是 Ctrl+C，都会关闭浏览器并删除临时配置目录。下方其余示例使用 macOS 上的 Chrome。
 
 - `tools/poses.html?y=-18,0,18&p=-12,0,8&s=300`：一次摆出多个固定姿势（`y` 是左右、`p` 是上下、`s` 是尺寸），还能用 URL 临时改参数（`lw`、`ll`、`blur`、`straight`、`nolocks`、`noshell`、`side` 等，见文件里的脚本）。截图的命令：
 

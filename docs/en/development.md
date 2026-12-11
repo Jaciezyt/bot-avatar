@@ -36,11 +36,17 @@ The two generated pictures used for Rin are in `assets/generated/`.
 
 ## Check tools
 
-These `.mjs` scripts require Node.js 22 or newer (built-in WebSocket). `film.mjs` and `maker-run.mjs` default to Chrome on macOS. On Windows, set `BROWSER_PATH` to the full path of your Edge executable before running either script. The other examples below use Chrome on macOS.
+These `.mjs` scripts require Node.js 22 or newer (built-in WebSocket). `film.mjs` and `maker-run.mjs` run any Chromium-based browser headless (Chrome, Edge or Chromium). By default they look for Chrome on macOS, Edge and then Chrome on Windows, and Chrome or Chromium on Linux, all in their standard install locations. To use another browser or install location, set `BROWSER_PATH` to the full path of its executable:
+
+```sh
+BROWSER_PATH="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" node tools/film.mjs ...
+```
 
 ```powershell
-$env:BROWSER_PATH = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+$env:BROWSER_PATH = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 ```
+
+Both scripts give up after a timeout (60 s for `film.mjs`, 120 s for `maker-run.mjs`) and always close the browser and delete its temporary profile, including on errors and Ctrl+C. The other examples below use Chrome on macOS.
 
 - `tools/poses.html?y=-18,0,18&p=-12,0,8&s=300` lays out several fixed poses at once (`y` is left and right, `p` is up and down, `s` is the size). It also takes URL overrides for parameters (`lw`, `ll`, `blur`, `straight`, `nolocks`, `noshell`, `side` and so on; see the script in the file). To take a screenshot:
 
