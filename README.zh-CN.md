@@ -67,6 +67,7 @@ export default () => <BotAvatar pack={mika} track="page" style={{ width: 200 }} 
 - [API](docs/zh/api.md)：属性、事件、方法、类型
 - [表情和动作](docs/zh/expressions.md)：`play()`、`expression`、自定义动作
 - [制作自己的头像](docs/zh/maker.md)：制作页、提示词、滑块、头像包格式
+- [移植与运行时](docs/zh/ports.md)：社区维护的原生运行时与其他框架封装
 - [原理](docs/zh/how-it-works.md)：2.5D 是怎么做的
 - [调参手册](docs/zh/rig.md)：全部 rig 参数
 - [开发指南](docs/zh/development.md)：仓库结构、脚本、检查工具

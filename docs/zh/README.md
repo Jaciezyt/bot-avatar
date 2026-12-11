@@ -4,6 +4,7 @@
 - [API](api.md)：属性、事件、方法和 TypeScript 类型。
 - [表情和动作](expressions.md)：`play()`、`expression` 和自定义动作。
 - [制作自己的头像](maker.md)：制作页、提示词、滑块和头像包格式。
+- [移植与运行时](ports.md)：社区维护的原生运行时与其他框架封装。
 - [原理](how-it-works.md)：2.5D 是怎么一层一层做出来的。
 - [调参手册](rig.md)：全部 rig 参数。
 - [开发指南](development.md)：仓库结构、脚本、素材重新生成和检查工具。

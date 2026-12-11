@@ -2,6 +2,8 @@
 
 `<bot-avatar>` is a custom element that draws a flat character head and turns it toward the pointer. This page covers installing it and the common ways to use it. For every option, see [API](api.md).
 
+Building a native app or using another framework? See [Ports and runtimes](ports.md) for community-maintained runtimes and wrappers.
+
 ## Install
 
 ```sh
@@ -110,3 +112,4 @@ The images inside a pack are data URLs, 300 to 400 KB per pack. If you `import` 
 - [API](api.md) for every attribute, method and type
 - [Expressions and actions](expressions.md) to make it blink, nod and smile
 - [Making your own avatar](maker.md) to make a pack from your own character
+- [Ports and runtimes](ports.md) for community-maintained native runtimes and other frameworks

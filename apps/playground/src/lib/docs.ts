@@ -22,7 +22,7 @@ const bodies = import.meta.glob<DocPage>(['../../../../docs/*/*.md', '!**/README
 const metas = import.meta.glob<DocMeta>(['../../../../docs/*/*.md', '!**/README.md'], { import: 'default', query: '?meta', eager: true });
 
 export const DOC_GROUPS: { title: MsgKey; pages: string[] }[] = [
-  { title: 'docs.groups.guide', pages: ['getting-started', 'api', 'expressions', 'maker'] },
+  { title: 'docs.groups.guide', pages: ['getting-started', 'api', 'expressions', 'maker', 'ports'] },
   { title: 'docs.groups.deep', pages: ['how-it-works', 'rig'] },
   { title: 'docs.groups.dev', pages: ['development', 'pitfalls'] },
 ];

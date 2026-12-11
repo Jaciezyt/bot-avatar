@@ -67,6 +67,7 @@ Open the [online Maker](https://bot-avatar.jaciezyt.com/#/maker) (or run `pnpm d
 - [API](docs/en/api.md): attributes, events, methods, types
 - [Expressions and actions](docs/en/expressions.md): `play()`, `expression`, custom clips
 - [Making your own avatar](docs/en/maker.md): the maker, prompts, sliders, pack format
+- [Ports and runtimes](docs/en/ports.md): community-maintained native runtimes and framework wrappers
 - [How it works](docs/en/how-it-works.md): the 2.5D approach
 - [Rig reference](docs/en/rig.md): every tuning parameter
 - [Development](docs/en/development.md): repo layout, scripts, tools
