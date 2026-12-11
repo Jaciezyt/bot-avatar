@@ -9,7 +9,7 @@
 
 | Project | Platform / Stack | Pack format | Notes |
 | --- | --- | --- | --- |
-| _None yet_ | — | — | _Open a PR to add yours — see [Adding a project](#adding-a-project)._ |
+| [rune-bot-avatar](https://github.com/OvertakeWin/rune-bot-avatar) | [Rune](https://github.com/anomalyco/rune), Rust, wgpu | v1 | Renders avatar packs in native Rune apps. See the repository for the demo and integration instructions. |
 
 ## Framework wrappers
 

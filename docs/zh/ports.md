@@ -9,7 +9,7 @@
 
 | 项目 | 平台 / 技术栈 | 头像包版本 | 说明 |
 | --- | --- | --- | --- |
-| _暂未收录_ | — | — | _欢迎参考下方[提交项目](#提交项目)通过 PR 补充。_ |
+| [rune-bot-avatar](https://github.com/OvertakeWin/rune-bot-avatar) | [Rune](https://github.com/anomalyco/rune)、Rust、wgpu | v1 | 在原生 Rune 应用中渲染头像包。示例和集成步骤见项目仓库。 |
 
 ## 框架封装
 
