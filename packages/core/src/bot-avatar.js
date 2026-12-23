@@ -1886,10 +1886,12 @@
       }
     }
 
+    // Layout width, not getBoundingClientRect: that includes CSS transforms, so a host shown
+    // mid-animation (e.g. scaled down while expanding) would get a canvas sized for that frame,
+    // and the ResizeObserver never fires again once the transform clears.
     resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
-      const box = this.getBoundingClientRect();
-      const side = Math.round(box.width * (1 + 2 * bleedOf(this.config)) * dpr);
+      const side = Math.round(this.offsetWidth * (1 + 2 * bleedOf(this.config)) * dpr);
       if (side && side !== this.canvas.width) {
         this.canvas.width = this.canvas.height = side;
         renderer?.draw(this);
