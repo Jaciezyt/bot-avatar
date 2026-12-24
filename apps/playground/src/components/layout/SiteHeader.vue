@@ -5,20 +5,20 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion-v';
 import { onClickOutside, onKeyStroke, useEventListener, useMediaQuery } from '@vueuse/core';
 import SiteLogo from './SiteLogo.vue';
 import HeaderExtras from './HeaderExtras.vue';
+import LogoFriends from './LogoFriends.vue';
 import { t } from '../../i18n';
 import { GALLERY_ORIGIN } from '../../lib/gallery';
 
 /** A floating, centered bar. Its menu button turns into a cross and the bar widens for the
  *  language, the theme and GitHub. It widens equally both ways: the icons take the right half and
- *  the gaps between logo, links and "Get Started" take the left, so it stays centered while the
- *  button stays under the pointer. On a small screen it opens downward, with the links in there. */
+ *  a few more avatars before the logo take the left, so it stays centered while the button stays
+ *  under the pointer. On a small screen it opens downward, with the links in there. */
 const route = useRoute();
 const bar = ref<HTMLElement | null>(null);
 const open = ref(false);
 const narrow = useMediaQuery('(max-width: 920px)');
-/** The icons' width: three 40px buttons, their gaps and the space before them. */
+/** The icons' width: three 40px buttons, their gaps and the space before them; the avatars take the same. */
 const MORE = 126;
-const GAP = 28;
 const still = useReducedMotion();
 const move = computed(() => (still.value ? { duration: 0 } : { type: 'spring' as const, duration: 0.4, bounce: 0.12 }));
 
@@ -50,11 +50,18 @@ useEventListener(window, 'scroll', () => {
 <template>
   <header class="header" :class="{ away }" @focusin="away = false">
     <div ref="bar" class="bar">
-      <!-- The two gaps together grow by as much as the icons add on the other side. -->
-      <motion.div
-        class="row" :initial="false" :animate="{ columnGap: `${narrow ? 8 : open ? GAP + MORE / 2 : GAP}px` }" :transition="move"
-      >
-        <SiteLogo />
+      <div class="row">
+        <div class="home">
+          <AnimatePresence>
+            <motion.div
+              v-if="open && !narrow" class="more before" :initial="{ width: 0, opacity: 0 }"
+              :animate="{ width: MORE, opacity: 1 }" :exit="{ width: 0, opacity: 0 }" :transition="move"
+            >
+              <LogoFriends />
+            </motion.div>
+          </AnimatePresence>
+          <SiteLogo />
+        </div>
         <nav v-if="!narrow" class="nav" aria-label="Main">
           <RouterLink to="/docs" :class="{ on: route.path.startsWith('/docs') }">{{ t('nav.docs') }}</RouterLink>
           <RouterLink to="/maker" :class="{ on: route.path === '/maker' }">{{ t('nav.maker') }}</RouterLink>
@@ -79,7 +86,7 @@ useEventListener(window, 'scroll', () => {
             </motion.div>
           </AnimatePresence>
         </div>
-      </motion.div>
+      </div>
       <AnimatePresence>
         <motion.div
           v-if="open && narrow" id="header-more" class="more" :initial="{ height: 0, opacity: 0 }"
@@ -116,7 +123,8 @@ useEventListener(window, 'scroll', () => {
 }
 :root[data-theme="dark"] .bar { background: #1c1c22; }
 .away .bar { transform: translateY(calc(-100% - 20px)); }
-.row { display: flex; align-items: center; }
+.row { display: flex; align-items: center; column-gap: 28px; }
+.home { display: flex; align-items: center; }
 .row :deep(.logo) { color: var(--nav-text); padding: 0 6px 0 8px; font-size: 17px; }
 .row :deep(.ver) { display: none; }
 .nav { display: flex; align-items: center; gap: 4px; }
@@ -142,6 +150,8 @@ useEventListener(window, 'scroll', () => {
 .menu:not(.open) .cross { opacity: 0; transform: rotate(-90deg) scale(0.6); }
 .menu.open .lines { opacity: 0; transform: rotate(90deg) scale(0.6); }
 .more { overflow: hidden; }
+/* They come out from behind the logo. */
+.before { display: flex; justify-content: flex-end; }
 .end .more :deep(.extras) { padding-left: 2px; }
 .drop { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }
 :is(.nav a, .start, .menu):focus-visible { outline-color: #9583ff; border-radius: 12px; }
@@ -149,7 +159,7 @@ useEventListener(window, 'scroll', () => {
 @media (prefers-reduced-motion: reduce) { .bar, .menu svg { transition: none; } }
 @media (max-width: 920px) {
   .bar { width: min(100%, 440px); }
-  .row { justify-content: space-between; }
+  .row { justify-content: space-between; column-gap: 8px; }
   .nav { gap: 0; }
   .nav a { padding: 8px 10px; }
 }
