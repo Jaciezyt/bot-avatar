@@ -3,7 +3,9 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import type { AvatarPack } from '@bot-avatar/core';
 import { BotAvatar } from '@bot-avatar/vue';
-import { ActionBar, AvatarStage, SectionHeading, UiButton, UiCard } from '@bot-avatar/ui';
+import { ActionBar, UiButton } from '@bot-avatar/ui';
+import SectionTitle from '../components/ui/SectionTitle.vue';
+import Stage from '../components/ui/Stage.vue';
 import { actionItems } from '../lib/avatars';
 import {
   GALLERY_ORIGINS, checkPackUrl, fetchPack, findImported, galleryHost, galleryPage, saveImported,
@@ -84,26 +86,26 @@ async function save(replace: boolean) {
 
 <template>
   <div class="container page">
-    <SectionHeading tag="h1" :eyebrow="t('importPage.eyebrow')" :title="t('importPage.title')" :lead="t('importPage.lead')" />
+    <SectionTitle tag="h1" :title="t('importPage.title')" :lead="t('importPage.lead')" />
 
     <div class="layout">
-      <AvatarStage class="stage">
+      <Stage class="show-stage">
         <BotAvatar v-if="pack" id="importAvatar" ref="big" :pack="pack" track="page" />
         <div v-else-if="state.kind === 'loading'" class="spinner" aria-hidden="true" />
         <div v-else class="none" aria-hidden="true">?</div>
         <template v-if="pack" #footer>
           <ActionBar :target="big" :actions="actionItems" :label="t('common.actions')" center />
         </template>
-      </AvatarStage>
+      </Stage>
 
-      <UiCard class="info" pad="lg">
+      <div class="info">
         <p v-if="state.kind === 'loading'" id="importStatus" class="status" role="status">{{ t('importPage.loading', { host: state.host }) }}</p>
 
         <template v-else-if="state.kind === 'error'">
           <p id="importStatus" class="status error" role="alert">{{ t(state.key, state.params) }}</p>
           <div class="actions">
             <UiButton v-if="state.retry" variant="primary" @click="load">{{ t('importPage.retry') }}</UiButton>
-            <UiButton to="/" variant="ghost" icon="arrow-right">{{ t('importPage.back') }}</UiButton>
+            <UiButton to="/" variant="ghost">{{ t('importPage.back') }}</UiButton>
           </div>
         </template>
 
@@ -117,7 +119,7 @@ async function save(replace: boolean) {
           <template v-if="state.kind === 'saved'">
             <p id="importStatus" class="status ok" role="status">{{ t('importPage.saved', { name: state.name }) }}</p>
             <div class="actions">
-              <UiButton id="toHome" :to="{ path: '/', query: { avatar: state.id }, hash: '#playground' }" variant="primary" icon-right="arrow-right">
+              <UiButton id="toHome" :to="{ path: '/', query: { avatar: state.id }, hash: '#playground' }" variant="primary">
                 {{ t('importPage.toHome') }}
               </UiButton>
               <UiButton to="/maker" variant="ghost">{{ t('importPage.toMaker') }}</UiButton>
@@ -127,28 +129,28 @@ async function save(replace: boolean) {
           <template v-else-if="existing">
             <p id="importStatus" class="status warn" role="status">{{ t('importPage.exists', { name: existing.name }) }}</p>
             <div class="actions">
-              <UiButton id="importReplace" variant="primary" icon="check" :disabled="saving" @click="save(true)">{{ t('importPage.replace') }}</UiButton>
+              <UiButton id="importReplace" variant="primary" :disabled="saving" @click="save(true)">{{ t('importPage.replace') }}</UiButton>
               <UiButton id="importCopy" :disabled="saving" @click="save(false)">{{ t('importPage.saveCopy') }}</UiButton>
             </div>
           </template>
 
           <div v-else class="actions">
-            <UiButton id="importSave" variant="primary" icon="check" :disabled="saving" @click="save(false)">{{ t('importPage.save') }}</UiButton>
+            <UiButton id="importSave" variant="primary" :disabled="saving" @click="save(false)">{{ t('importPage.save') }}</UiButton>
           </div>
 
           <p v-if="saveError" class="status error" role="alert">{{ saveError }}</p>
         </template>
-      </UiCard>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.page { padding-top: 48px; padding-bottom: 64px; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 36px; align-items: stretch; }
-.stage :deep(bot-avatar) { width: min(240px, 60vw); }
-.info { display: grid; gap: 18px; align-content: start; }
-h2 { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.page { padding-top: 44px; padding-bottom: 72px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 5px; margin-top: 36px; padding: 5px; border-radius: 22px; background: var(--surface-2); }
+.show-stage :deep(bot-avatar) { width: min(240px, 60vw); }
+.info { display: grid; gap: 18px; align-content: center; padding: 28px; border-radius: 17px; background: var(--surface); }
+h2 { font-size: 26px; font-weight: 460; letter-spacing: -0.025em; overflow-wrap: anywhere; }
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
 dt { color: var(--text-3); }
 dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
@@ -159,10 +161,10 @@ dd a { color: var(--brand-text); font-weight: 600; }
 .status.warn { color: color-mix(in srgb, var(--accent) 60%, var(--text)); }
 .status.error { color: var(--danger); }
 .spinner {
-  width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--brand);
+  width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--panel); border-top-color: var(--brand);
   animation: spin 0.8s linear infinite;
 }
-.none { font-size: 48px; font-weight: 700; color: var(--text-3); }
+.none { font-size: 48px; font-weight: 460; color: var(--text-3); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 900px) {
   .page { padding-top: 32px; }

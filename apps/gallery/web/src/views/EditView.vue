@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Icon, UiBadge, UiButton, UiCard } from '@bot-avatar/ui';
+import { UiBadge, UiButton, UiCard } from '@bot-avatar/ui';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { AvatarDetail, UpdateAvatarRequest } from '@shared/types';
@@ -10,6 +10,7 @@ import {
   checkName,
   type CheckedPack,
 } from '@shared/validate';
+import BackLink from '@/components/BackLink.vue';
 import AvatarPreview from '@/components/AvatarPreview.vue';
 import PackDropzone from '@/components/PackDropzone.vue';
 import AvatarTags from '@/components/AvatarTags.vue';
@@ -121,10 +122,7 @@ async function submit() {
 <template>
   <div class="container page">
     <div class="crumb">
-      <RouterLink :to="`/a/${encodeURIComponent(avatarId)}`" class="back-link">
-        <Icon name="arrow-left" :size="15" />
-        <span>{{ t('edit.backToDetail') }}</span>
-      </RouterLink>
+      <BackLink :to="`/a/${encodeURIComponent(avatarId)}`">{{ t('edit.backToDetail') }}</BackLink>
     </div>
 
     <header class="page-head">
@@ -247,20 +245,6 @@ async function submit() {
   padding-top: 24px;
   display: grid;
   gap: 20px;
-}
-
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 550;
-  color: var(--text-2);
-  transition: var(--control-transition);
-}
-
-.back-link:is(:hover, :focus-visible) {
-  color: var(--brand-text);
 }
 
 .page-head h1 {

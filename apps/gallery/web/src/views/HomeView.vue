@@ -165,7 +165,7 @@ onMounted(() => {
   <div class="container page">
     <section class="hero">
       <h1>{{ t('home.heroTitle') }}</h1>
-      <UiButton v-if="showHeroCta" to="/publish" variant="primary" icon="plus" class="hero-cta">
+      <UiButton v-if="showHeroCta" to="/publish" variant="primary" class="hero-cta">
         {{ t('home.publishCta') }}
       </UiButton>
     </section>
@@ -272,7 +272,7 @@ onMounted(() => {
         <UiButton v-if="hasActiveFilters" variant="secondary" @click="clearFilters">
           {{ t('home.clearFilters') }}
         </UiButton>
-        <UiButton v-else to="/publish" variant="secondary" icon="plus">
+        <UiButton v-else to="/publish" variant="secondary">
           {{ t('home.publishCta') }}
         </UiButton>
       </div>

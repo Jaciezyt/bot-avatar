@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { AnimatePresence, motion } from 'motion-v';
+import { glideSpring, useGlide } from '../../composables/glide';
 import { Icon } from '@bot-avatar/ui';
 import { DOC_PAGES, docMeta } from '../../lib/docs';
 import { lang, t } from '../../i18n';
@@ -38,6 +40,8 @@ const hits = computed(() => {
     .slice(0, 30)
     .map((x) => x.e);
 });
+
+const at = useGlide(list, 'li.on', [active, hits, searchOpen]);
 
 watch(q, () => (active.value = 0));
 watch(searchOpen, async (open) => {
@@ -80,15 +84,22 @@ onBeforeUnmount(() => removeEventListener('keydown', onGlobalKey));
 
 <template>
   <Teleport to="body">
-    <Transition name="fade">
-      <div v-if="searchOpen" class="backdrop" @mousedown.self="searchOpen = false">
-        <div class="panel" role="dialog" aria-modal="true" :aria-label="t('nav.search')">
+    <AnimatePresence>
+      <motion.div
+        v-if="searchOpen" class="backdrop" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" :transition="{ duration: 0.15 }"
+        @mousedown.self="searchOpen = false"
+      >
+        <motion.div
+          class="panel" role="dialog" aria-modal="true" :aria-label="t('nav.search')" :initial="{ y: -14, scale: 0.97 }" :animate="{ y: 0, scale: 1 }"
+          :exit="{ y: -8, scale: 0.98 }" :transition="{ type: 'spring', duration: 0.35, bounce: 0.15 }"
+        >
           <div class="field">
             <Icon name="search" :size="18" />
             <input ref="input" v-model="q" type="search" :placeholder="t('search.placeholder')" autocomplete="off" spellcheck="false" @keydown="onKey" />
             <kbd>Esc</kbd>
           </div>
           <ul ref="list" class="hits" role="listbox">
+            <motion.span v-if="at && hits.length" class="marker" aria-hidden="true" :initial="false" :animate="at" :transition="glideSpring" />
             <li v-if="!hits.length" class="empty">{{ t('search.empty') }}</li>
             <li
               v-for="(h, i) in hits" :key="h.page + (h.id ?? '')" role="option" :aria-selected="i === active"
@@ -103,36 +114,34 @@ onBeforeUnmount(() => removeEventListener('keydown', onGlobalKey));
             </li>
           </ul>
           <div class="foot">{{ t('search.keys') }}</div>
-        </div>
-      </div>
-    </Transition>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   </Teleport>
 </template>
 
 <style scoped>
 .backdrop {
   position: fixed; inset: 0; z-index: 80; display: grid; justify-items: center; align-items: start;
-  padding: min(12vh, 120px) 16px 16px; background: rgba(10, 10, 20, 0.35); backdrop-filter: blur(6px);
+  padding: min(12vh, 120px) 16px 16px; background: rgba(10, 10, 20, 0.28); backdrop-filter: blur(6px);
 }
 .panel {
-  width: min(600px, 100%); max-height: min(70vh, 560px); display: grid; grid-template-rows: auto 1fr auto;
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg); overflow: hidden;
+  width: min(600px, 100%); max-height: min(70vh, 560px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 5px;
+  background: var(--surface-2); border-radius: 22px; box-shadow: var(--shadow-pop);
 }
-.field { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--border); color: var(--text-3); }
-.field input { flex: 1; height: 54px; border: 0; background: none; box-shadow: none !important; padding: 0; font-size: 16px; }
-.hits { list-style: none; margin: 0; padding: 8px; overflow-y: auto; }
-.hits li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; }
-.hits li.on { background: var(--brand-soft); }
+.field { display: flex; align-items: center; gap: 10px; padding: 0 12px; color: var(--text-3); }
+.field input { flex: 1; height: 48px; border: 0; background: none; box-shadow: none !important; padding: 0; font-size: 16px; }
+.field kbd { border: 0; background: var(--surface); }
+.hits { position: relative; list-style: none; margin: 0; padding: 6px; overflow-y: auto; border-radius: 17px; background: var(--surface); }
+.marker { position: absolute; left: 6px; right: 6px; top: 0; border-radius: 11px; background: var(--panel); }
+.hits li { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; cursor: pointer; }
 .hits li.empty { color: var(--text-3); justify-content: center; padding: 28px; cursor: default; }
-.kind { width: 18px; display: grid; place-items: center; color: var(--text-3); font-weight: 700; }
+.kind { width: 18px; display: grid; place-items: center; color: var(--text-3); }
 .txt { flex: 1; min-width: 0; display: grid; }
-.main { color: var(--text); font-size: 14.5px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.main { color: var(--text); font-size: 14.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { color: var(--text-3); font-size: 12.5px; }
-.go { color: var(--brand-text); opacity: 0; }
+.go { color: var(--text-3); opacity: 0; }
 .on .go { opacity: 1; }
-.foot { padding: 9px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-3); background: var(--bg-soft); }
-.fade-enter-active, .fade-leave-active { transition: opacity 0.15s; }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
+.foot { padding: 9px 12px 6px; font-size: 12.5px; color: var(--text-3); }
 @media (hover: none) { .foot { display: none; } }
 </style>

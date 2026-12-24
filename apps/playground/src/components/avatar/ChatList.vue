@@ -1,5 +1,7 @@
 <script setup lang="ts">
 /** A chat-list panel (search pill + rows), like the conversation list of a chat app. */
+import GuideCursor from './GuideCursor.vue';
+
 defineProps<{ search: string }>();
 </script>
 
@@ -11,19 +13,14 @@ defineProps<{ search: string }>();
     </div>
     <div class="rows"><slot /></div>
     <div v-if="$slots.footer" class="footer"><slot name="footer" /></div>
+    <GuideCursor />
   </div>
 </template>
 
 <style scoped>
-.list {
-  border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface);
-  padding: 10px; box-shadow: var(--shadow); min-width: 0;
-}
-.search {
-  height: 42px; margin: 2px 2px 10px; border-radius: 999px; background: var(--surface-2);
-  display: flex; align-items: center; gap: 8px; padding: 0 16px; color: var(--text-3); font-size: 14px;
-}
-.search svg { width: 16px; height: 16px; }
-.rows { display: grid; gap: 2px; }
-.footer { padding: 10px 14px 6px; border-top: 1px solid var(--border); margin-top: 8px; }
+.list { position: relative; padding: 5px; border-radius: 22px; background: var(--surface-2); min-width: 0; }
+.search { height: 36px; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--text-3); font-size: 13.5px; }
+.search svg { width: 15px; height: 15px; }
+.rows { display: grid; gap: 2px; padding: 5px; border-radius: 17px; background: var(--surface); }
+.footer { padding: 10px 14px 6px; }
 </style>

@@ -35,7 +35,7 @@ const hostOf = (o: string) => new URL(o).host;
 </template>
 
 <style scoped>
-.move { background: var(--brand-soft); border-bottom: 1px solid var(--brand-line); color: var(--text); font-size: 13.5px; }
+.move { position: relative; z-index: 1; background: var(--brand-soft); color: var(--text); font-size: 13.5px; }
 .inner { max-width: var(--page-w); margin: 0 auto; padding: 8px var(--gutter); display: flex; align-items: center; gap: 12px; }
 p { flex: 1; margin: 0; }
 a { color: var(--brand-text); font-weight: 600; white-space: nowrap; }

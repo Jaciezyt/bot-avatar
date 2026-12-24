@@ -15,6 +15,9 @@
     "@bot-avatar/maker": "workspace:*",
     "@bot-avatar/ui": "workspace:*",
     "@bot-avatar/vue": "workspace:*",
+    "@vueuse/core": "^15.1.0",
+    "allo-font": "^1.2.5",
+    "motion-v": "^2.15.0",
     "vue": "^3.5.0",
     "vue-router": "^4.5.0"
   },

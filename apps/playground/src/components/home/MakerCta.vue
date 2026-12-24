@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { Icon, UiButton } from '@bot-avatar/ui';
+import { motion } from 'motion-v';
+import { UiButton } from '@bot-avatar/ui';
+import Reveal from '../ui/Reveal.vue';
+import GuideCursor from '../avatar/GuideCursor.vue';
+import SectionTitle from '../ui/SectionTitle.vue';
 import { nadeshiko } from '../../lib/avatars';
 import back from '../../assets/nadeshiko_back.webp';
 import face from '../../assets/nadeshiko_face.webp';
@@ -13,91 +17,62 @@ const LAYERS = [
   { key: 'eyes', src: eyes },
   { key: 'hair', src: hair },
 ] as const;
+const once = { once: true, amount: 0.5 };
 </script>
 
 <template>
   <section class="section">
-    <div class="container">
-      <div class="band" data-bot-zone>
+    <div class="container inset-col">
+      <Reveal class="band" data-bot-zone>
         <div class="text">
-          <h2>{{ t('home.cta.title') }}</h2>
-          <p class="lead">{{ t('home.cta.lead') }}</p>
-          <ol class="steps">
-            <li><span>1</span>{{ t('home.cta.s1') }}</li>
-            <li><span>2</span>{{ t('home.cta.s2') }}</li>
-            <li><span>3</span>{{ t('home.cta.s3') }}</li>
+          <SectionTitle :title="t('home.cta.title')" :lead="t('home.cta.lead')" />
+          <ol>
+            <li v-for="(k, i) in (['s1', 's2', 's3'] as const)" :key="k"><span>{{ i + 1 }}</span>{{ t(`home.cta.${k}`) }}</li>
           </ol>
-          <UiButton to="/maker" variant="primary" size="lg" icon="wand" icon-right="arrow-right">{{ t('home.cta.button') }}</UiButton>
+          <UiButton to="/maker" variant="primary" size="lg">{{ t('home.cta.button') }}</UiButton>
         </div>
+        <!-- The four layers arrive one by one, then the finished avatar pops up from them. -->
         <div class="flow" aria-hidden="true">
-          <div class="svg-card">
-            <div class="svg-head">
-              <Icon name="layers" :size="13" />
-              <span>nadeshiko.svg</span>
-            </div>
-            <div class="svg-grid">
-              <figure v-for="l in LAYERS" :key="l.key">
-                <img :src="l.src" alt="" width="72" height="72" />
-              </figure>
-            </div>
+          <div class="layers">
+            <motion.figure
+              v-for="(l, i) in LAYERS" :key="l.key" :initial="{ opacity: 0, y: 28, scale: 0.85 }" :while-in-view="{ opacity: 1, y: 0, scale: 1 }"
+              :in-view-options="once" :transition="{ type: 'spring', duration: 0.7, bounce: 0.3, delay: 0.15 + i * 0.09 }"
+            >
+              <img :src="l.src" alt="" />
+              <figcaption>{{ t(`maker.layer.${l.key}`) }}</figcaption>
+            </motion.figure>
           </div>
-          <Icon name="arrow-right" :size="22" class="arrow" />
-          <div class="out"><BotAvatar v-bind="nadeshiko" /></div>
+          <motion.div
+            class="out" :initial="{ opacity: 0, scale: 0.6 }" :while-in-view="{ opacity: 1, scale: 1 }" :in-view-options="once"
+            :transition="{ type: 'spring', duration: 0.8, bounce: 0.4, delay: 0.6 }"
+          ><BotAvatar v-bind="nadeshiko" /></motion.div>
         </div>
-      </div>
+        <GuideCursor />
+      </Reveal>
     </div>
   </section>
 </template>
 
 <style scoped>
-.section { padding: 48px 0 72px; }
-.band {
-  position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  gap: 40px; align-items: center; padding: 44px; border-radius: 28px; border: 1px solid var(--brand-line);
-  background: linear-gradient(135deg, var(--brand-soft), transparent 60%), var(--surface);
+.section { padding: 88px 0 96px; }
+.band { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 5px; padding: 5px; border-radius: 28px; background: var(--surface-2); }
+.text { display: grid; gap: 24px; justify-items: start; align-content: center; padding: 44px 40px; }
+ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+li { display: flex; gap: 12px; color: var(--text-2); font-size: 15px; }
+li span { flex: none; width: 1ch; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.flow {
+  display: grid; justify-items: center; align-content: center; gap: 22px; padding: 36px 24px; border-radius: 23px;
+  background: radial-gradient(var(--dots) 1px, transparent 1.2px) 50% 50% / 22px 22px, var(--surface);
 }
-.band::after {
-  content: ""; position: absolute; right: -10%; top: -40%; width: 60%; aspect-ratio: 1; z-index: -1;
-  background: radial-gradient(circle, var(--glow), transparent 65%);
-}
-.text { display: grid; gap: 16px; justify-items: start; }
-h2 { font-size: clamp(24px, 2.8vw, 30px); font-weight: 680; letter-spacing: -0.02em; }
-:lang(zh-CN) h2 { letter-spacing: -0.005em; }
-.lead { color: var(--text-2); font-size: 16px; }
-.steps { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; gap: 10px; }
-.steps li { display: flex; align-items: center; gap: 12px; color: var(--text-2); font-size: 14.5px; }
-.steps span {
-  flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700;
-  background: var(--surface); color: var(--brand-text); border: 1px solid var(--brand-line);
-}
-.flow { display: flex; align-items: center; gap: 18px; }
-.svg-card {
-  display: grid; gap: 8px; padding: 10px; border-radius: var(--radius-lg);
-  background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow);
-}
-.svg-head {
-  display: flex; align-items: center; gap: 6px; padding: 0 2px;
-  font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2);
-}
-.svg-head :deep(svg) { color: var(--brand-text); }
-.svg-grid { display: grid; grid-template-columns: repeat(2, 68px); gap: 6px; }
-.svg-grid figure { margin: 0; }
-.svg-grid img {
-  width: 68px; height: 68px; border-radius: var(--radius-sm); border: 1px solid var(--border); object-fit: contain;
-  background: repeating-conic-gradient(var(--checker-a) 0 25%, var(--checker-b) 0 50%) 0 0 / 10px 10px;
-}
-.arrow { color: var(--brand-text); flex: none; }
-.out { width: 132px; display: grid; }
-.out :deep(bot-avatar) { width: 132px; }
-@media (max-width: 1020px) {
+.layers { display: grid; grid-template-columns: repeat(4, minmax(0, 104px)); gap: 8px; }
+figure { margin: 0; padding: 4px; border-radius: 14px; background: var(--surface-2); }
+img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 10px; background: var(--surface); }
+figcaption { padding: 5px 0 2px; text-align: center; font-size: 12px; color: var(--text-2); }
+.out :deep(bot-avatar) { width: 190px; }
+@media (max-width: 900px) {
+  .section { padding: 56px 0 72px; }
   .band { grid-template-columns: minmax(0, 1fr); }
-  .flow { justify-content: center; }
-}
-@media (max-width: 560px) {
-  .band { padding: 28px 20px; }
-  .svg-grid { grid-template-columns: repeat(2, 54px); gap: 5px; }
-  .svg-grid img { width: 54px; height: 54px; }
-  .out, .out :deep(bot-avatar) { width: 96px; }
-  .flow { gap: 12px; }
+  .text { padding: 28px 20px; }
+  .flow { padding: 24px 14px; }
 }
 </style>

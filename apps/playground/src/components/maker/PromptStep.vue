@@ -6,18 +6,18 @@ import { t } from '../../i18n';
 </script>
 
 <template>
-  <MakerStep :n="1" :title="t('maker.step1.title')">
+  <MakerStep :title="t('maker.step1.title')">
     <div class="substeps">
       <div class="substep">
         <h3>{{ t('maker.step1.sub1Title') }}</h3>
         <p v-html="t('maker.step1.intro')" />
-        <PromptBox :text="prompts.front" :label="t('maker.step1.copy1')" size="sm" spread />
+        <PromptBox :text="prompts.front" :label="t('maker.step1.copy1')" size="sm" variant="secondary" spread />
       </div>
 
       <div class="substep">
         <h3>{{ t('maker.step1.sub2Title') }}</h3>
         <p v-html="t('maker.step1.then')" />
-        <PromptBox :text="prompts.noFrontHair" :label="t('maker.step1.copy2')" size="sm" spread />
+        <PromptBox :text="prompts.noFrontHair" :label="t('maker.step1.copy2')" size="sm" variant="secondary" spread />
       </div>
 
       <div class="substep optional">
@@ -36,22 +36,9 @@ import { t } from '../../i18n';
 </template>
 
 <style scoped>
-.substeps { display: grid; gap: 12px; }
-.substep {
-  display: grid; gap: 10px; padding: 16px 18px;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
-}
-.substep.optional { background: var(--bg-soft); border-style: dashed; }
-h3 { font-size: 15px; font-weight: 650; color: var(--text); letter-spacing: -0.01em; }
-.substep p { font-size: 13.5px; line-height: 1.6; color: var(--text-2); margin: 0; }
-
-.tips {
-  margin: 0; padding: 13px 16px 13px 34px; display: grid; gap: 6px; font-size: 13px; color: var(--text-2);
-  background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius);
-}
-.tips li::marker { color: var(--brand-text); }
-
-@media (max-width: 480px) {
-  .substep { padding: 14px; }
-}
+.substeps { display: grid; gap: 22px; }
+.substep { display: grid; gap: 9px; min-width: 0; }
+h3 { font-size: 15px; font-weight: 550; color: var(--text); letter-spacing: -0.01em; }
+.substep p { font-size: 14px; line-height: 1.55; color: var(--text-2); margin: 0; }
+.tips { margin: 0; padding: 14px 16px 14px 32px; display: grid; gap: 6px; border-radius: 12px; background: var(--panel); color: var(--text-3); font-size: 13px; line-height: 1.55; }
 </style>

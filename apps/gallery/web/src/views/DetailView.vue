@@ -4,14 +4,16 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { AvatarDetail } from '@shared/types';
 import ModalTransition from '@/components/ModalTransition.vue';
+import BackLink from '@/components/BackLink.vue';
 import AvatarPreview from '@/components/AvatarPreview.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import ReportModal from '@/components/ReportModal.vue';
+import SignInModal from '@/components/SignInModal.vue';
 import { buildPlaygroundImportUrl } from '@/config';
 import { formatBytes, formatDate, t } from '@/i18n';
 import { ApiClientError, api } from '@/lib/api';
 import { avatarStatusTone } from '@/lib/status';
-import { banReason, getLoginUrl, isAdmin, isBanned, isSignedIn, user } from '@/stores/auth';
+import { banReason, isAdmin, isBanned, isSignedIn, user } from '@/stores/auth';
 
 const route = useRoute();
 const router = useRouter();
@@ -160,10 +162,7 @@ async function confirmDelete() {
 <template>
   <div class="container page">
     <div class="crumb">
-      <RouterLink to="/" class="back-link">
-        <Icon name="arrow-left" :size="15" />
-        <span>{{ t('detail.backToList') }}</span>
-      </RouterLink>
+      <BackLink to="/">{{ t('detail.backToList') }}</BackLink>
     </div>
 
     <Transition name="notice">
@@ -213,6 +212,20 @@ async function confirmDelete() {
             <UiBadge v-if="detail.status !== 'published'" :tone="avatarStatusTone(detail.status)">
               {{ t(`common.status.${detail.status}`) }}
             </UiBadge>
+            <UiButton
+              v-if="detail.status === 'published'"
+              variant="secondary"
+              icon="heart"
+              :icon-filled="detail.likedByMe"
+              :class="['like-btn', { liked: detail.likedByMe }]"
+              :disabled="likeBusy || isBanned"
+              data-testid="like-btn"
+              :aria-label="`${detail.likedByMe ? t('detail.liked') : t('detail.like')} (${detail.likeCount})`"
+              :title="detail.likedByMe ? t('detail.liked') : t('detail.like')"
+              @click="toggleLike"
+            >
+              <span class="count" data-testid="like-count">{{ detail.likeCount }}</span>
+            </UiButton>
           </div>
 
           <div class="author-row">
@@ -272,7 +285,6 @@ async function confirmDelete() {
               target="_blank"
               rel="noopener noreferrer"
               variant="primary"
-              icon-right="external-link"
               data-testid="import-playground-btn"
             >
               {{ t('detail.importPlayground') }}
@@ -281,7 +293,6 @@ async function confirmDelete() {
               :href="detail.packUrl"
               :download="downloadFilename"
               variant="secondary"
-              icon="download"
               data-testid="download-json-btn"
             >
               {{ t('detail.downloadJson') }}
@@ -289,37 +300,13 @@ async function confirmDelete() {
           </div>
 
           <div class="secondary-actions">
-            <UiButton
-              v-if="detail.status === 'published'"
-              variant="secondary"
-              icon="heart"
-              :icon-filled="detail.likedByMe"
-              :class="['like-btn', { liked: detail.likedByMe }]"
-              :disabled="likeBusy || isBanned"
-              data-testid="like-btn"
-              @click="toggleLike"
-            >
-              <span>{{ detail.likedByMe ? t('detail.liked') : t('detail.like') }}</span>
-              <span class="count" data-testid="like-count">{{ detail.likeCount }}</span>
-            </UiButton>
-
-            <UiButton
-              v-if="detail.status === 'published'"
-              variant="secondary"
-              icon="flag"
-              :disabled="isBanned"
-              data-testid="report-btn"
-              @click="openReport"
-            >
-              {{ reportSuccess ? t('detail.reported') : t('detail.report') }}
-            </UiButton>
 
             <template v-if="detail.isMine">
               <UiButton
                 v-if="canEditMine"
                 :to="`/a/${encodeURIComponent(detail.id)}/edit`"
                 variant="secondary"
-                icon="edit"
+                size="sm"
                 data-testid="edit-avatar-btn"
               >
                 {{ t('detail.editAvatar') }}
@@ -327,23 +314,25 @@ async function confirmDelete() {
               <UiButton
                 v-if="canDeleteMine"
                 variant="danger"
-                icon="trash"
+                size="sm"
                 data-testid="delete-avatar-btn"
                 @click="deleteOpen = true"
               >
                 {{ t('detail.deleteAvatar') }}
               </UiButton>
             </template>
+            <UiButton
+              v-if="detail.status === 'published'"
+              variant="ghost"
+              size="sm"
+              class="report-btn"
+              :disabled="isBanned"
+              data-testid="report-btn"
+              @click="openReport"
+            >
+              {{ reportSuccess ? t('detail.reported') : t('detail.report') }}
+            </UiButton>
           </div>
-
-          <Transition name="notice">
-            <div v-if="authPrompt" class="alert auth-prompt" role="status">
-              <span>{{ authPrompt }}</span>
-              <UiButton :href="getLoginUrl(route.fullPath)" variant="primary" size="sm" icon="github">
-                {{ t('site.signIn') }}
-              </UiButton>
-            </div>
-          </Transition>
 
           <Transition name="notice">
             <p v-if="reportSuccess" class="alert alert-success" role="status">
@@ -356,6 +345,10 @@ async function confirmDelete() {
           </Transition>
         </UiCard>
       </div>
+
+      <ModalTransition>
+        <SignInModal v-if="authPrompt" :description="authPrompt" @close="authPrompt = ''" />
+      </ModalTransition>
 
       <ModalTransition>
         <ReportModal
@@ -393,20 +386,6 @@ async function confirmDelete() {
 .crumb {
   display: flex;
   align-items: center;
-}
-
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 550;
-  color: var(--text-2);
-  transition: var(--control-transition);
-}
-
-.back-link:is(:hover, :focus-visible) {
-  color: var(--brand-text);
 }
 
 .ban-banner {
@@ -451,6 +430,10 @@ async function confirmDelete() {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+
+.title-row .like-btn {
+  margin-left: auto;
 }
 
 .title-row h1 {
@@ -564,16 +547,20 @@ async function confirmDelete() {
 }
 
 .like-btn .count {
-  padding-left: 2px;
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.auth-prompt {
-  display: flex;
-  flex-wrap: wrap;
+/* The two main actions share the row; on a narrow panel they stack. */
+.primary-actions > * {
+  flex: 1 1 170px;
+}
+
+.secondary-actions {
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+}
+
+.report-btn {
+  margin-left: auto;
 }
 
 @media (max-width: 860px) {

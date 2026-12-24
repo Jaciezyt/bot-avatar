@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SavedAvatar } from '@bot-avatar/maker';
-import { UiButton, UiCard } from '@bot-avatar/ui';
+import { UiButton } from '@bot-avatar/ui';
+import Frame from '../ui/Frame.vue';
 import { saved } from '../../lib/saved';
 import { galleryHost, galleryOf, galleryPage } from '../../lib/gallery';
 import { downloadBackup } from '../../lib/backup';
@@ -31,18 +32,18 @@ function download(rec: SavedAvatar) {
 </script>
 
 <template>
-  <UiCard tag="section" class="saved">
-    <header>
+  <Frame tag="section" class="saved" pad>
+    <template #head>
       <h2>{{ t('maker.saved.title') }}</h2>
       <div class="tools">
-        <UiButton v-if="saved.length" size="sm" variant="ghost" icon="download" @click="downloadBackup(saved)">
+        <UiButton v-if="saved.length" size="sm" variant="ghost" @click="downloadBackup(saved)">
           {{ t('maker.saved.backup') }}
         </UiButton>
-        <UiButton label size="sm" icon="upload">
+        <UiButton label size="sm">
           {{ t('maker.saved.import') }}<input id="importJson" type="file" accept=".json,application/json" hidden @change="onImport" />
         </UiButton>
       </div>
-    </header>
+    </template>
     <ul id="savedList">
       <li v-if="!saved.length" class="empty">
         {{ t('maker.saved.empty') }}
@@ -63,15 +64,15 @@ function download(rec: SavedAvatar) {
           </span>
           <span class="btns">
             <template v-if="galleryOf(rec)">
-              <UiButton size="sm" variant="soft" icon="download" :title="t('gallery.noEdit')" @click="download(rec)">{{ t('gallery.download') }}</UiButton>
+              <UiButton size="sm" variant="soft" :title="t('gallery.noEdit')" @click="download(rec)">{{ t('gallery.download') }}</UiButton>
             </template>
             <template v-else>
-              <UiButton size="sm" variant="ghost" icon="external" :title="t('gallery.publishHint', { host: galleryHost() })" @click="m.publish(rec)">
+              <UiButton size="sm" variant="ghost" :title="t('gallery.publishHint', { host: galleryHost() })" @click="m.publish(rec)">
                 {{ t('gallery.publish') }}
               </UiButton>
-              <UiButton size="sm" variant="soft" icon="pencil" @click="m.openRecord(rec)">{{ t('maker.saved.edit') }}</UiButton>
+              <UiButton size="sm" variant="soft" @click="m.openRecord(rec)">{{ t('maker.saved.edit') }}</UiButton>
             </template>
-            <UiButton size="sm" variant="danger" icon="trash" @click="m.remove(rec)">{{ t('maker.saved.remove') }}</UiButton>
+            <UiButton size="sm" variant="danger" @click="m.remove(rec)">{{ t('maker.saved.remove') }}</UiButton>
           </span>
         </li>
         <li
@@ -80,18 +81,18 @@ function download(rec: SavedAvatar) {
         >{{ m.publishText.value }}</li>
       </template>
     </ul>
-  </UiCard>
+  </Frame>
 </template>
 
 <style scoped>
-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .tools { display: flex; gap: 6px; }
-h2 { font-size: 16px; font-weight: 700; }
+h2 { flex: 1; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; color: var(--text); }
+.saved > :deep(header) { padding: 3px 3px 8px 12px; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; border-radius: var(--radius); }
-li:not(.empty):hover { background: var(--surface-2); }
+li:not(.empty):hover { background: var(--panel); }
 li :deep(bot-avatar) { width: 40px; flex: none; }
-.nm { flex: 1 1 140px; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; font-weight: 600; }
+.nm { flex: 1 1 140px; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; font-weight: 500; }
 .nm .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .nm small { color: var(--text-3); font-weight: 400; }
 .from { flex: none; padding: 1px 7px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-text); font-size: 11.5px; font-weight: 600; text-decoration: none; }

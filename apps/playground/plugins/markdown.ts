@@ -39,9 +39,14 @@ const COPY_ICON =
   '<svg class="i-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>' +
   '<svg class="i-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
+/** What the header of a code block calls its language. */
+const LANG_NAMES: Record<string, string> = {
+  vue: 'Vue', jsx: 'React', html: 'HTML', js: 'JavaScript', ts: 'TypeScript', json: 'JSON', css: 'CSS', sh: 'Terminal', powershell: 'PowerShell',
+};
+
 /** The copyable code block markup shared by the docs, the snippets and <CodeBlock>. */
 export function codeBlock(inner: string, lang: string) {
-  const label = lang ? `<span class="code-lang">${esc(lang)}</span>` : '';
+  const label = `<span class="code-lang">${esc(LANG_NAMES[lang] ?? (lang || 'Text'))}</span>`;
   return `<div class="code-block">${label}<button type="button" class="code-copy" data-copy>${COPY_ICON}</button>${inner}</div>\n`;
 }
 

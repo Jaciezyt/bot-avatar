@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { motion } from 'motion-v';
+import { glideSpring, useGlide } from '../../composables/glide';
 import type { DocHeading } from '../../lib/docs';
 import { t } from '../../i18n';
 
 /** "On this page": the page's sections, with the one being read highlighted. */
 const props = defineProps<{ page: string; headings: DocHeading[] }>();
 const active = ref('');
+const nav = ref<HTMLElement | null>(null);
+const at = useGlide(nav, 'a.on', [active, () => props.headings]);
 
 // the last heading above the top quarter of the window is the one being read
 function update() {
@@ -32,7 +36,8 @@ watch(() => props.headings, () => requestAnimationFrame(update));
 </script>
 
 <template>
-  <nav v-if="headings.length" class="toc" :aria-label="t('docs.onThisPage')">
+  <nav v-if="headings.length" ref="nav" class="toc" :aria-label="t('docs.onThisPage')">
+    <motion.span v-if="at" class="marker" aria-hidden="true" :initial="false" :animate="at" :transition="glideSpring" />
     <h4>{{ t('docs.onThisPage') }}</h4>
     <RouterLink
       v-for="h in headings" :key="h.id" :to="{ path: `/docs/${page}`, hash: `#${h.id}` }"
@@ -42,14 +47,10 @@ watch(() => props.headings, () => requestAnimationFrame(update));
 </template>
 
 <style scoped>
-.toc { display: grid; gap: 1px; border-left: 1px solid var(--border); padding-left: 2px; }
-h4 { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text); margin: 0 0 8px 14px; }
-a {
-  position: relative; display: block; padding: 4px 0 4px 14px; font-size: 13px; line-height: 1.5; color: var(--text-3);
-  transition: color 0.15s;
-}
-a.d3 { padding-left: 26px; font-size: 12.5px; }
-a:hover { color: var(--text); }
-a.on { color: var(--brand-text); }
-a.on::before { content: ""; position: absolute; left: -3px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--brand); }
+.toc { position: relative; display: grid; gap: 1px; }
+.marker { position: absolute; left: 0; top: 0; width: 2px; border-radius: 2px; background: var(--brand); }
+h4 { margin: 0 0 6px 14px; font-size: 13px; font-weight: 450; letter-spacing: 0; color: var(--text-3); }
+a { padding: 4px 0 4px 14px; font-size: 13.5px; line-height: 1.45; color: var(--text-3); transition: color 0.15s; }
+a.d3 { padding-left: 26px; font-size: 13px; }
+a:is(:hover, .on) { color: var(--text); }
 </style>

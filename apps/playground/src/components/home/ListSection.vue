@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { SectionHeading, UiButton } from '@bot-avatar/ui';
+import { UiButton } from '@bot-avatar/ui';
+import Reveal from '../ui/Reveal.vue';
+import SectionTitle from '../ui/SectionTitle.vue';
 import ChatList from '../avatar/ChatList.vue';
 import ChatRow from '../avatar/ChatRow.vue';
 import { rinProps } from '../../lib/rin';
@@ -11,13 +13,14 @@ import { ago, t } from '../../i18n';
 
 <template>
   <section class="section">
-    <div class="container grid">
-      <div class="text">
-        <SectionHeading :title="t('home.list.title')" :lead="t('home.list.lead')" />
+    <div class="container inset-col grid">
+      <Reveal class="text">
+        <SectionTitle :title="t('home.list.title')" :lead="t('home.list.lead')" />
         <p class="lead2">{{ t('home.list.lead2') }}</p>
-        <UiButton to="/maker" variant="ghost" icon="wand" icon-right="arrow-right">{{ t('home.list.make') }}</UiButton>
-      </div>
+        <UiButton to="/maker" variant="primary" size="lg">{{ t('home.list.make') }}</UiButton>
+      </Reveal>
 
+      <Reveal :delay="0.08">
       <ChatList :search="t('home.list.search')">
         <ChatRow :name="t('home.list.rows.rin.name')" :text="t('home.list.rows.rin.text')" :time="t('home.list.rows.rin.time')" verified pinned>
           <template #avatar><BotAvatar v-bind="rinProps" /></template>
@@ -35,21 +38,22 @@ import { ago, t } from '../../i18n';
           <template #avatar><BotAvatar :pack="rec.pack" /></template>
         </ChatRow>
       </ChatList>
+      </Reveal>
     </div>
   </section>
 </template>
 
 <style scoped>
-.section { padding: 64px 0; }
+.section { padding: 88px 0; }
 .grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr); gap: 56px; align-items: center; }
-.text { display: grid; gap: 18px; justify-items: start; }
-.lead2 { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 36em; }
-.text :deep(.btn) { margin-left: -14px; }
+.text { display: grid; gap: 20px; justify-items: start; }
+.lead2 { margin-top: -8px; color: var(--text-3); font-size: 15px; line-height: 1.6; max-width: 34em; }
 .emoji {
   aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 22px;
   background: linear-gradient(135deg, #8fd19e, #3f9a6b);
 }
 @media (max-width: 900px) {
+  .section { padding: 56px 0; }
   .grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
 }
 </style>
