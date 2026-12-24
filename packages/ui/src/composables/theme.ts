@@ -1,6 +1,6 @@
 // Light / dark theme on <html data-theme>. index.html sets it before the first paint (no flash);
 // this keeps it in sync, remembers an explicit choice and follows the system otherwise.
-import { ref, watch, type Ref } from 'vue';
+import { effectScope, ref, watch, type Ref } from 'vue';
 
 export type Theme = 'light' | 'dark';
 
@@ -58,14 +58,17 @@ function createController(storageKey: string): ThemeController {
     });
   }
 
-  watch(
-    theme,
-    (v) => {
-      if (typeof document !== 'undefined' && document.documentElement) {
-        document.documentElement.dataset.theme = v;
-      }
-    },
-    { immediate: true },
+  // Detached: the controller outlives the component that happens to ask for it first.
+  effectScope(true).run(() =>
+    watch(
+      theme,
+      (v) => {
+        if (typeof document !== 'undefined' && document.documentElement) {
+          document.documentElement.dataset.theme = v;
+        }
+      },
+      { immediate: true },
+    ),
   );
 
   function setTheme(v: Theme) {
