@@ -8,11 +8,12 @@ import BackLink from '@/components/BackLink.vue';
 import AvatarPreview from '@/components/AvatarPreview.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import ReportModal from '@/components/ReportModal.vue';
+import SignInModal from '@/components/SignInModal.vue';
 import { buildPlaygroundImportUrl } from '@/config';
 import { formatBytes, formatDate, t } from '@/i18n';
 import { ApiClientError, api } from '@/lib/api';
 import { avatarStatusTone } from '@/lib/status';
-import { banReason, getLoginUrl, isAdmin, isBanned, isSignedIn, user } from '@/stores/auth';
+import { banReason, isAdmin, isBanned, isSignedIn, user } from '@/stores/auth';
 
 const route = useRoute();
 const router = useRouter();
@@ -334,15 +335,6 @@ async function confirmDelete() {
           </div>
 
           <Transition name="notice">
-            <div v-if="authPrompt" class="alert auth-prompt" role="status">
-              <span>{{ authPrompt }}</span>
-              <UiButton :href="getLoginUrl(route.fullPath)" variant="primary" size="sm" icon="github">
-                {{ t('site.signIn') }}
-              </UiButton>
-            </div>
-          </Transition>
-
-          <Transition name="notice">
             <p v-if="reportSuccess" class="alert alert-success" role="status">
               {{ t('detail.reportSuccess') }}
             </p>
@@ -353,6 +345,10 @@ async function confirmDelete() {
           </Transition>
         </UiCard>
       </div>
+
+      <ModalTransition>
+        <SignInModal v-if="authPrompt" :description="authPrompt" @close="authPrompt = ''" />
+      </ModalTransition>
 
       <ModalTransition>
         <ReportModal
@@ -565,14 +561,6 @@ async function confirmDelete() {
 
 .report-btn {
   margin-left: auto;
-}
-
-.auth-prompt {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
 }
 
 @media (max-width: 860px) {
