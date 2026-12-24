@@ -10,6 +10,7 @@ export const zh: Messages = {
     navAdmin: '管理后台',
     navPlayground: 'Playground',
     signIn: '使用 GitHub 登录',
+    signInShort: '登录',
     signOut: '退出登录',
     devSignIn: '开发登录',
     language: '语言',

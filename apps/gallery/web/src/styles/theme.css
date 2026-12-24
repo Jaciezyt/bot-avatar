@@ -213,10 +213,12 @@ body { font-feature-settings: normal; }
   #app .avatar-card { animation: none; }
   #app .avatar-card .thumb { transition: none; }
 }
-@media (max-width: 860px) {
-  #app .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px; }
+@media (max-width: 960px) {
   #app .site-header .inner { width: min(100%, 440px); }
   #app .mobile-drawer { width: min(100% - 2 * var(--gutter), 440px); margin-inline: auto; }
+}
+@media (max-width: 860px) {
+  #app .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px; }
 }
 @media (max-width: 640px) {
   :root { --header-h: 78px; }

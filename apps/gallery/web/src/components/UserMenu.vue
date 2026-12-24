@@ -190,7 +190,7 @@ watch(open, (visible, _, onCleanup) => {
   background: var(--border);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .user-pill {
     width: 100%;
     height: 40px;

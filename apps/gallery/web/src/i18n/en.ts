@@ -8,6 +8,7 @@ export const en = {
     navAdmin: 'Moderation',
     navPlayground: 'Playground',
     signIn: 'Sign in with GitHub',
+    signInShort: 'Sign in',
     signOut: 'Sign out',
     devSignIn: 'Dev Sign In',
     language: 'Language',
