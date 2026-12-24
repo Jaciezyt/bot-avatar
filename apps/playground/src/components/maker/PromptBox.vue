@@ -1,68 +1,45 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { CopyButton, Icon } from '@bot-avatar/ui';
+import { motion } from 'motion-v';
+import { Icon } from '@bot-avatar/ui';
+import CopyText from '../ui/CopyText.vue';
+import Disclosure from '../ui/Disclosure.vue';
 import { t } from '../../i18n';
 
-/** A prompt to copy, with a smooth animated drawer to peek at its text without shifting the button. */
+/** A prompt to copy, with a drawer to read it first. */
 withDefaults(
   defineProps<{ text: string; label: string; size?: 'sm' | 'md'; variant?: 'primary' | 'secondary' | 'soft'; spread?: boolean }>(),
   { size: 'md', variant: 'primary', spread: false },
 );
-
 const open = ref(false);
 </script>
 
 <template>
   <div class="prompt">
     <div class="bar" :class="{ spread }">
-      <CopyButton :text="text" :label="label" :copied-label="t('common.copied')" :variant="variant" :size="size" />
+      <CopyText :text="text" :label="label" :variant="variant" :size="size" />
       <button type="button" class="toggle" :aria-expanded="open" @click="open = !open">
-        <Icon name="chevron-right" :size="14" class="chev" :class="{ open }" />
         <span>{{ t('maker.step1.view') }}</span>
+        <motion.span class="chev" :initial="false" :animate="{ rotate: open ? 90 : 0 }" :transition="{ type: 'spring', duration: 0.35, bounce: 0.2 }">
+          <Icon name="chevron-right" :size="14" />
+        </motion.span>
       </button>
     </div>
-    <div class="drawer" :class="{ open }" :aria-hidden="!open">
-      <div class="drawer-inner">
-        <pre>{{ text }}</pre>
-      </div>
-    </div>
+    <Disclosure :open="open"><pre>{{ text }}</pre></Disclosure>
   </div>
 </template>
 
 <style scoped>
-.prompt { display: grid; }
+.prompt { display: grid; grid-template-columns: minmax(0, 1fr); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .bar.spread { justify-content: space-between; }
 .toggle {
-  display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px;
-  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent;
-  color: var(--text-3); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
-  user-select: none; white-space: nowrap;
-  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+  display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 6px 0 10px; border: 0; border-radius: 8px; background: none;
+  color: var(--text-3); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; transition: color 0.15s;
 }
-.toggle:hover { color: var(--text); background: var(--surface-2); border-color: var(--border); }
-.toggle[aria-expanded='true'] { color: var(--text-2); background: var(--surface-2); }
-.chev {
-  opacity: 0; transform: translateX(-2px);
-  transition: opacity 0.16s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.toggle:hover .chev, .toggle:focus-visible .chev { opacity: 1; transform: translateX(0); }
-.chev.open, .toggle:hover .chev.open, .toggle:focus-visible .chev.open { opacity: 1; transform: rotate(90deg); }
-
-.drawer {
-  display: grid; grid-template-rows: 0fr; opacity: 0;
-  transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-}
-.drawer.open { grid-template-rows: 1fr; opacity: 1; }
-.drawer-inner { overflow: hidden; }
-
+.toggle:is(:hover, [aria-expanded='true']) { color: var(--text); }
 pre {
-  margin: 10px 0 0; padding: 14px 16px; max-height: 280px; overflow: auto; white-space: pre-wrap;
-  background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius);
-  font-size: 12.5px; line-height: 1.6; color: var(--code-text);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chev, .drawer { transition: none; }
+  margin: 10px 0 0; padding: 14px 16px; max-height: 280px; overflow: auto; white-space: pre-wrap; border-radius: 12px;
+  background: var(--panel); font-size: 12.5px; line-height: 1.6; color: var(--code-text);
 }
 </style>

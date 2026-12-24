@@ -1,77 +1,60 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import type { AvatarAction } from '@bot-avatar/core';
-import { BotAvatar } from '@bot-avatar/vue';
-import { AvatarStage, CodePill, UiButton } from '@bot-avatar/ui';
-import { rinProps } from '../../lib/rin';
+import { UiButton } from '@bot-avatar/ui';
+import HeroScene from './HeroScene.vue';
 import { t } from '../../i18n';
-
-const big = ref<InstanceType<typeof BotAvatar> | null>(null);
-// clicking her cycles through the actions
-const cycle: AvatarAction[] = ['nod', 'happy', 'shake', 'blink', 'angry'];
-let next = 0;
-const poke = () => big.value?.play(cycle[next++ % cycle.length]);
 </script>
 
 <template>
   <section class="hero">
-    <div class="container grid">
+    <HeroScene class="scene" />
+    <div class="container">
       <div class="copy">
         <h1>
           {{ t('home.hero.title1') }}<br />
-          <span class="grad">{{ t('home.hero.title2') }}</span>
+          <span>{{ t('home.hero.title2') }}</span>
         </h1>
         <p class="lead">{{ t('home.hero.lead') }}</p>
         <div class="ctas">
-          <UiButton to="/docs/getting-started" variant="primary" size="lg" icon-right="arrow-right">{{ t('home.hero.start') }}</UiButton>
-          <UiButton to="/maker" size="lg" icon="wand">{{ t('home.hero.make') }}</UiButton>
+          <UiButton to="/docs/getting-started" variant="primary" size="lg">{{ t('home.hero.start') }}</UiButton>
+          <UiButton to="/maker" size="lg">{{ t('home.hero.make') }}</UiButton>
         </div>
-        <CodePill
-          code='<bot-avatar pack="mika.json" track="page"></bot-avatar>'
-          :copy-label="t('common.copy')"
-          :copied-label="t('common.copied')"
-        />
-      </div>
-
-      <div class="visual">
-        <AvatarStage tall>
-          <button type="button" class="poke" :aria-label="t('common.actions')" @click="poke">
-            <BotAvatar ref="big" v-bind="rinProps" track="page" />
-          </button>
-          <template #footer>
-            <p class="hint">{{ t('home.hero.hint') }}</p>
-          </template>
-        </AvatarStage>
       </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.hero { padding: 72px 0 56px; position: relative; overflow: hidden; }
-.hero::before {
-  content: ""; position: absolute; inset: -40% -10% auto; height: 520px; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse 50% 60% at 70% 40%, var(--brand-soft), transparent 70%);
+/* It starts behind the floating header. */
+.hero {
+  margin-top: calc(-1 * var(--header-h)); min-height: min(100svh, 860px); padding: var(--header-h) 0 40px;
+  position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: center;
 }
-.grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; }
-.copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; justify-items: start; min-width: 0; }
-h1 { font-size: clamp(38px, 5.6vw, 64px); font-weight: 780; letter-spacing: -0.035em; line-height: 1.06; }
-:lang(zh-CN) h1 { letter-spacing: -0.01em; line-height: 1.14; }
-.grad {
-  background: linear-gradient(100deg, var(--brand) 10%, #c46ae0 55%, #f19a5a 95%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+/* The text's row reaches over the wall: let the pointer through to the cards. */
+.container { pointer-events: none; }
+.copy { pointer-events: auto; display: grid; gap: 18px; max-width: 440px; margin-left: var(--inset); }
+h1 { font-size: clamp(34px, 4.2vw, 54px); font-weight: 460; letter-spacing: -0.03em; line-height: 1.1; }
+h1 span { color: var(--text-2); }
+:lang(zh-CN) h1 { letter-spacing: -0.01em; line-height: 1.2; }
+.lead { font-size: 17px; line-height: 1.55; color: var(--text-2); }
+.ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+
+/* The wall fills the right side and fades out toward the text and the page's edges. */
+.scene {
+  --focus-x: min(370px, 46%); /* the active card's center, measured from the end of the text */
+  position: absolute; z-index: -1; inset: 0 0 0 calc(max(0px, (100% - var(--page-w)) / 2) + var(--gutter) + 440px);
+  background: radial-gradient(var(--dots) 1px, transparent 1.2px) 0 0 / 22px 22px;
+  mask-image: linear-gradient(to right, transparent var(--inset), #000 calc(var(--focus-x) - 170px), #000 78%, transparent), linear-gradient(transparent 4%, #000 26%, #000 74%, transparent);
+  mask-composite: intersect;
 }
-.lead { font-size: 17.5px; line-height: 1.7; color: var(--text-2); max-width: 34em; }
-.ctas { display: flex; flex-wrap: wrap; gap: 10px; }
-.copy :deep(.pill) { width: max-content; max-width: 100%; }
 
-.visual { min-width: 0; }
-.poke { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
-.poke :deep(bot-avatar) { width: min(270px, 58vw); }
-.hint { color: var(--text-3); font-size: 13px; text-align: center; }
-
-@media (max-width: 860px) {
-  .hero { padding: 40px 0 32px; }
-  .grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+@media (max-width: 920px) {
+  .hero { min-height: 0; padding: calc(var(--header-h) + 30px) 0 24px; }
+  .container { order: -1; }
+  .copy { max-width: 560px; }
+  .scene {
+    --focus-x: 50%;
+    position: relative; inset: auto; z-index: 0; height: 400px; margin-top: 16px;
+    mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent), linear-gradient(transparent, #000 14%, #000 84%, transparent);
+  }
 }
 </style>

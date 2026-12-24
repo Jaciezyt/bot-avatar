@@ -82,20 +82,20 @@ function onClick(e: MouseEvent) {
 
 <style scoped>
 .drop {
-  position: relative; aspect-ratio: 1; border: 1.5px dashed var(--border-strong); border-radius: var(--radius-lg);
+  position: relative; aspect-ratio: 1; border: 1.5px dashed var(--border-strong); border-radius: 14px;
   display: grid; place-items: center; text-align: center; cursor: pointer; overflow: hidden; color: var(--text-3);
-  font-size: 14px; background: var(--bg-soft); transition: border-color 0.15s, background-color 0.15s;
+  font-size: 14px; background: var(--panel); transition: border-color 0.15s, background-color 0.15s;
 }
 .drop:hover, .drop.over { border-color: var(--brand); background: var(--brand-soft); }
-.drop.filled { border-style: solid; border-color: var(--border); background: var(--surface); }
+.drop.filled { border-color: transparent; }
 .drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .drop.filled .label { display: none; }
 .label { display: grid; justify-items: center; gap: 4px; padding: 12px; }
 .ic {
-  width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; margin-bottom: 6px;
-  background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+  width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; margin-bottom: 6px;
+  background: var(--surface); color: var(--text-2);
 }
-.label b { color: var(--text); font-weight: 600; font-size: 14px; }
+.label b { color: var(--text); font-weight: 500; font-size: 14px; }
 .tag {
   position: absolute; left: 8px; top: 8px; font-size: 12px; background: rgba(0, 0, 0, 0.65); color: #fff;
   padding: 2px 8px; border-radius: 999px; display: none;

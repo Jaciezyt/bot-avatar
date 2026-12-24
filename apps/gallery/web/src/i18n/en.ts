@@ -14,6 +14,7 @@ export const en = {
     switchLang: '中文',
     themeLight: 'Light mode',
     themeDark: 'Dark mode',
+    footerTagline: 'Avatars made and shared by the community.',
     footerTerms: 'Terms of Service',
     footerPrivacy: 'Privacy Policy',
     footerPlayground: 'Open Playground',

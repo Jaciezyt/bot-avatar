@@ -40,9 +40,7 @@ function onClick() {
 
 <template>
   <button type="button" class="icon-btn" :aria-label="label" :title="label" @click="onClick">
-    <Transition name="swap">
-      <Icon :key="current" :name="current === 'dark' ? 'sun' : 'moon'" :size="size" />
-    </Transition>
+    <Icon name="theme" :size="size" :class="{ flip: current === 'dark' }" />
   </button>
 </template>
 
@@ -51,7 +49,9 @@ function onClick() {
   width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-sm);
   border: 0; background: transparent; color: var(--text-2); cursor: pointer; transition: var(--control-transition);
 }
-.icon-btn > .icon { grid-area: 1 / 1; }
+.icon-btn > .icon { transition: transform 0.3s var(--ease-out); }
+.icon-btn > .icon.flip { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .icon-btn > .icon { transition: none; } }
 .icon-btn:active { transform: scale(0.95); }
 .icon-btn:is(:hover, :focus-visible) { background: var(--surface-2); color: var(--text); }
 </style>

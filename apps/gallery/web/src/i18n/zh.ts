@@ -16,6 +16,7 @@ export const zh: Messages = {
     switchLang: 'EN',
     themeLight: '浅色模式',
     themeDark: '深色模式',
+    footerTagline: '由社区制作和分享的角色。',
     footerTerms: '服务条款',
     footerPrivacy: '隐私政策',
     footerPlayground: '打开 Playground',

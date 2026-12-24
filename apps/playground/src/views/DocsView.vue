@@ -3,8 +3,10 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import DocsSidebar from '../components/docs/DocsSidebar.vue';
 import DocsToc from '../components/docs/DocsToc.vue';
+import { vEdgeFade } from '../composables/edgeFade';
 import DocsPager from '../components/docs/DocsPager.vue';
 import MarkdownContent from '../components/docs/MarkdownContent.vue';
+import { motion } from 'motion-v';
 import { Icon, UiButton } from '@bot-avatar/ui';
 import { DOC_GROUPS, loadDoc, type DocPage } from '../lib/docs';
 import { lang, t } from '../i18n';
@@ -47,25 +49,25 @@ watch(
       <span v-if="doc" class="crumb">{{ doc.title }}</span>
     </div>
 
-    <aside class="sidebar" :class="{ open: menuOpen }">
+    <aside v-edge-fade class="sidebar edge-fade" :class="{ open: menuOpen }">
       <DocsSidebar :page="page" @navigate="menuOpen = false" />
     </aside>
     <div v-if="menuOpen" class="scrim" @click="menuOpen = false" />
 
     <article class="content">
-      <template v-if="doc">
+      <motion.div v-if="doc" :key="`${lang}/${doc.title}`" :initial="{ opacity: 0, y: 10 }" :animate="{ opacity: 1, y: 0 }" :transition="{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }">
         <p v-if="group" class="eyebrow">{{ t(group.title) }}</p>
         <h1>{{ doc.title }}</h1>
         <MarkdownContent :html="doc.html" />
         <DocsPager :page="page" />
-      </template>
+      </motion.div>
       <div v-else-if="missing" class="missing">
         <p>{{ t('docs.notFound') }}</p>
-        <UiButton to="/docs" icon="book">{{ t('docs.backHome') }}</UiButton>
+        <UiButton to="/docs">{{ t('docs.backHome') }}</UiButton>
       </div>
     </article>
 
-    <aside class="toc-col">
+    <aside v-edge-fade class="toc-col edge-fade">
       <DocsToc v-if="doc" :page="page" :headings="doc.headings" />
     </aside>
   </div>
@@ -83,8 +85,8 @@ watch(
 .sidebar { padding-right: 8px; margin-left: -12px; }
 .toc-col { margin-right: -8px; }
 .content { min-width: 0; max-width: 760px; width: 100%; justify-self: center; padding: 40px 0 80px; }
-.eyebrow { font-size: 13px; font-weight: 650; color: var(--brand-text); margin-bottom: 8px; }
-h1 { font-size: clamp(30px, 4vw, 38px); font-weight: 760; letter-spacing: -0.03em; margin-bottom: 28px; color: var(--text); }
+.eyebrow { font-size: 15px; color: var(--text-3); margin-bottom: 6px; }
+h1 { font-size: clamp(34px, 4vw, 46px); font-weight: 460; letter-spacing: -0.03em; line-height: 1.12; margin-bottom: 26px; color: var(--text); }
 .missing { display: grid; gap: 18px; justify-items: start; padding: 60px 0; color: var(--text-2); }
 .mobilebar, .scrim { display: none; }
 
@@ -95,18 +97,19 @@ h1 { font-size: clamp(30px, 4vw, 38px); font-weight: 760; letter-spacing: -0.03e
 @media (max-width: 860px) {
   .docs { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .mobilebar {
-    display: flex; align-items: center; gap: 12px; position: sticky; top: var(--header-h); z-index: 30;
-    margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); height: 46px;
-    background: var(--header-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 30;
+    /* Reaches up behind the floating header. */
+    margin: calc(-1 * var(--header-h)) calc(-1 * var(--gutter)) 0; padding: var(--header-h) var(--gutter) 0; height: calc(var(--header-h) + 46px);
+    background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   }
   .menu {
     display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 6px 0;
-    font: inherit; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer;
+    font: inherit; font-size: 13.5px; font-weight: 500; color: var(--text); cursor: pointer;
   }
   .crumb { color: var(--text-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sidebar {
     position: fixed; z-index: 45; top: calc(var(--header-h) + 46px); left: 0; bottom: 0; width: min(300px, 84vw);
-    max-height: none; align-self: stretch; margin: 0; padding: 24px 16px 40px 24px; background: var(--bg); border-right: 1px solid var(--border);
+    max-height: none; align-self: stretch; margin: 0; padding: 24px 16px 40px 24px; background: var(--bg);
     transform: translateX(-102%); transition: transform 0.22s var(--ease); box-shadow: var(--shadow-lg);
   }
   .sidebar.open { transform: none; }

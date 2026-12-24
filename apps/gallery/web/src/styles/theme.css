@@ -1,0 +1,235 @@
+/*
+ * The gallery's look, matching bot-avatar.com: white panels in soft gray frames, flat controls,
+ * light headings and a floating dark header. It only restyles; #app outranks the components' own
+ * scoped rules. Dialogs are teleported out of #app, so theirs start with .modal-panel.
+ */
+:root {
+  --font-sans: "Allo", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --header-h: 84px;
+  --page-w: 1080px;
+  --bg: #f5f5f7;
+  --bg-soft: #f0f0f3;
+  --surface-2: #ebebef;
+  --surface-3: #e2e2e7;
+  --brand: #5537fe;
+  --brand-hover: #4324f0;
+  --brand-text: #4a2cf0;
+  --brand-soft: rgba(85, 55, 254, 0.08);
+  --brand-line: rgba(85, 55, 254, 0.28);
+  --panel: #f3f3f6;
+  --fill: #e2e2e9;
+  --chip: #e9e9ee;
+  --shadow-pop: 0 0 0 1px rgba(20, 20, 40, 0.06), 0 16px 40px -12px rgba(20, 20, 40, 0.25);
+}
+:root[data-theme="dark"] {
+  --panel: #1a1a20;
+  --fill: #2b2b34;
+  --chip: #1c1c22;
+  --shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px -12px #000;
+}
+body { font-feature-settings: normal; }
+
+/* ---------- Header: a floating pill, dark in both themes ---------- */
+#app .site-header {
+  padding: 14px var(--gutter) 0; border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none;
+}
+#app :is(.site-header .inner, .mobile-drawer) {
+  --text: #fff;
+  --text-2: rgba(255, 255, 255, 0.68);
+  --text-3: rgba(255, 255, 255, 0.5);
+  --surface: #232328;
+  --surface-2: rgba(255, 255, 255, 0.1);
+  --surface-3: rgba(255, 255, 255, 0.16);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --brand-text: #b9adff;
+  --brand-soft: rgba(255, 255, 255, 0.1);
+  color: var(--text); pointer-events: auto;
+}
+#app .site-header .inner {
+  width: fit-content; max-width: 100%; height: 58px; gap: 20px; padding: 8px 8px 8px 15px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 22px;
+  background: rgba(0, 0, 0, 0.8); backdrop-filter: saturate(1.5) blur(14px); -webkit-backdrop-filter: saturate(1.5) blur(14px);
+}
+:root[data-theme="dark"] #app .site-header .inner { background: #1c1c22; }
+#app .site-header .left { gap: 18px; }
+#app .site-header .logo { font-weight: 600; font-size: 17px; }
+#app .site-header .logo .ver { border: 0; background: var(--surface-2); font-weight: 500; color: var(--text-2); }
+#app .nav-link { padding: 8px 12px; font-size: 15px; font-weight: 500; }
+#app .nav-link:is(:hover, :focus-visible) { background: none; }
+#app .nav-link .icon { display: none; }
+#app .site-header :is(.lang, .icon-btn, .nav-link) { border-radius: 12px; }
+/* The same icon buttons as on bot-avatar.com: 40px, icon only (the language's name is in the label). */
+#app .site-header .tools { gap: 2px; }
+#app .site-header :is(.lang, .icon-btn) { width: 40px; height: 40px; padding: 0; justify-content: center; }
+#app .site-header .lang .labels { display: none; }
+#app .site-header .lang .icon { width: 20px; height: 20px; }
+#app .site-header .icon-btn .icon { width: 21px; height: 21px; }
+#app .site-header .mobile-menu-btn .icon { width: 23px; height: 23px; stroke-width: 2; }
+#app .site-header .btn .icon { width: 18px; height: 18px; }
+#app .site-header .btn { height: 40px; gap: 9px; padding: 0 16px; border-radius: 14px; font-size: 14.5px; }
+#app .site-header .btn.primary { background: #fff; color: #0b0b0d; }
+#app .site-header .btn.primary:hover:not(:disabled) { background: #5537fe; color: #fff; }
+#app .site-header .btn.secondary { background: var(--surface-2); color: #fff; }
+#app .site-header .btn.secondary:hover:not(:disabled) { background: var(--surface-3); }
+#app .site-header :focus-visible { outline-color: #9583ff; }
+#app .user-pill { height: 40px; border: 0; border-radius: 14px; padding: 0 10px 0 8px; background: var(--surface-2); font-weight: 500; }
+#app .user-pill .user-avatar { width: 24px; height: 24px; }
+#app .user-panel { padding: 5px; border: 0; border-radius: 16px; box-shadow: var(--shadow-pop); top: calc(100% + 14px); }
+#app .user-panel .item { border-radius: 11px; font-weight: 500; }
+#app .mobile-drawer {
+  position: absolute; top: 80px; left: var(--gutter); right: var(--gutter); max-height: calc(100dvh - 96px); padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 22px; background: rgba(24, 24, 28, 0.96); box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.5);
+}
+#app .drawer-inner { gap: 4px; padding: 0; }
+#app .drawer-link { padding: 11px 13px; border-radius: 14px; font-size: 15px; font-weight: 500; }
+#app .mobile-drawer .user-panel { background: none; box-shadow: none; }
+
+/* ---------- Type ---------- */
+#app :is(.hero, .page-head, .title-row, .head) h1 { font-weight: 460; letter-spacing: -0.03em; line-height: 1.12; }
+#app .hero h1 { font-size: clamp(32px, 4.2vw, 50px); }
+#app .page-head h1 { font-size: clamp(30px, 3.6vw, 42px); }
+#app .title-row h1 { font-size: clamp(28px, 3vw, 36px); }
+#app .head h1 { font-size: clamp(34px, 4vw, 46px); }
+:root:lang(zh-CN) #app :is(.hero, .page-head, .title-row, .head) h1 { letter-spacing: -0.01em; line-height: 1.25; }
+#app .page-head p { font-size: 17px; }
+#app .page { padding-top: 80px; gap: 40px; }
+#app .page:has(> .crumb) { padding-top: 56px; gap: 28px; }
+#app .hero { padding-bottom: 16px; }
+#app .site-footer { margin-top: 88px; }
+#app .mark-wrap { margin-top: 96px; }
+#app :is(.name, .target-name) { font-weight: 550; letter-spacing: -0.01em; }
+#app :is(.field-label, .field > span, legend, .disclaimer-title, .pack-label, .author-link, .inline-link) { font-weight: 500; }
+.modal-panel :is(.field, legend) { font-weight: 500; }
+
+/* ---------- Buttons: a fill only ---------- */
+:is(#app, .modal-panel) .btn { border-color: transparent; font-weight: 500; }
+:is(#app, .modal-panel) .btn:not(:focus-visible) { box-shadow: none; }
+:is(#app, .modal-panel) .btn.primary { background: #5537fe; color: #fff; }
+:is(#app, .modal-panel) .btn.primary:hover:not(:disabled) { background: #4324f0; }
+:is(#app, .modal-panel) .btn.secondary { background: var(--chip); }
+:is(#app, .modal-panel) .btn.secondary:hover:not(:disabled) { background: var(--fill); }
+:is(#app, .modal-panel) .btn.soft { background: var(--panel); }
+:is(#app, .modal-panel) .btn.soft:hover:not(:disabled) { background: var(--fill); }
+/* Full-size buttons, as on bot-avatar.com. (.sm keeps its size; the header sets its own.) */
+#app main .btn:not(.sm) { height: 44px; gap: 9px; padding: 0 20px; border-radius: 13px; font-size: 15px; }
+.modal-panel .btn:not(.sm, .close-btn) { height: 40px; padding: 0 16px; border-radius: 12px; font-size: 14.5px; }
+#app main .btn:not(.sm) .icon { width: 18px; height: 18px; }
+:is(#app main, .modal-panel) .btn.sm { border-radius: 10px; }
+#app main .title-row .like-btn { height: 38px; gap: 7px; padding: 0 14px; border-radius: 99px; background: var(--panel); font-size: 14.5px; }
+#app main .title-row .like-btn:not(.liked):hover:not(:disabled) { background: var(--fill); }
+#app .secondary-actions .btn.ghost { color: var(--text-3); }
+#app .secondary-actions .btn.ghost:hover:not(:disabled) { background: none; color: var(--text); }
+#app .layout > .info { align-content: start; }
+#app main .like-btn.liked, #app main .title-row .like-btn.liked { background: var(--danger-bg); color: var(--danger); }
+
+/* ---------- Fields, chips, tabs ---------- */
+:is(#app, .modal-panel) :is(.input, .textarea, .select) { border-color: transparent; border-radius: 11px; background: var(--panel); }
+:is(#app, .modal-panel) :is(.input, .textarea, .select):enabled:hover:not(:focus) { border-color: transparent; }
+:is(#app, .modal-panel) :is(.input, .textarea, .select):focus { border-color: var(--brand); background: var(--surface); }
+/* It sits on the page itself, so it takes a stronger fill than the fields on panels. */
+#app .avatar-search { --search: #e3e3e9; --search-hover: #dcdce3; }
+:root[data-theme="dark"] #app .avatar-search { --search: #26262e; --search-hover: #2e2e37; }
+#app .avatar-search .input { height: 46px; border-radius: 15px; background: var(--search); font-size: 15px; }
+#app .avatar-search .input:hover:not(:focus) { background: var(--search-hover); }
+#app .avatar-search .input:focus { background: var(--surface); }
+#app .avatar-search .input::placeholder { color: var(--text-2); opacity: 1; }
+#app .avatar-search .search-prefix { color: var(--text-2); }
+#app .avatar-search .clear-search { right: 8px; border-radius: 10px; }
+#app .suggestions { padding: 5px; border: 0; border-radius: 15px; box-shadow: var(--shadow-pop); }
+#app .suggestions :is([role="option"], .no-match) { border-radius: 10px; }
+#app .suggestions :is([role="option"]:hover, [aria-selected="true"]) { background: var(--panel); color: var(--text); }
+#app .tag-strip { gap: 10px; }
+#app .results { margin-top: 24px; }
+#app .tag-chip { min-height: 32px; padding: 0 14px; border-color: transparent; background: var(--chip); font-size: 13px; }
+#app .card .tag-chip { background: var(--panel); }
+#app :is(a, button).tag-chip:not(.active):hover { background: var(--fill); }
+#app .tag-chip.active { background: var(--text); color: var(--bg); }
+#app :is(a, button).tag-chip.active:hover { background: color-mix(in srgb, var(--text) 86%, var(--bg)); color: var(--bg); }
+#app .tag-chip.active .chip-x:hover { background: rgba(127, 127, 140, 0.4); color: inherit; }
+#app .seg { padding: 3px; border: 0; border-radius: 99px; background: var(--chip); }
+#app .seg button { height: 34px; padding: 0 16px; border-radius: 99px; font-weight: 500; }
+#app .seg :is(.indicator, button.on) { box-shadow: none; }
+#app .seg .indicator { border-radius: calc(17px / var(--scale)) / 17px; }
+:root:not([data-theme="dark"]) #app .seg .indicator { background: #fff; }
+:is(#app .choices label, .modal-panel .radio-row) { border-color: transparent; border-radius: 12px; background: var(--panel); }
+:is(#app .choices .chosen, .modal-panel .radio-row:has(input:checked)) { border-color: var(--brand); background: var(--brand-soft); }
+
+/* ---------- Panels ---------- */
+#app .card { border: 0; border-radius: 20px; box-shadow: none; }
+#app .stage { border: 0; border-radius: 17px; background: var(--surface); }
+#app .stage .glow { display: none; }
+#app .stage .dots { background-size: 22px 22px; }
+#app .layout { gap: 5px; align-items: stretch; padding: 5px; border-radius: 24px; background: var(--surface-2); }
+#app .layout > .card { padding: 36px; border-radius: 19px; }
+#app .layout > .stage, #app .preview-col > .stage { min-height: 420px; border-radius: 19px; }
+#app .preview-col { gap: 5px; align-self: start; }
+#app .preview-col > .card { border-radius: 19px; }
+#app :is(.facts, .disclaimer-box, .target-box) { border: 0; border-radius: 14px; background: var(--panel); }
+#app .layout > :is(.info, .form) { gap: 26px; }
+#app .facts { padding: 18px 20px; }
+#app .facts dd { font-weight: 500; }
+#app .dropzone { border-radius: 14px; background: var(--panel); }
+#app .dropzone:is(:hover, .dragging, :focus-visible) { background: var(--brand-soft); }
+#app .drop-icon { border: 0; border-radius: 11px; color: var(--text-2); }
+:is(#app, .modal-panel) .alert { border-color: transparent; border-radius: 14px; }
+#app .empty-state { padding: 72px 24px; border: 0; border-radius: 24px; background: var(--surface-2); }
+#app .empty-state :is(h1, h2, h3) { font-size: 26px; font-weight: 460; letter-spacing: -0.025em; }
+.modal-panel { border: 0; border-radius: 24px; box-shadow: var(--shadow-pop); }
+.modal-panel .head h2 { font-size: 21px; font-weight: 500; letter-spacing: -0.02em; }
+
+/* ---------- Cards: the name sits on the frame ---------- */
+#app .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 22px; }
+#app :is(.avatar-card, .skeleton-card) { padding: 5px; border-radius: 22px; background: var(--surface-2); }
+#app .avatar-card { animation: card-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; transition: background-color 0.2s; }
+#app .avatar-card:is(:hover, :focus-within) { transform: none; box-shadow: none; background: var(--surface-3); }
+#app .avatar-card:has(.card-link:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+#app .avatar-card .card-link:focus-visible { outline: none; }
+#app .thumb-wrap, #app .skeleton-thumb { border: 0; border-radius: 17px; }
+#app .thumb-wrap { background: radial-gradient(var(--dots) 1px, transparent 1.2px) 50% 50% / 20px 20px, var(--surface); }
+#app .skeleton-thumb { background: var(--surface); }
+#app .skeleton-line { background: var(--surface-3); }
+#app .avatar-card .thumb { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+#app .avatar-card:is(:hover, :focus-within) .thumb { transform: scale(1.06); }
+#app .avatar-card .meta { gap: 10px; padding: 16px 13px 14px; }
+#app .avatar-card .likes { font-weight: 500; }
+#app .avatar-card .mini-tag { padding: 0; background: none; font-size: 12px; }
+#app .avatar-card .tags { gap: 3px 8px; }
+#app .avatar-card:nth-child(4n + 2) { animation-delay: 0.05s; }
+#app .avatar-card:nth-child(4n + 3) { animation-delay: 0.1s; }
+#app .avatar-card:nth-child(4n) { animation-delay: 0.15s; }
+@keyframes card-in { from { opacity: 0; translate: 0 18px; } }
+
+/* My avatars, reports */
+#app .list, #app .report-list { gap: 14px; }
+#app .thumb-link { border: 0; border-radius: 15px; background: var(--panel); }
+
+/* ---------- Legal pages ---------- */
+#app .prose { font-size: 16px; line-height: 1.7; }
+#app .prose :is(h2, h3) { padding: 0; border: 0; font-weight: 460; letter-spacing: -0.025em; }
+#app .prose strong { font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  #app .avatar-card { animation: none; }
+  #app .avatar-card .thumb { transition: none; }
+}
+@media (max-width: 860px) {
+  #app .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px; }
+  #app .site-header .inner { width: min(100%, 440px); }
+  #app .mobile-drawer { width: min(100% - 2 * var(--gutter), 440px); margin-inline: auto; }
+}
+@media (max-width: 640px) {
+  :root { --header-h: 78px; }
+  #app .site-header { padding-top: 10px; }
+  #app .mobile-drawer { top: 76px; }
+  #app .page, #app .page:has(> .crumb) { padding-top: 40px; gap: 28px; }
+  #app .hero { padding-bottom: 4px; }
+  #app .results { margin-top: 8px; }
+  #app .site-footer { margin-top: 48px; }
+  #app .mark-wrap { margin-top: 64px; }
+  #app .tag-strip { gap: 8px; }
+  #app .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  #app .avatar-card .meta { gap: 8px; padding: 12px 9px 10px; }
+  #app .layout > .card { padding: 24px 20px; }
+  #app .layout > .stage, #app .preview-col > .stage { min-height: 340px; }
+}

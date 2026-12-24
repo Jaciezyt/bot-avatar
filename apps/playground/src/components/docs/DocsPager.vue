@@ -27,14 +27,11 @@ const next = computed(() => link(DOC_PAGES[i.value + 1]));
 </template>
 
 <style scoped>
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 56px; }
-a {
-  display: grid; gap: 4px; padding: 14px 18px; border: 1px solid var(--border); border-radius: var(--radius);
-  transition: border-color 0.15s, background-color 0.15s;
-}
-a:hover { border-color: var(--brand-line); background: var(--brand-soft); }
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 64px; }
+a { display: grid; gap: 3px; padding: 14px 18px; border-radius: 16px; background: var(--surface-2); transition: background-color 0.15s; }
+a:hover { background: var(--surface-3); }
 .next { text-align: right; justify-items: end; }
-small { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--text-3); }
-span { font-size: 15px; font-weight: 600; color: var(--brand-text); }
+small { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--text-3); }
+span { font-size: 16px; font-weight: 500; color: var(--text); }
 @media (max-width: 520px) { .pager { grid-template-columns: 1fr; } }
 </style>
