@@ -131,7 +131,7 @@ export const en = {
     makerReceived: 'Pack received from Playground Maker.',
     makerRestored: 'Restored your pack from Playground Maker.',
     dropTitle: 'Drop a pack .json file here, or click to browse',
-    dropHint: 'bot-avatar-pack v1 · max 1 MB · WebP / PNG / JPEG layers only',
+    dropHint: 'Rig v2 and legacy packs · max 1 MB · WebP / PNG / JPEG layers only',
     chooseFile: 'Choose .json file',
     replaceFile: 'Choose another file',
     previewTitle: 'Live preview',
@@ -244,7 +244,7 @@ export const en = {
   },
   terms: {
     title: 'Terms of Service',
-    updated: 'Last updated: December 15, 2026',
+    updated: 'Last updated: December 25, 2026',
     s1Title: '1. Service Scope & "As-Is" Disclaimer',
     s1Body:
       'bot-avatar Gallery is an open community platform for sharing, previewing, and importing interactive character packs created for bot-avatar. The service is provided "AS IS" and "AS AVAILABLE" without warranties of any kind, whether express or implied, including continuous availability, data permanence, or fitness for a particular purpose. Please keep local .json backups of your creations.',
@@ -256,7 +256,7 @@ export const en = {
       'Both original characters and fan works are welcome. When sharing fan art or derivative characters, tag the source work and character name, and credit the creator in the description or additional tags. You retain whatever rights you hold in your uploads; by publishing a pack, you confirm that you have the right or good-faith permission to share it, and you grant bot-avatar Gallery a non-exclusive, worldwide, royalty-free license to host, generate thumbnails from, publicly display, and distribute the .json pack for downloads and Playground imports while it remains published.',
     s4Title: '4. Prohibited Content & Technical Pack Rules',
     s4Body:
-      'Do not upload sexually explicit (NSFW) imagery, gore or extreme violence, hate speech, harassment, illegal material, unauthorized re-uploads of paid or explicitly restricted assets, or deceptive/malicious payloads. Technically, only valid bot-avatar-pack v1 JSON files up to 1 MB with inline data:image/(webp|png|jpeg);base64 layers are accepted; external URLs, SVG, and scripts are rejected.',
+      'Do not upload sexually explicit (NSFW) imagery, gore or extreme violence, hate speech, harassment, illegal material, unauthorized re-uploads of paid or explicitly restricted assets, or deceptive/malicious payloads. Gallery supports Rig v2 and legacy packs. Both must use the bot-avatar-pack JSON format (top-level version: 1). Packs must be no larger than 1 MB and use inline data:image/(webp|png|jpeg);base64 layers. External URLs, SVG, and scripts are not allowed.',
     s5Title: '5. Reporting, Moderation & Deletion',
     s5Body:
       'Signed-in users who are not banned can report copyright concerns, inappropriate content, or other violations. Administrators may hide avatars for review, take them down, or ban accounts for serious or repeated violations. Authors cannot edit or delete hidden or removed avatars until an administrator restores them to public view. If an avatar with a report history is still public, its author can edit it but cannot delete it. Each edit creates a new content version. We retain reports after an administrator deletes an avatar.',

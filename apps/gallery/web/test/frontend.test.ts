@@ -363,14 +363,20 @@ describe('OAuth legal routes (/terms, /privacy, and legacy /rules redirect)', ()
   });
 
   it.each([
-    ['zh', '最近更新：2026 年 12 月 15 日'],
-    ['en', 'Last updated: December 15, 2026'],
-  ] as const)('renders cardless legal pages with the revision date under each %s title', async (locale, updated) => {
+    ['zh', '最近更新：2026 年 12 月 15 日', '最近更新：2026 年 12 月 25 日'],
+    ['en', 'Last updated: December 15, 2026', 'Last updated: December 25, 2026'],
+  ] as const)('renders cardless legal pages with the revision date under each %s title', async (locale, privacyDate, termsDate) => {
     setLocale(locale);
     const privacyHtml = await renderToString(createSSRApp(PrivacyView));
     const termsHtml = await renderToString(createSSRApp(TermsView));
+    expect(t('publish.dropHint')).toContain('Rig v2');
+    expect(termsHtml).toContain('Rig v2');
+    expect(termsHtml).toContain('version: 1');
 
-    for (const [html, title] of [[privacyHtml, t('privacy.title')], [termsHtml, t('terms.title')]]) {
+    for (const [html, title, updated] of [
+      [privacyHtml, t('privacy.title'), privacyDate],
+      [termsHtml, t('terms.title'), termsDate],
+    ]) {
       expect(html).toMatch(new RegExp('<h1[^>]*>' + title + '</h1>\\s*<p[^>]*class="updated"[^>]*>' + updated + '</p>'));
       expect(html).toContain('<article');
       expect(html).toContain('class="prose"');
