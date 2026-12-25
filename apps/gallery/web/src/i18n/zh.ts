@@ -133,7 +133,7 @@ export const zh: Messages = {
     makerReceived: '已收到来自 Playground Maker 的角色包。',
     makerRestored: '已从暂存恢复来自 Playground Maker 的角色包。',
     dropTitle: '拖拽 .json 角色包到此处，或点击选择文件',
-    dropHint: '支持 bot-avatar-pack v1 · 不超过 1 MB · 图层仅允许 WebP / PNG / JPEG',
+    dropHint: '支持 Rig v2，兼容旧版角色包 · 不超过 1 MB · 图层仅限 WebP / PNG / JPEG',
     chooseFile: '选择 .json 文件',
     replaceFile: '重新选择文件',
     previewTitle: '实时预览',
@@ -246,7 +246,7 @@ export const zh: Messages = {
   },
   terms: {
     title: '服务条款',
-    updated: '最近更新：2026 年 12 月 15 日',
+    updated: '最近更新：2026 年 12 月 25 日',
     s1Title: '一、服务说明与「按现状」免责声明',
     s1Body:
       'bot-avatar 角色社区是一个用于分享、在线预览及向 Playground 一键导入 bot-avatar 交互式角色包的开放社区平台。本站按「现状（AS-IS）」与「现有可用状态」提供服务，不对服务的持续可用性、数据永久留存或特定用途适用性作任何明示或暗示担保。请妥善保留你所创作角色包的本地 .json 备份。',
@@ -258,7 +258,7 @@ export const zh: Messages = {
       '社区欢迎原创角色，也支持善意分享同人作品；发布同人或二次创作角色包时，请填写作品出处和角色名标签，并在简介或附加标签中注明原作者。你保留对上传内容原有的合法权利；点击发布即代表你确认有权分享该素材，并授予 bot-avatar 角色社区一项非独占、全球性、免费的许可，在作品存续期间托管该角色包、提取缩略图、公开展示，并向用户提供 .json 下载与 Playground 一键导入。',
     s4Title: '四、禁止发布的内容与技术规范',
     s4Body:
-      '禁止上传色情低俗（NSFW）、血腥暴力、仇恨言论、骚扰攻击、违法违规内容、未经授权搬运的付费素材或原作者明确禁止转载的作品，以及伪造或恶意构造的数据。技术规范上，平台仅接收符合 bot-avatar-pack v1 格式、总大小不超过 1 MB 且图层为内联 data:image/(webp|png|jpeg);base64 的角色包，外链 URL、SVG 与脚本内容一律拒绝。',
+      '禁止上传色情低俗（NSFW）、血腥暴力、仇恨言论、骚扰攻击、违法违规内容、未经授权搬运的付费素材或原作者明确禁止转载的作品，以及伪造或恶意构造的数据。平台支持 Rig v2 和旧版角色包，两者的外层格式均须为 bot-avatar-pack（version: 1）。角色包总大小不得超过 1 MB，图层须为内联的 data:image/(webp|png|jpeg);base64 图片，不接受外链 URL、SVG 或脚本。',
     s5Title: '五、举报、审核与删除',
     s5Body:
       '已登录且未被封禁的用户可以举报版权争议、不当内容或其他违规行为。管理员可隐藏作品待审或将其下架，也可封禁严重或屡次违规的账号。作品被隐藏或下架后，管理员可以恢复公开。在恢复前，作者不能修改或删除作品。仍公开但有举报记录的作品，作者可以修改，但不能自行删除。每次修改都会生成新的内容版本。管理员删除作品后，本站仍保留举报记录。',

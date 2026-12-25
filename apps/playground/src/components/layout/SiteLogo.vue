@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { version } from '@bot-avatar/core/package.json';
 import { rinProps } from '../../lib/rin';
 
-/** The wordmark, with a tiny live Rin that follows the pointer around the page. */
+const release = version.split('.').slice(0, 2).join('.');
 </script>
 
 <template>
@@ -10,7 +11,7 @@ import { rinProps } from '../../lib/rin';
       <BotAvatar v-bind="rinProps" track="page" blink="off" />
     </span>
     <span class="word">bot-avatar</span>
-    <span class="ver">v0.1</span>
+    <span class="ver">v{{ release }}</span>
   </RouterLink>
 </template>
 
